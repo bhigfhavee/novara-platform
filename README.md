@@ -24,7 +24,9 @@ The repository contains the initial engineering baseline and an early Next.js ap
 - `npm run typecheck`
 - `npm run build`
 
-A committed npm lockfile and automated CI checks are still required before this scaffold should be considered merge-ready. Generate and review `package-lock.json` using a network-enabled development environment, then use `npm ci` in CI.
+GitHub Actions runs dependency installation, a high-severity dependency audit, lint, type checking, and a production build for pull requests targeting `main` and pushes to `main`.
+
+**Lockfile bootstrap:** until `package-lock.json` is committed, CI generates one and uploads it as the `novara-package-lock` workflow artifact. Download and review that artifact, then commit the lockfile. After it exists in the repository, CI uses `npm ci` against the committed lockfile. The bootstrap behavior is transitional and should be removed once the lockfile is committed.
 
 ## Architecture and security
 

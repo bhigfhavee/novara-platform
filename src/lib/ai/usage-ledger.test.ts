@@ -120,6 +120,34 @@ describe("Intelligent usage ledger", () => {
     });
   });
 
+  it("finalizes usage and assistant persistence through one atomic RPC", async () => {
+    const finalized = {
+      usage_event_id: "66666666-6666-4666-8666-666666666666",
+      message_id: "77777777-7777-4777-8777-777777777777",
+      replayed: false,
+    };
+    rpc.mockResolvedValue({ data: [finalized], error: null });
+
+    const ledger = createIntelligentUsageLedger(client);
+    await expect(ledger.finalize({
+      reservationId: reservation.reservation_id,
+      providerId: "google-gemini",
+      model: "test-model",
+      inputTokens: 145,
+      outputTokens: 310,
+      content: "Atomic assistant response.",
+    })).resolves.toEqual(finalized);
+
+    expect(rpc).toHaveBeenCalledWith("finalize_intelligent_response", {
+      p_reservation_id: reservation.reservation_id,
+      p_provider_id: "google-gemini",
+      p_model: "test-model",
+      p_input_tokens: 145,
+      p_output_tokens: 310,
+      p_content: "Atomic assistant response.",
+    });
+  });
+
   it("maps quota denials to a stable application error", async () => {
     rpc.mockResolvedValue({
       data: null,

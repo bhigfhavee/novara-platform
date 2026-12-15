@@ -6,7 +6,7 @@
 
 This increment establishes a database-enforced control plane for future generation requests:
 
-- Versioned user and workspace usage policies.
+- Versioned user and workspace usage policies; enabled policies require an explicit approver and approval timestamp.
 - Atomic request reservations before provider invocation.
 - Per-window request, input-token and output-token ceilings.
 - Per-request prompt/output bounds and concurrent-request ceilings.
@@ -39,7 +39,7 @@ When a request belongs to a workspace, both the user policy and workspace policy
 
 ## Deliberate exclusions
 
-- No subscription prices, token allowances or final plan entitlements are invented.
+- No subscription prices, token allowances or final plan entitlements are invented. Policy rows are versioned and require approval metadata before activation.
 - No monetary cost or spend ceiling is calculated: a reviewed, versioned provider/model price schedule and owner-approved budget policy are still required.
 - No quota policy is seeded. Until approved policies are configured, reservation attempts are denied.
 - No generation route, provider secret or API invocation is added in this increment.

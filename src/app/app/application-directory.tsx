@@ -5,15 +5,15 @@ export function ApplicationDirectory() {
     <section className="application-directory" id="applications" aria-labelledby="applications-title">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">NOVARA ECOSYSTEM</p>
-          <h2 id="applications-title">Applications</h2>
+          <p className="eyebrow">THE NOVARA ECOSYSTEM</p>
+          <h2 id="applications-title">One platform. Purpose-built products.</h2>
         </div>
         <p className="section-copy">
-          Your products will live here as they become available. The services shown are planned directions, not active applications.
+          A growing collection of connected services. Each product will become available as it is built, tested, and released.
         </p>
       </div>
       <div className="application-grid">
-        {hubApplications.map((application) => (
+        {hubApplications.map((application, index) => (
           <article
             className={application.featured ? "application-card application-card-featured" : "application-card"}
             key={application.name}
@@ -21,16 +21,25 @@ export function ApplicationDirectory() {
           >
             <div className="application-card-heading">
               <span className="application-card-mark" aria-hidden="true">{application.mark}</span>
-              <span className="application-status">Planned</span>
+              <span className={application.featured ? "application-status application-status-featured" : "application-status"}>
+                {application.stage}
+              </span>
             </div>
-            <h3 id={`application-${application.mark}`}>{application.name}</h3>
-            <p>{application.description}</p>
-            {application.featured ? (
-              <span className="application-priority">First intended commercial product</span>
-            ) : null}
+            <div className="application-card-copy">
+              <p className="application-category">{application.category}</p>
+              <h3 id={`application-${application.mark}`}>{application.name}</h3>
+              <p className="application-description">{application.description}</p>
+            </div>
+            <div className="application-card-footer">
+              <span className="application-audience">{application.audience}</span>
+              <span className="application-sequence">0{index + 1}</span>
+            </div>
           </article>
         ))}
       </div>
+      <p className="application-footnote">
+        Product descriptions communicate intended direction. Planned products are not currently available for use.
+      </p>
     </section>
   );
 }

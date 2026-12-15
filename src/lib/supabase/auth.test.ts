@@ -2,12 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 import { getAuthenticatedUser } from "./auth";
 
 function makeClient(claimsResult: unknown, userResult: unknown) {
-  return {
+  const client = {
     auth: {
       getClaims: vi.fn(async () => claimsResult),
       getUser: vi.fn(async () => userResult),
     },
-  } as never;
+  };
+  return client as unknown as typeof client & Parameters<typeof getAuthenticatedUser>[0];
 }
 
 describe("getAuthenticatedUser", () => {
@@ -57,7 +58,7 @@ describe("getAuthenticatedUser", () => {
         getClaims: vi.fn(async () => { throw new Error("network error"); }),
         getUser: vi.fn(async () => { throw new Error("network error"); }),
       },
-    } as never;
+    } as unknown as Parameters<typeof getAuthenticatedUser>[0];
     await expect(getAuthenticatedUser(client)).resolves.toBeNull();
   });
 });

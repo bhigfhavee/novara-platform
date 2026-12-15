@@ -4,9 +4,11 @@ NOVARA's unified software ecosystem and connected product platform.
 
 ## Current status
 
-The repository contains the initial engineering baseline and an early Next.js application scaffold. The landing page is informational only: account services, product integrations, and backend capabilities are not operational.
+The repository now contains a working Hub foundation alongside the public landing page. Implemented application paths include email/password account flows, server-verified private routes, adaptive System/Light/Dark appearance, persisted workspaces and projects, and role-aware workspace/project renaming. These are application code capabilities; hosted end-to-end verification and production readiness remain separate release gates.
 
-NOVARA Intelligent is the intended first commercial product direction. Its first vertical slice is documented as a proposal in [the product specification](docs/product/0001-intelligent-first-vertical-slice.md); it is not yet owner-approved or implemented.
+The connected Supabase project currently backs Hub development. Its existing Hub tables use row-level security and least-privilege grants. Do not infer that all Auth dashboard settings, hosting configuration, backups, operational monitoring, or production controls have been completed.
+
+NOVARA Intelligent remains the intended first commercial product direction. Its first vertical slice is documented as a proposal in [the product specification](docs/product/0001-intelligent-first-vertical-slice.md); it is not owner-approved and must not be treated as an implementation or launch authorization. The current Intelligent route remains a development placeholder; provider credentials and a customer-approved workflow are not configured.
 
 ## Branch strategy
 

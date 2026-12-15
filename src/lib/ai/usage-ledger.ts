@@ -92,7 +92,7 @@ function mapFailure(message: string, code?: string): IntelligentUsageFailure {
   ) {
     return "authorization-failed";
   }
-  if (message.includes("idempotency_key_conflict")) {
+  if (message.includes("idempotency_key_conflict") || message.includes("usage_request_fingerprint_missing")) {
     return "idempotency-conflict";
   }
   if (message.includes("usage_reservation_not_active") || message.includes("usage_reservation_not_found")) {

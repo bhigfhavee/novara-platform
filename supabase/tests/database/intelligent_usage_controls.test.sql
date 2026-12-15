@@ -176,7 +176,9 @@ update public.intelligent_usage_reservations
 set expires_at = now() - interval '1 second'
 where idempotency_key = 'usage-key-0001';
 
-set local role service_role;
+-- Keep the service-role JWT claim but inspect the private reservation ID as
+-- the migration owner; service_role itself has no direct table read grants.
+reset role;
 
 select is(
   public.mark_intelligent_usage_uncertain(

@@ -65,7 +65,7 @@ No usage policy or provider budget rows are seeded by this change. Missing polic
 | Atomic finalization failure after provider success | Mark reconciliation required | Retry same key; committed result is replayed if DB commit actually succeeded |
 | Successful finalization | Commit usage and assistant message atomically | Same key returns the persisted response |
 
-An active or reconciliation-required reservation is never used to start a second provider request. A retry that finds an active reservation returns a pending response; a reconciliation-required reservation returns a conflict. There is no automatic provider retry.
+An active or reconciliation-required reservation is never used to start a second provider request. A retry that finds an active reservation returns a pending response; a reconciliation-required reservation returns a conflict. There is no automatic provider retry. No operator-facing reconciliation workflow exists yet; reconciliation-required reservations remain held until a separately controlled recovery process resolves them. This is a release blocker for public usage.
 
 ## Data and security boundaries
 
@@ -84,4 +84,4 @@ An active or reconciliation-required reservation is never used to start a second
 - The Gemini API key being available does not establish that it is configured in the server environment.
 - Google's current API terms and the connected Supabase project's ownership, billing, backups, and data terms still require owner review.
 - Until those reviews are complete, use only adult internal testing with synthetic, non-sensitive data if/when the owner explicitly enables the API.
-- No monetary spend cap or verified cost-per-request model exists yet.
+- No monetary spend cap or verified cost-per-request model exists yet.\n- No operator-facing workflow exists to reconcile ambiguous provider outcomes; this must be implemented before public usage.

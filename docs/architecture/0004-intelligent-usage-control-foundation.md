@@ -12,7 +12,8 @@ This increment establishes a database-enforced control plane for future generati
 - Per-request prompt/output bounds and concurrent-request ceilings.
 - Idempotency for reservations and provider-usage commits.
 - Durable provider/model/token usage events.
-- Explicit release of reservations after failed provider calls.
+- Explicit release of reservations after definite provider failures.
+- A reconciliation-required state that continues consuming quota/concurrency after an ambiguous provider timeout.
 - Service-role-only RPCs with no direct table access for API roles or service_role.
 
 When a request belongs to a workspace, both the user policy and workspace policy must be active. Missing policies fail closed. No policies are seeded by this migration.
@@ -24,8 +25,8 @@ When a request belongs to a workspace, both the user policy and workspace policy
 3. The server invokes `public.reserve_intelligent_usage` before any provider call.
 4. The function serializes same-key requests and locks policy rows to prevent concurrent quota oversubscription.
 5. On provider success, the server invokes `public.commit_intelligent_usage` with provider-reported usage. If usage metadata is absent, it must commit the conservative reserved input estimate and requested output ceiling rather than zero or an unmetered event.
-6. On provider failure, the server invokes `public.release_intelligent_usage`.
-7. An expired reservation is no longer counted as active. A same-key retry is told it is expired and must not start another provider request, but the original in-flight provider call may still commit its actual usage even after the TTL.
+6. On a definite provider failure, the server invokes `public.release_intelligent_usage`. On an ambiguous timeout, it invokes `public.mark_intelligent_usage_uncertain`; that reservation continues consuming quota and concurrency until reconciled.
+7. A normal expired reservation is no longer counted as active. If the provider outcome is ambiguous, the server must mark it reconciliation-required before the lease expires; it remains counted until a definitive commit or release. The original provider call may still commit after the TTL.
 
 ## Trust boundaries
 
@@ -50,7 +51,7 @@ When a request belongs to a workspace, both the user policy and workspace policy
 
 - **CRITICAL:** A reservation RPC must never be exposed to authenticated browser clients. The migration revokes execute and table privileges and tests this boundary.
 - **HIGH:** The server must estimate input usage conservatively. Under-reservation can permit one request to exceed a policy window; provider-reported actual usage is recorded and future requests are blocked against actual totals.
-- **HIGH:** A provider timeout may be ambiguous (provider may have completed work). The server must reconcile idempotently and not blindly release/retry with a new key.
+- **HIGH:** A provider timeout may be ambiguous (provider may have completed work). The server must mark the reservation reconciliation-required and reconcile with the same idempotency key; it must not release or retry with a new key.
 - **HIGH:** No monetary spend control exists until a trusted price schedule is approved and versioned.
 - **MEDIUM:** Expired reservation rows remain in storage; they are excluded from active accounting and can be cleaned up in a later retention job.
 - **MEDIUM:** Policy changes must disable the prior enabled policy and activate a new version transactionally.

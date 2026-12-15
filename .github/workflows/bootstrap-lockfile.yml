@@ -10,18 +10,17 @@ on:
 
 permissions:
   contents: write
-  actions: write
 
 concurrency:
   group: bootstrap-lockfile-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  generate-and-commit:
+  generate-and-validate:
     name: Generate, validate, and commit npm lockfile
     if: github.ref == 'refs/heads/feature/engineering-foundation'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: Check out feature branch
@@ -40,19 +39,29 @@ jobs:
           rm -f package-lock.json
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
-      - name: Validate generated lockfile
+      - name: Install dependencies and validate lockfile
         run: |
           test -s package-lock.json
           npm ci --ignore-scripts
           git diff --check
 
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+
+      - name: Check lint rules
+        run: npm run lint
+
+      - name: Check TypeScript
+        run: npm run typecheck
+
+      - name: Build production application
+        run: npm run build
+
       - name: Commit and push generated lockfile
-        id: commit
         run: |
           git add package-lock.json
 
           if git diff --cached --quiet -- package-lock.json; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "Generated lockfile matches the committed version."
             exit 0
           fi
@@ -61,10 +70,3 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "build: regenerate npm dependency lockfile"
           git push origin HEAD:feature/engineering-foundation
-          echo "changed=true" >> "$GITHUB_OUTPUT"
-
-      - name: Trigger normal CI for the updated branch
-        if: steps.commit.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run ci.yml --ref feature/engineering-foundation

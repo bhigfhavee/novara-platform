@@ -1,6 +1,6 @@
 # NOVARA Intelligent — guarded generation orchestration
 
-**Status:** Implemented on `feature/intelligent-generation-orchestration`; pending CI and review. This is not an approval to enable live generation or apply migrations to the connected Supabase project.
+**Status:** Implemented on `feature/intelligent-generation-orchestration`; quality CI and isolated database tests passed. Awaiting review and merge. This is not an approval to enable live generation or apply migrations to the connected Supabase project.
 
 ## Request path
 
@@ -80,16 +80,16 @@ An active or reconciliation-required reservation is never used to start a second
 
 The current [Gemini API Additional Terms of Service](https://ai.google.dev/gemini-api/terms), effective March 23, 2026, impose material restrictions:
 
-- The API user must be at least 18, and the Services must not be used as part of an API Client directed towards or likely to be accessed by people under 18.
-- Google AI Studio and Gemini API are described as being for developers building for professional or business purposes, not consumer use.
+- The API user must be at least 18, and the Services must not be used as part of an API Client directed towards or likely to be accessed by people under 18. Jay has stated an 18+ access requirement for NOVARA; this remains a product requirement to be confirmed by Fhave and enforced in the application, not merely stated in marketing copy.
+- Google AI Studio and Gemini API are described as being for developers building for professional or business purposes, not consumer use. An 18+ audience does not remove this separate restriction. NOVARA's intended B2C positioning therefore still requires written Google clarification or a provider suitability decision before customer-facing use.
 - For unpaid quota, Google may use prompts and responses to improve products and may have human reviewers process them. Sensitive, confidential, or personal information must not be submitted.
 - When making API Clients available to users in the EEA, Switzerland, or UK, only Paid Services may be used. Gemini API access counts as Paid Services only through a Cloud project with an active billing account.
 
 Implications for NOVARA:
 
 - Do not use unpaid Gemini quota for customer traffic or real customer data.
-- Adult-only internal testing with synthetic, non-sensitive data is the only proposed initial use, pending owner approval.
-- NOVARA's B2C direction and Education audience create a material age-eligibility question. A simple age checkbox must not be assumed to satisfy Google's "likely to be accessed" restriction.
+- Adult-only internal testing with synthetic, non-sensitive data is the only proposed initial use, pending owner approval. The 18+ customer-access requirement is not yet implemented or verified.
+- Jay has specified 18+ access, which addresses the intended age floor only if Fhave approves it and the product enforces it. A simple age checkbox must not be assumed to satisfy Google's "likely to be accessed" restriction. The separate professional/business-purpose versus consumer-use wording remains unresolved for NOVARA's B2C positioning.
 - Paid quota improves data-use terms but does not remove the under-18 restriction.
 - Obtain written Google clarification for the intended NOVARA audience and product boundary, or select a provider whose terms support NOVARA's intended B2C/Education audiences.
 - Do not assume that changing to another Google AI product automatically removes equivalent age restrictions; review that product's own contract.

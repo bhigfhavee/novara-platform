@@ -10,7 +10,7 @@ export async function updateDisplayName(formData: FormData) {
   if (
     displayName.length < 2 ||
     displayName.length > 48 ||
-    /[\\u0000-\\u001f\\u007f]/.test(displayName)
+    Array.from(displayName).some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127)
   ) {
     redirect("/account?error=invalid-name");
   }

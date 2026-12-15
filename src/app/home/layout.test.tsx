@@ -4,6 +4,7 @@ import HomeLayout from "./layout";
 
 const mocks = vi.hoisted(() => ({
   createClient: vi.fn(),
+  getAuthenticatedUser: vi.fn(),
   isSupabaseConfigured: vi.fn(),
   redirect: vi.fn(),
   signOut: vi.fn(),
@@ -13,10 +14,10 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: mocks.createClient,
   isSupabaseConfigured: mocks.isSupabaseConfigured,
 }));
+vi.mock("@/lib/supabase/auth", () => ({ getAuthenticatedUser: mocks.getAuthenticatedUser }));
+vi.mock("@/components/theme-control", () => ({ ThemeControl: () => <div>Appearance control</div> }));
 vi.mock("@/app/auth/actions", () => ({ signOut: mocks.signOut }));
-vi.mock("next/navigation", () => ({
-  redirect: mocks.redirect,
-}));
+vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 
 describe("NOVARA /home access boundary", () => {
   beforeEach(() => {
@@ -25,12 +26,11 @@ describe("NOVARA /home access boundary", () => {
       throw new Error(`REDIRECT:${destination}`);
     });
     mocks.isSupabaseConfigured.mockReturnValue(true);
-    mocks.createClient.mockResolvedValue({
-      auth: { getClaims: vi.fn(async () => ({ data: { claims: { email: "member@example.com" } }, error: null })) },
-    });
+    mocks.createClient.mockResolvedValue({ auth: {} });
+    mocks.getAuthenticatedUser.mockResolvedValue({ id: "user-1", email: "member@example.com" });
   });
 
-  it("renders the dashboard shell only after server-side claims verification and uses standalone destinations", async () => {
+  it("renders the dashboard shell only after server-side user verification", async () => {
     const markup = renderToStaticMarkup(await HomeLayout({ children: <div>Private dashboard content</div> }));
     expect(markup).toContain("Private dashboard content");
     expect(markup).toContain("member@example.com");
@@ -38,8 +38,10 @@ describe("NOVARA /home access boundary", () => {
     expect(markup).toContain('href="/app/applications"');
     expect(markup).toContain('href="/app/workspaces"');
     expect(markup).not.toContain('href="/app#');
+    expect(markup).toContain("Appearance control");
     expect(markup).toContain("Sign out");
     expect(mocks.createClient).toHaveBeenCalledOnce();
+    expect(mocks.getAuthenticatedUser).toHaveBeenCalledOnce();
     expect(mocks.redirect).not.toHaveBeenCalled();
   });
 
@@ -48,21 +50,18 @@ describe("NOVARA /home access boundary", () => {
     await expect(HomeLayout({ children: <div>Private dashboard content</div> }))
       .rejects.toThrow("REDIRECT:/login?error=configuration&next=%2Fhome");
     expect(mocks.createClient).not.toHaveBeenCalled();
+    expect(mocks.getAuthenticatedUser).not.toHaveBeenCalled();
   });
 
   it("redirects unauthenticated requests before rendering private content", async () => {
-    mocks.createClient.mockResolvedValue({
-      auth: { getClaims: vi.fn(async () => ({ data: { claims: null }, error: null })) },
-    });
+    mocks.getAuthenticatedUser.mockResolvedValue(null);
     await expect(HomeLayout({ children: <div>Private dashboard content</div> }))
-      .rejects.toThrow("REDIRECT:/login?next=%2Fhome");
+      .rejects.toThrow("REDIRECT:/login?error=session&next=%2Fhome");
   });
 
-  it("fails closed when claims verification returns an error", async () => {
-    mocks.createClient.mockResolvedValue({
-      auth: { getClaims: vi.fn(async () => ({ data: { claims: null }, error: new Error("invalid session") })) },
-    });
+  it("fails closed when neither claims nor the user can be verified", async () => {
+    mocks.getAuthenticatedUser.mockResolvedValue(null);
     await expect(HomeLayout({ children: <div>Private dashboard content</div> }))
-      .rejects.toThrow("REDIRECT:/login?next=%2Fhome");
+      .rejects.toThrow("REDIRECT:/login?error=session&next=%2Fhome");
   });
 });

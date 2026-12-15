@@ -29,6 +29,6 @@ describe("NOVARA landing page", () => {
     expect(markup).toContain('href="/login?next=%2Fapp%2Fintelligent"');
     expect(markup).toContain("Open private preview");
     expect(markup).toContain("All other products are planned and are not currently available.");
-    expect(markup.match(/<a /g)).toHaveLength(4);
+    expect(markup.match(/<a /g)).toHaveLength(5);
   });
 });

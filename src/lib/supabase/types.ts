@@ -95,6 +95,13 @@ export type Database = {
         Args: { p_reservation_id: string; p_content: string };
         Returns: { message_id: string; replayed: boolean }[];
       };
+      finalize_intelligent_response: {
+        Args: {
+          p_reservation_id: string; p_provider_id: string; p_model: string;
+          p_input_tokens: number; p_output_tokens: number; p_content: string;
+        };
+        Returns: { usage_event_id: string; message_id: string; replayed: boolean }[];
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

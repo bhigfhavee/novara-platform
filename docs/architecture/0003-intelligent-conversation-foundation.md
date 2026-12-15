@@ -80,3 +80,15 @@ This is a structural wireframe, not a screenshot or implemented interface.
 ## Decision record
 
 This is an engineering implementation proposal consistent with the approved platform-first sequencing. It does not approve Google Gemini as the permanent provider, production use, paid requests, or customer-data processing. The migration must not be applied to the connected Supabase project until its NOVARA ownership and environment are confirmed by Bhigfhavee.
+
+
+## Implementation update
+
+The feature branch now also contains:
+- An authenticated server action that creates a conversation for the verified session user.
+- A recent-conversations list, with a create form shown only when the database tables are available.
+- A standalone conversation route that reads only the current user's conversation and message history under RLS.
+- A deliberate generation-disabled notice; there is no prompt submission form or provider call.
+- A database trigger that updates conversation activity when a message is inserted.
+
+The UI fails closed when the conversation tables are not present. It does not attempt to auto-apply migrations. The feature branch has not been merged and the connected Supabase database has not been modified.

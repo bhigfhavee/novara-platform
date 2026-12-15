@@ -49,7 +49,7 @@ This is a structural wireframe, not a screenshot or implemented interface.
 - `intelligent_messages`: parent conversation, owner, user/assistant role, content, model and token-attribution fields.
 - A composite foreign key ties each message's owner to the conversation owner.
 - Conversations remain private to their creator even when associated with a shared workspace. Workspace membership is checked on insert/update but does not grant access to the conversation.
-- Messages are append-only through the authenticated API. Updates are not granted.
+- Authenticated users may create only user-role messages. Assistant messages and provider usage metadata require a trusted server-side path; clients cannot insert model/token attribution columns. Messages cannot be updated through the authenticated API, but owners may delete them.
 - Both tables have RLS enabled. Anonymous access is revoked.
 
 ## Security boundaries
@@ -59,7 +59,7 @@ This is a structural wireframe, not a screenshot or implemented interface.
 - Workspace association is optional; if supplied, the current user must be a workspace member.
 - A message cannot be attached to a conversation owned by a different user.
 - Prompt and response content are bounded at 12,000 characters per message.
-- The schema includes token and model attribution columns but does not claim metering is implemented.
+- The schema includes token and model attribution columns but does not claim metering is implemented. Authenticated insert grants exclude these columns, and RLS rejects assistant-role inserts; client-submitted usage cannot become trusted billing data.
 
 ## Not implemented in this increment
 

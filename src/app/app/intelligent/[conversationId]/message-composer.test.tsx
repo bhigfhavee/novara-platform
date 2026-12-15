@@ -29,7 +29,7 @@ describe("NOVARA Intelligent message composer", () => {
       />,
     );
 
-    expect(markup).toContain('maxlength="12000"');
+    expect(markup).toContain('maxLength="12000"');
     expect(markup).toContain("Write a message to NOVARA Intelligent");
     expect(markup).toContain("Send message");
     expect(markup).toContain("Usage limits are checked before every provider request.");

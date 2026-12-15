@@ -420,3 +420,162 @@ a.workspace-card:focus-visible { outline: 2px solid var(--accent); outline-offse
 @media (prefers-reduced-motion: reduce) {
   .hub-destination-card { transition: none; }
 }
+
+
+/* Adaptive NOVARA appearance */
+:root {
+  --surface-soft: #f7f6f2;
+  --surface-muted: rgba(255, 255, 255, .65);
+  --text-secondary: #475467;
+  --accent-soft: rgba(70, 91, 184, .09);
+  --accent-border: rgba(70, 91, 184, .22);
+  --accent-strong: #35499f;
+  --accent-hover: #394d9f;
+  --shadow: 0 24px 80px rgba(24, 34, 53, .08);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #101318;
+  --surface: #171c24;
+  --surface-raised: #1e2530;
+  --text: #edf0f6;
+  --muted: #a1aaba;
+  --line: rgba(222, 230, 243, .14);
+  --accent: #a8b4ff;
+  --danger: #ff928b;
+  --surface-soft: #252d39;
+  --surface-muted: rgba(30, 37, 48, .82);
+  --text-secondary: #c0c8d5;
+  --accent-soft: rgba(142, 158, 255, .14);
+  --accent-border: rgba(142, 158, 255, .28);
+  --accent-strong: #c1caff;
+  --accent-hover: #d0d6ff;
+  --shadow: 0 24px 80px rgba(0, 0, 0, .38);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --background: #101318;
+    --surface: #171c24;
+    --surface-raised: #1e2530;
+    --text: #edf0f6;
+    --muted: #a1aaba;
+    --line: rgba(222, 230, 243, .14);
+    --accent: #a8b4ff;
+    --danger: #ff928b;
+    --surface-soft: #252d39;
+    --surface-muted: rgba(30, 37, 48, .82);
+    --text-secondary: #c0c8d5;
+    --accent-soft: rgba(142, 158, 255, .14);
+    --accent-border: rgba(142, 158, 255, .28);
+    --accent-strong: #c1caff;
+    --accent-hover: #d0d6ff;
+    --shadow: 0 24px 80px rgba(0, 0, 0, .38);
+  }
+}
+.theme-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  color: var(--muted);
+  font-size: .76rem;
+}
+.theme-control select {
+  min-height: 36px;
+  max-width: 126px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.theme-control select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+body {
+  background: radial-gradient(ellipse at 50% -24%, rgba(255, 255, 255, .82), transparent 58%), var(--background);
+  color: var(--text);
+}
+:root[data-theme="dark"] body {
+  background: radial-gradient(ellipse at 50% -24%, rgba(117, 133, 201, .12), transparent 58%), var(--background);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body {
+    background: radial-gradient(ellipse at 50% -24%, rgba(117, 133, 201, .12), transparent 58%), var(--background);
+  }
+}
+.platform-sidebar {
+  background: var(--surface);
+}
+.auth-card, .product-card, .application-card, .workspace-card,
+.hub-destination-card, .intelligent-capability-card {
+  background: linear-gradient(145deg, var(--surface-raised), var(--surface));
+  box-shadow: var(--shadow);
+}
+.application-card-featured, .product-card-featured,
+.intelligent-connection, .featured {
+  background: linear-gradient(145deg, var(--accent-soft), var(--surface));
+}
+.application-card-mark, .product-mark, .workspace-card-mark,
+.intelligent-connection-mark, .workspace-card-mark, .status-dot {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+.application-status, .product-status, .application-audience,
+.application-sequence, .product-category, .product-index,
+.intelligent-next ol, .auth-form label, .form-message {
+  color: var(--text-secondary);
+}
+.application-status, .product-status {
+  border-color: var(--line);
+  background: var(--surface-soft);
+}
+.application-status-featured, .product-card .product-status-featured,
+.previewStatus {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.application-category, .application-priority, .application-card-footer,
+.text-button, .header-link, .auth-switch a, .breadcrumb a {
+  color: var(--accent);
+}
+.application-card-footer { border-color: var(--line); }
+.application-card, .product-card, .intelligent-next,
+.intelligent-connection, .empty-state, .empty-state + .application-directory {
+  border-color: var(--line);
+}
+.intelligent-next, .intelligent-connection {
+  background: linear-gradient(145deg, var(--accent-soft), var(--surface));
+}
+.auth-form label { color: var(--text-secondary); }
+.auth-form input, .workspace-create-form input {
+  border-color: var(--line);
+  background: var(--surface-raised);
+  color: var(--text);
+}
+.auth-form input:focus, .workspace-create-form input:focus {
+  border-color: var(--accent);
+}
+.secondary-button, .hero-note {
+  border-color: var(--line);
+  background: var(--surface-soft);
+  color: var(--text);
+}
+.form-message, .empty-state {
+  background: var(--surface-muted);
+  border-color: var(--line);
+}
+.hero h1 span, .section-copy, .footer, .account-email {
+  color: var(--muted);
+}
+.application-card:hover, .product-card:hover, .workspace-card:hover {
+  border-color: var(--accent-border);
+}
+.application-card-featured .application-status-featured {
+  color: var(--accent-strong);
+}

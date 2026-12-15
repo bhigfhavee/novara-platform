@@ -24,6 +24,7 @@ export default async function HomeLayout({ children }: Readonly<{ children: Reac
           <Link href="/app/applications">Products</Link>
           <Link href="/app/workspaces">Workspaces</Link>
           <Link href="/app/intelligent">Intelligent preview</Link>
+          <Link href="/account">Account settings</Link>
         </nav>
         <ThemeControl />
         <div className={styles.account}>

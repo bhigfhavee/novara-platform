@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(17);
+select plan(18);
 
 insert into auth.users (id, email) values
   ('41111111-1111-4111-8111-111111111111', 'intelligent-owner@novara-test.invalid'),
@@ -34,6 +34,10 @@ select ok(
 select ok(
   not has_table_privilege('authenticated', 'public.intelligent_messages', 'UPDATE'),
   'messages are immutable through the authenticated table API'
+);
+select ok(
+  not has_column_privilege('authenticated', 'public.intelligent_messages', 'model', 'INSERT'),
+  'authenticated clients cannot write provider attribution columns'
 );
 
 set local role authenticated;

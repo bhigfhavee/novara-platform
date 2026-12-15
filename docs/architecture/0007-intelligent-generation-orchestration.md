@@ -88,8 +88,9 @@ The current [Gemini API Additional Terms of Service](https://ai.google.dev/gemin
 Implications for NOVARA:
 
 - Do not use unpaid Gemini quota for customer traffic or real customer data.
-- Adult-only internal testing with synthetic, non-sensitive data is the only proposed initial use, pending owner approval. The 18+ customer-access requirement is not yet implemented or verified.
-- Jay has specified 18+ access, which addresses the intended age floor only if Fhave approves it and the product enforces it. A simple age checkbox must not be assumed to satisfy Google's "likely to be accessed" restriction. The separate professional/business-purpose versus consumer-use wording remains unresolved for NOVARA's B2C positioning.
+- Jay has specified 18+ access. Fhave must approve that audience policy, and the application must enforce it; this has not yet been implemented or verified. A simple age checkbox must not be assumed to satisfy Google's "likely to be accessed" restriction.
+- Adult-only internal testing with synthetic, non-sensitive data is the only proposed initial use, pending owner approval.
+- The separate professional/business-purpose versus consumer-use wording remains unresolved for NOVARA's B2C positioning.
 - Paid quota improves data-use terms but does not remove the under-18 restriction.
 - Obtain written Google clarification for the intended NOVARA audience and product boundary, or select a provider whose terms support NOVARA's intended B2C/Education audiences.
 - Do not assume that changing to another Google AI product automatically removes equivalent age restrictions; review that product's own contract.
@@ -104,4 +105,5 @@ This is a provider-selection and product-eligibility blocker, not merely a confi
 - The Gemini API key being available does not establish that it is configured in the server environment.
 - Google's current API terms and the connected Supabase project's ownership, billing, backups, and data terms still require owner review.
 - Until those reviews are complete, use only adult internal testing with synthetic, non-sensitive data if/when the owner explicitly enables the API.
-- No monetary spend cap or verified cost-per-request model exists yet.\n- No operator-facing workflow exists to reconcile ambiguous provider outcomes; this must be implemented before public usage.
+- No monetary spend cap or verified cost-per-request model exists yet.
+- No operator-facing workflow exists to reconcile ambiguous provider outcomes; this must be implemented before public usage.

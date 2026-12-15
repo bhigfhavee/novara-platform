@@ -26,6 +26,7 @@ export type ReserveIntelligentUsageInput = {
   promptCharacters: number;
   reservedInputTokens: number;
   requestedOutputTokens: number;
+  requestFingerprint: string;
   ttlSeconds?: number;
 };
 
@@ -126,7 +127,7 @@ function throwRpcError(
 export function createIntelligentUsageLedger(client: UsageRpcClient) {
   return {
     async reserve(input: ReserveIntelligentUsageInput): Promise<ReservationResult> {
-      const { data, error } = await client.rpc("reserve_intelligent_usage", {
+      const { data, error } = await client.rpc("reserve_intelligent_usage_v2", {
         p_owner_id: input.ownerId,
         p_workspace_id: input.workspaceId,
         p_conversation_id: input.conversationId,
@@ -136,6 +137,7 @@ export function createIntelligentUsageLedger(client: UsageRpcClient) {
         p_prompt_characters: input.promptCharacters,
         p_reserved_input_tokens: input.reservedInputTokens,
         p_requested_output_tokens: input.requestedOutputTokens,
+        p_request_fingerprint: input.requestFingerprint,
         p_ttl_seconds: input.ttlSeconds ?? 120,
       });
 

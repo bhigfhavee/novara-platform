@@ -25,6 +25,7 @@ const reserveInput = {
   promptCharacters: 120,
   reservedInputTokens: 160,
   requestedOutputTokens: 512,
+  requestFingerprint: "a".repeat(64),
 };
 
 describe("Intelligent usage ledger", () => {
@@ -38,7 +39,7 @@ describe("Intelligent usage ledger", () => {
     const ledger = createIntelligentUsageLedger(client);
     await expect(ledger.reserve(reserveInput)).resolves.toEqual(reservation);
 
-    expect(rpc).toHaveBeenCalledWith("reserve_intelligent_usage", {
+    expect(rpc).toHaveBeenCalledWith("reserve_intelligent_usage_v2", {
       p_owner_id: reserveInput.ownerId,
       p_workspace_id: null,
       p_conversation_id: reserveInput.conversationId,
@@ -48,6 +49,7 @@ describe("Intelligent usage ledger", () => {
       p_prompt_characters: 120,
       p_reserved_input_tokens: 160,
       p_requested_output_tokens: 512,
+      p_request_fingerprint: "a".repeat(64),
       p_ttl_seconds: 120,
     });
   });

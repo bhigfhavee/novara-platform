@@ -142,6 +142,38 @@ describe("Intelligent generation orchestration", () => {
     expect(dependencies.insertUserMessage).not.toHaveBeenCalled();
   });
 
+  it("releases a reservation when the user prompt cannot be stored before provider invocation", async () => {
+    const dependencies = makeDependencies({
+      insertUserMessage: vi.fn().mockRejectedValue(new Error("database unavailable")),
+    });
+
+    const result = await runIntelligentGeneration(baseInput, dependencies);
+
+    expect(result).toMatchObject({
+      status: 503,
+      body: { error: "message_storage_unavailable" },
+    });
+    expect(dependencies.release).toHaveBeenCalledOnce();
+    expect(dependencies.markUncertain).not.toHaveBeenCalled();
+    expect(dependencies.generate).not.toHaveBeenCalled();
+  });
+
+  it("marks a prompt-storage reservation uncertain if release fails", async () => {
+    const dependencies = makeDependencies({
+      insertUserMessage: vi.fn().mockRejectedValue(new Error("database unavailable")),
+      release: vi.fn().mockResolvedValue(false),
+    });
+
+    const result = await runIntelligentGeneration(baseInput, dependencies);
+
+    expect(result).toMatchObject({
+      status: 503,
+      body: { error: "provider_outcome_uncertain" },
+    });
+    expect(dependencies.markUncertain).toHaveBeenCalledOnce();
+    expect(dependencies.generate).not.toHaveBeenCalled();
+  });
+
   it("releases a reservation when the provider definitively rejects the request", async () => {
     const dependencies = makeDependencies({
       generate: vi.fn().mockRejectedValue(

@@ -25,7 +25,7 @@ When a request belongs to a workspace, both the user policy and workspace policy
 4. The function serializes same-key requests and locks policy rows to prevent concurrent quota oversubscription.
 5. On provider success, the server invokes `public.commit_intelligent_usage` with provider-reported usage. If usage metadata is absent, it must commit the conservative reserved input estimate and requested output ceiling rather than zero or an unmetered event.
 6. On provider failure, the server invokes `public.release_intelligent_usage`.
-7. An expired reservation is not counted as active; a later same-key retry receives the expired state rather than silently creating a duplicate.
+7. An expired reservation is no longer counted as active. A same-key retry is told it is expired and must not start another provider request, but the original in-flight provider call may still commit its actual usage even after the TTL.
 
 ## Trust boundaries
 

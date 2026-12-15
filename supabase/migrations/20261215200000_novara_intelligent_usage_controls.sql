@@ -7,7 +7,7 @@ create table public.intelligent_usage_policies (
   subject_type text not null check (subject_type in ('user', 'workspace')),
   subject_id uuid not null,
   policy_version text not null check (char_length(trim(policy_version)) between 1 and 64),
-  approved_by uuid references auth.users(id),
+  approved_by uuid, -- Opaque approver ID; does not block account deletion.
   approved_at timestamptz,
   window_seconds integer not null check (window_seconds between 1 and 2592000),
   max_requests integer not null check (max_requests > 0),

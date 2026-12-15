@@ -346,51 +346,6 @@ a.workspace-card:focus-visible { outline: 2px solid var(--accent); outline-offse
 @media (max-width: 1000px) { .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .product-grid { grid-template-columns: 1fr; } .product-card { min-height: 220px; } }
 
-
-/* Updated neutral platform canvas and clear featured-product interaction */
-:root {
-  --background: #f5f7fb;
-  --surface: #ffffff;
-  --surface-raised: #ffffff;
-  --text: #202a3a;
-  --muted: #667085;
-  --line: rgba(42, 56, 82, 0.13);
-}
-html { background: var(--background); }
-body {
-  background: radial-gradient(ellipse at 50% -24%, rgba(255, 255, 255, 0.96), transparent 60%), var(--background);
-}
-.product-card-featured {
-  border-color: rgba(70, 91, 184, 0.30);
-  background: linear-gradient(150deg, #edf1ff 0%, #ffffff 68%);
-}
-.product-card-link {
-  color: inherit;
-  cursor: pointer;
-  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
-}
-.product-card-link:hover {
-  transform: translateY(-3px);
-  border-color: rgba(70, 91, 184, 0.48);
-  box-shadow: 0 14px 34px rgba(34, 39, 48, 0.08);
-}
-.product-card-link:focus-visible {
-  outline: 3px solid rgba(70, 91, 184, 0.55);
-  outline-offset: 4px;
-}
-.product-card-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: #4054a9;
-  font-size: .7rem;
-  font-weight: 750;
-}
-@media (prefers-reduced-motion: reduce) {
-  .product-card-link { transition: none; }
-}
-
-
 /* Standalone Hub destination pages */
 .hub-destination-grid {
   display: grid;

@@ -149,6 +149,7 @@ begin
   perform pg_advisory_xact_lock(
     hashtextextended(p_owner_id::text || ':' || p_idempotency_key, 0)
   );
+  v_now := clock_timestamp();
 
   select c.owner_id, c.workspace_id
     into v_conversation_owner, v_conversation_workspace
@@ -176,6 +177,7 @@ begin
   for update;
 
   if found then
+    v_now := clock_timestamp();
     if v_existing.workspace_id is distinct from p_workspace_id
       or v_existing.conversation_id <> p_conversation_id
       or v_existing.prompt_characters <> p_prompt_characters
@@ -224,6 +226,22 @@ begin
       raise exception 'workspace_usage_policy_unavailable' using errcode = 'P0001';
     end if;
     v_workspace_policy_id := v_workspace_policy.id;
+  end if;
+
+  -- Recheck policy validity after any row-lock wait.
+  v_now := clock_timestamp();
+  if not v_user_policy.enabled
+    or v_user_policy.effective_at > v_now
+    or (v_user_policy.expires_at is not null and v_user_policy.expires_at <= v_now)
+  then
+    raise exception 'usage_policy_unavailable' using errcode = 'P0001';
+  end if;
+  if p_workspace_id is not null and (
+    not v_workspace_policy.enabled
+    or v_workspace_policy.effective_at > v_now
+    or (v_workspace_policy.expires_at is not null and v_workspace_policy.expires_at <= v_now)
+  ) then
+    raise exception 'workspace_usage_policy_unavailable' using errcode = 'P0001';
   end if;
 
   if p_prompt_characters > v_user_policy.max_prompt_characters
@@ -360,6 +378,7 @@ begin
   if not found then
     raise exception 'usage_reservation_not_found' using errcode = 'P0002';
   end if;
+  v_now := clock_timestamp();
 
   select e.* into v_event
   from public.intelligent_usage_events e

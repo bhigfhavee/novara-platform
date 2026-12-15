@@ -1,0 +1,126 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+
+type Props = {
+  conversationId: string;
+  enabled: boolean;
+};
+
+const ERROR_MESSAGES: Record<string, string> = {
+  usage_limit_reached: "Your current usage allowance has been reached. Try again after the policy window resets.",
+  provider_rejected_request: "The provider rejected this request. You can submit it again as a new request.",
+  provider_outcome_uncertain: "The provider outcome is uncertain. This request will not be repeated automatically.",
+  response_persistence_uncertain: "The response could not be safely saved. The request is held for reconciliation.",
+  request_awaiting_reconciliation: "This request is awaiting reconciliation. It will not be sent to the provider again.",
+  request_already_in_progress: "This request is already in progress. Refresh this conversation later.",
+  request_no_longer_retriable: "This request cannot be retried safely. Edit the message to create a new request.",
+  generation_temporarily_unavailable: "Generation is temporarily unavailable. No new provider request was started.",
+};
+
+export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
+  const router = useRouter();
+  const [prompt, setPrompt] = useState("");
+  const [requestKey, setRequestKey] = useState<string | null>(null);
+  const [submittedPrompt, setSubmittedPrompt] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [message, setMessage] = useState("");
+
+  function updatePrompt(value: string) {
+    setPrompt(value);
+    if (submittedPrompt !== null && value !== submittedPrompt) {
+      setRequestKey(null);
+      setSubmittedPrompt(null);
+      setMessage("");
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const currentPrompt = prompt.trim();
+    if (!enabled || sending || !currentPrompt) return;
+
+    const key = requestKey ?? crypto.randomUUID();
+    setRequestKey(key);
+    setSubmittedPrompt(currentPrompt);
+    setSending(true);
+    setMessage("");
+
+    try {
+      const response = await fetch(
+        `/api/app/intelligent/conversations/${conversationId}/messages`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Idempotency-Key": key,
+          },
+          body: JSON.stringify({ prompt: currentPrompt }),
+        },
+      );
+      const body = await response.json().catch(() => ({})) as { error?: string; userMessageId?: string };
+
+      if (response.ok && response.status === 200) {
+        setPrompt("");
+        setRequestKey(null);
+        setSubmittedPrompt(null);
+        setMessage("");
+        router.refresh();
+        return;
+      }
+
+      if (body.error === "provider_rejected_request") {
+        setRequestKey(null);
+        setSubmittedPrompt(null);
+      }
+
+      if (body.userMessageId) router.refresh();
+
+      setMessage(
+        ERROR_MESSAGES[body.error ?? ""] ??
+        "The request could not be completed. The same request key has been retained to prevent duplicate provider calls.",
+      );
+    } catch {
+      setMessage("The connection was interrupted. Retry without changing the message to reuse the same request key.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (!enabled) {
+    return (
+      <section className="intelligent-generation-notice" aria-label="Generation status">
+        <p className="eyebrow">GENERATION NOT ENABLED</p>
+        <p>
+          The Gemini adapter is connected in the application code, but requests remain blocked until
+          the owner-approved user, workspace, and provider-wide usage budgets are configured.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="intelligent-composer" aria-label="Send a message">
+      <form onSubmit={submit}>
+        <label className="visually-hidden" htmlFor="intelligent-message-input">Write a message</label>
+        <textarea
+          id="intelligent-message-input"
+          value={prompt}
+          onChange={(event) => updatePrompt(event.target.value)}
+          maxLength={12_000}
+          rows={3}
+          placeholder="Write a message to NOVARA Intelligent..."
+          disabled={sending}
+        />
+        <div className="intelligent-composer-footer">
+          <p>Usage limits are checked before every provider request.</p>
+          <button className="primary-button" type="submit" disabled={sending || !prompt.trim()}>
+            {sending ? "Sending..." : requestKey ? "Retry same request" : "Send message"}
+          </button>
+        </div>
+      </form>
+      {message && <p className="intelligent-composer-message" role="status">{message}</p>}
+    </section>
+  );
+}

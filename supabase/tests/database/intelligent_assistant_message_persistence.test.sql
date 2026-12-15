@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(18);
+select plan(19);
 
 insert into auth.users (id, email) values
   ('61111111-1111-4111-8111-111111111111', 'assistant-owner@novara-test.invalid'),
@@ -72,7 +72,7 @@ select lives_ok(
 select is(
   (select replayed from public.append_intelligent_assistant_message(
     (select reservation_id from test_usage_reservations where label = 'committed'),
-    'The completed assistant response.'
+    repeat('x', 13000)
   )),
   false,
   'the trusted server can append an assistant response'
@@ -93,10 +93,10 @@ select is(
 );
 
 select is(
-  (select content from public.intelligent_messages
+  (select char_length(content) from public.intelligent_messages
    where usage_reservation_id = (select reservation_id from test_usage_reservations where label = 'committed')),
-  'The completed assistant response.',
-  'the assistant response content is persisted'
+  13000,
+  'assistant output larger than the user prompt limit can be persisted'
 );
 
 select is(
@@ -109,7 +109,7 @@ select is(
 select is(
   (select replayed from public.append_intelligent_assistant_message(
     (select reservation_id from test_usage_reservations where label = 'committed'),
-    'The completed assistant response.'
+    repeat('x', 13000)
   )),
   true,
   'repeating the same append is idempotent'
@@ -159,6 +159,20 @@ select lives_ok(
     )
   $$,
   'authenticated owners can still insert ordinary user prompts'
+);
+
+select throws_ok(
+  $$
+    insert into public.intelligent_messages (conversation_id, owner_id, role, content)
+    values (
+      'aaaaaaaa-6333-4333-8333-aaaaaaaaaaaa',
+      '61111111-1111-4111-8111-111111111111',
+      'user',
+      repeat('x', 12001)
+    )
+  $$,
+  '42501', null::text,
+  'authenticated user prompts remain capped at 12,000 characters'
 );
 
 select throws_ok(

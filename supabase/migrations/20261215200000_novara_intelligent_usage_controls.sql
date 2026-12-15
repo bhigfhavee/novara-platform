@@ -94,9 +94,7 @@ revoke all privileges on public.intelligent_usage_policies,
   public.intelligent_usage_reservations, public.intelligent_usage_events
   from public, anon, authenticated, service_role;
 
-grant usage on schema private to service_role;
-
-create or replace function private.reserve_intelligent_usage(
+create or replace function public.reserve_intelligent_usage(
   p_owner_id uuid,
   p_workspace_id uuid,
   p_conversation_id uuid,
@@ -321,7 +319,7 @@ begin
 end;
 $$;
 
-create or replace function private.commit_intelligent_usage(
+create or replace function public.commit_intelligent_usage(
   p_reservation_id uuid,
   p_provider_id text,
   p_model text,
@@ -400,7 +398,7 @@ begin
 end;
 $$;
 
-create or replace function private.release_intelligent_usage(p_reservation_id uuid)
+create or replace function public.release_intelligent_usage(p_reservation_id uuid)
 returns boolean
 language plpgsql
 security definer
@@ -423,16 +421,16 @@ begin
 end;
 $$;
 
-revoke all on function private.reserve_intelligent_usage(uuid, uuid, uuid, text, integer, bigint, integer, integer)
+revoke all on function public.reserve_intelligent_usage(uuid, uuid, uuid, text, integer, bigint, integer, integer)
   from public, anon, authenticated, service_role;
-revoke all on function private.commit_intelligent_usage(uuid, text, text, bigint, bigint)
+revoke all on function public.commit_intelligent_usage(uuid, text, text, bigint, bigint)
   from public, anon, authenticated, service_role;
-revoke all on function private.release_intelligent_usage(uuid)
+revoke all on function public.release_intelligent_usage(uuid)
   from public, anon, authenticated, service_role;
 
-grant execute on function private.reserve_intelligent_usage(uuid, uuid, uuid, text, integer, bigint, integer, integer)
+grant execute on function public.reserve_intelligent_usage(uuid, uuid, uuid, text, integer, bigint, integer, integer)
   to service_role;
-grant execute on function private.commit_intelligent_usage(uuid, text, text, bigint, bigint)
+grant execute on function public.commit_intelligent_usage(uuid, text, text, bigint, bigint)
   to service_role;
-grant execute on function private.release_intelligent_usage(uuid)
+grant execute on function public.release_intelligent_usage(uuid)
   to service_role;

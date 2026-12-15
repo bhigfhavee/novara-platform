@@ -8,9 +8,9 @@ export async function GET(request: NextRequest) {
 
   const code = request.nextUrl.searchParams.get("code");
 
-  // Signup currently has one post-confirmation destination. Ignore the
-  // user-controlled "next" parameter to prevent open redirects.
-  const nextPath = "/app";
+  // Keep confirmation on one fixed internal destination; ignore user-controlled
+  // next parameters to prevent open redirects.
+  const nextPath = "/home";
 
   if (code) {
     const supabase = await createClient();
@@ -18,5 +18,5 @@ export async function GET(request: NextRequest) {
     if (!error) return NextResponse.redirect(new URL(nextPath, request.url));
   }
 
-  return NextResponse.redirect(new URL("/login?error=callback", request.url));
+  return NextResponse.redirect(new URL("/login?error=callback&next=%2Fhome", request.url));
 }

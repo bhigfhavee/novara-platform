@@ -32,6 +32,7 @@ create table public.intelligent_usage_reservations (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references auth.users(id) on delete cascade,
   workspace_id uuid references public.workspaces(id) on delete set null,
+  -- Deliberately not an FK: deleting conversation content must not erase accounting records.
   conversation_id uuid not null,
   user_policy_id uuid not null references public.intelligent_usage_policies(id),
   workspace_policy_id uuid references public.intelligent_usage_policies(id),
@@ -54,6 +55,7 @@ create table public.intelligent_usage_events (
     references public.intelligent_usage_reservations(id) on delete cascade,
   owner_id uuid not null references auth.users(id) on delete cascade,
   workspace_id uuid references public.workspaces(id) on delete set null,
+  -- Keep only the opaque conversation identifier; preserve the accounting event on thread deletion.
   conversation_id uuid not null,
   provider_id text not null check (char_length(trim(provider_id)) between 1 and 80),
   model text not null check (char_length(trim(model)) between 1 and 160),
@@ -374,11 +376,6 @@ begin
   end if;
 
   if v_reservation.status <> 'reserved' or v_reservation.expires_at <= v_now then
-    if v_reservation.status = 'reserved' then
-      update public.intelligent_usage_reservations
-        set status = 'expired', completed_at = v_now
-      where id = p_reservation_id;
-    end if;
     raise exception 'usage_reservation_not_active' using errcode = 'P0001';
   end if;
 

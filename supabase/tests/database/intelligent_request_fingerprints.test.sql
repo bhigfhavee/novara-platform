@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(15);
+select plan(16);
 
 insert into auth.users (id, email) values
   ('71111111-1111-4111-8111-111111111111', 'fingerprint-owner@novara-test.invalid');

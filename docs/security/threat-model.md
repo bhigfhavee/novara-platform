@@ -50,3 +50,27 @@ Before any production release, verify:
 - Which tenant model is required for individuals, teams, and enterprise customers?
 - What data retention, deletion, and export commitments will be offered?
 - Who can access production data for support and incident response?
+
+
+## Workspace membership authorization implementation
+
+The initial Hub schema uses PostgreSQL Row Level Security for workspaces, workspace memberships, and projects. Tenant-owned reads and writes are constrained by membership records, while role-sensitive operations use explicit owner/admin predicates.
+
+A policy recursion defect was found during local database testing: the workspace-membership insert policy checked the parent workspace through a SELECT policy that itself consulted workspace memberships. That recursive policy evaluation prevented the `create_workspace` operation from inserting its initial owner membership.
+
+The reviewed schema now uses a deliberately narrow helper, `private.is_workspace_creator(uuid)`, for this creator check. Because the check must inspect the creator row without re-entering the same RLS policy chain, the helper is `SECURITY DEFINER`. Its safeguards are mandatory:
+
+- The helper lives in the non-exposed `private` schema, not the API-exposed `public` schema.
+- Its `search_path` is empty, and all referenced objects are schema-qualified.
+- It returns only whether the current `auth.uid()` created the supplied workspace; it does not return workspace data or membership data.
+- It explicitly rejects a null authenticated user.
+- Schema usage and function execution are revoked from `PUBLIC` and `anon`; only `authenticated` receives the minimum usage/execute grants needed by the RLS policy.
+- The ordinary workspace and project policies remain in force. This helper is not a general-purpose authorization bypass.
+
+Do not expand this helper to return tenant records, arbitrary membership state, or privileged mutations. Any change to it requires a security review and updated negative database tests.
+
+### Verification status
+
+The local pgTAP suite exercises three principals (workspace owner, ordinary workspace member, and an unrelated tenant owner) against a clean local Supabase database. It currently contains 37 assertions covering RLS activation, tenant isolation, workspace creation and owner membership, project permissions, role escalation attempts, and protected ownership fields.
+
+GitHub Actions passed the application CI and local database test workflow on commit `d5f333b32921b974764146af226285bf1ad1bff8`. This is local-schema verification only; live signup, hosted migration application, and hosted cross-tenant isolation remain release gates.

@@ -264,7 +264,7 @@ begin
     where r.owner_id = p_owner_id
       and (
         r.status = 'reconciliation_required'
-        or (r.status = 'reserved' and r.expires_at > v_now and r.created_at >= v_window_start)
+        or (r.status = 'reserved' and r.expires_at > v_now)
       )
   ) u;
 
@@ -306,7 +306,7 @@ begin
       where r.workspace_id = p_workspace_id
         and (
           r.status = 'reconciliation_required'
-          or (r.status = 'reserved' and r.expires_at > v_now and r.created_at >= v_window_start)
+          or (r.status = 'reserved' and r.expires_at > v_now)
         )
     ) u;
 

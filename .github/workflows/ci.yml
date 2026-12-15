@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - feature/intelligent-product-entry
   push:
     branches:
       - main

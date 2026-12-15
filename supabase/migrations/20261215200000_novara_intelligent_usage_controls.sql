@@ -76,10 +76,10 @@ create index intelligent_usage_reservations_workspace_window_idx
   where workspace_id is not null;
 create index intelligent_usage_reservations_active_owner_idx
   on public.intelligent_usage_reservations(owner_id, expires_at)
-  where status = 'reserved';
+  where status in ('reserved', 'reconciliation_required');
 create index intelligent_usage_reservations_active_workspace_idx
   on public.intelligent_usage_reservations(workspace_id, expires_at)
-  where status = 'reserved' and workspace_id is not null;
+  where status in ('reserved', 'reconciliation_required') and workspace_id is not null;
 create index intelligent_usage_events_owner_window_idx
   on public.intelligent_usage_events(owner_id, created_at desc);
 create index intelligent_usage_events_workspace_window_idx
@@ -305,16 +305,20 @@ begin
       select r.reserved_input_tokens, r.requested_output_tokens::bigint
       from public.intelligent_usage_reservations r
       where r.workspace_id = p_workspace_id
-        and r.status = 'reserved'
-        and r.expires_at > v_now
+        and (
+          r.status = 'reconciliation_required'
+          or (r.status = 'reserved' and r.expires_at > v_now)
+        )
         and r.created_at >= v_window_start
     ) u;
 
     select count(*)::bigint into v_in_flight
     from public.intelligent_usage_reservations r
     where r.workspace_id = p_workspace_id
-      and r.status = 'reserved'
-      and r.expires_at > v_now;
+      and (
+        r.status = 'reconciliation_required'
+        or (r.status = 'reserved' and r.expires_at > v_now)
+      );
 
     if v_requests + 1 > v_workspace_policy.max_requests
       or v_input_tokens + p_reserved_input_tokens > v_workspace_policy.max_input_tokens

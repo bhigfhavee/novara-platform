@@ -35,7 +35,7 @@ When a request belongs to a workspace, both the user policy and workspace policy
 - RPCs verify the JWT role, use an empty search_path, fully qualify object names, validate ownership and workspace membership, and bound caller inputs.
 - The user ID passed to the RPC must come from the authenticated server session, never from browser input.
 - No prompts, completions, credentials or personal content are stored in the usage ledger. Conversation deletion does not erase usage events; only the opaque conversation UUID remains. Account deletion cascades the account's ledger records.
-- Idempotency keys are scoped to owner ID and parameter mismatches are rejected.
+- Idempotency keys are scoped to owner ID and parameter mismatches are rejected. Provider and model are bound at reservation time so a retry cannot silently switch providers or models.
 - Usage commits are append-only and unique per reservation.
 
 ## Deliberate exclusions

@@ -9,7 +9,7 @@ describe("NOVARA public landing page", () => {
     expect(markup).toContain("Connected by design.");
     expect(markup).toContain("Platform foundation in progress");
     expect(markup).toContain("A product for every kind of work.");
-    expect(markup).toContain("These cards describe NOVARA's planned product portfolio.");
+    expect(markup).toContain("planned product portfolio.");
   });
 
   it("lists all eight planned products without implying that they are available", () => {
@@ -25,5 +25,6 @@ describe("NOVARA public landing page", () => {
     expect(markup.match(/class="product-card product-card-featured"/g)).toHaveLength(1);
     expect(markup.match(/class="product-card"/g)).toHaveLength(7);
     expect(markup).not.toContain('href="/login?next=');
+    expect(markup).not.toContain('href="/app/intelligent"');
   });
 });

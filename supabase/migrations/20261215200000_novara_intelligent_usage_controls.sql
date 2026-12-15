@@ -38,6 +38,8 @@ create table public.intelligent_usage_reservations (
   workspace_id uuid references public.workspaces(id) on delete set null,
   -- Deliberately not an FK: deleting conversation content must not erase accounting records.
   conversation_id uuid not null,
+  provider_id text not null check (char_length(trim(provider_id)) between 1 and 80),
+  model text not null check (char_length(trim(model)) between 1 and 160),
   user_policy_id uuid not null references public.intelligent_usage_policies(id),
   workspace_policy_id uuid references public.intelligent_usage_policies(id),
   idempotency_key text not null check (char_length(trim(idempotency_key)) between 8 and 128),
@@ -98,6 +100,8 @@ create or replace function public.reserve_intelligent_usage(
   p_owner_id uuid,
   p_workspace_id uuid,
   p_conversation_id uuid,
+  p_provider_id text,
+  p_model text,
   p_idempotency_key text,
   p_prompt_characters integer,
   p_reserved_input_tokens bigint,
@@ -131,6 +135,10 @@ begin
 
   if p_owner_id is null
     or p_conversation_id is null
+    or p_provider_id is null
+    or char_length(trim(p_provider_id)) not between 1 and 80
+    or p_model is null
+    or char_length(trim(p_model)) not between 1 and 160
     or p_idempotency_key is null
     or char_length(trim(p_idempotency_key)) not between 8 and 128
     or p_prompt_characters is null
@@ -185,6 +193,8 @@ begin
     v_now := clock_timestamp();
     if v_existing.workspace_id is distinct from p_workspace_id
       or v_existing.conversation_id <> p_conversation_id
+      or v_existing.provider_id <> p_provider_id
+      or v_existing.model <> p_model
       or v_existing.prompt_characters <> p_prompt_characters
       or v_existing.reserved_input_tokens <> p_reserved_input_tokens
       or v_existing.requested_output_tokens <> p_requested_output_tokens
@@ -333,11 +343,11 @@ begin
   end if;
 
   insert into public.intelligent_usage_reservations (
-    owner_id, workspace_id, conversation_id, user_policy_id, workspace_policy_id,
+    owner_id, workspace_id, conversation_id, provider_id, model, user_policy_id, workspace_policy_id,
     idempotency_key, prompt_characters, reserved_input_tokens, requested_output_tokens,
     status, created_at, expires_at
   ) values (
-    p_owner_id, p_workspace_id, p_conversation_id, v_user_policy.id, v_workspace_policy_id,
+    p_owner_id, p_workspace_id, p_conversation_id, p_provider_id, p_model, v_user_policy.id, v_workspace_policy_id,
     p_idempotency_key, p_prompt_characters, p_reserved_input_tokens, p_requested_output_tokens,
     'reserved', v_now, v_now + make_interval(secs => p_ttl_seconds)
   )
@@ -411,6 +421,9 @@ begin
   if v_reservation.status not in ('reserved', 'reconciliation_required') then
     raise exception 'usage_reservation_not_active' using errcode = 'P0001';
   end if;
+  if v_reservation.provider_id <> p_provider_id or v_reservation.model <> p_model then
+    raise exception 'usage_provider_model_mismatch' using errcode = 'P0001';
+  end if;
 
   insert into public.intelligent_usage_events (
     reservation_id, owner_id, workspace_id, conversation_id,
@@ -475,7 +488,7 @@ begin
 end;
 $$;
 
-revoke all on function public.reserve_intelligent_usage(uuid, uuid, uuid, text, integer, bigint, integer, integer)
+revoke all on function public.reserve_intelligent_usage(uuid, uuid, uuid, text, text, text, integer, bigint, integer, integer)
   from public, anon, authenticated, service_role;
 revoke all on function public.commit_intelligent_usage(uuid, text, text, bigint, bigint)
   from public, anon, authenticated, service_role;
@@ -484,7 +497,7 @@ revoke all on function public.release_intelligent_usage(uuid)
 revoke all on function public.mark_intelligent_usage_uncertain(uuid)
   from public, anon, authenticated, service_role;
 
-grant execute on function public.reserve_intelligent_usage(uuid, uuid, uuid, text, integer, bigint, integer, integer)
+grant execute on function public.reserve_intelligent_usage(uuid, uuid, uuid, text, text, text, integer, bigint, integer, integer)
   to service_role;
 grant execute on function public.commit_intelligent_usage(uuid, text, text, bigint, bigint)
   to service_role;

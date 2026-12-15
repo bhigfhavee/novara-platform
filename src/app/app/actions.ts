@@ -25,7 +25,8 @@ export async function createWorkspace(formData: FormData) {
 export async function renameWorkspace(formData: FormData) {
   const workspaceId = String(formData.get("workspaceId") ?? "");
   const name = readName(formData, "name", 80);
-  if (!UUID_PATTERN.test(workspaceId) || name.length < 2 || name.length > 80) {
+  if (!UUID_PATTERN.test(workspaceId)) redirect("/app/workspaces?error=workspace-update");
+  if (name.length < 2 || name.length > 80) {
     redirect(`/app/workspaces/${workspaceId}?error=workspace-update`);
   }
 
@@ -66,7 +67,10 @@ export async function renameProject(formData: FormData) {
   const workspaceId = String(formData.get("workspaceId") ?? "");
   const projectId = String(formData.get("projectId") ?? "");
   const name = readName(formData, "name", 100);
-  if (!UUID_PATTERN.test(workspaceId) || !UUID_PATTERN.test(projectId) || name.length < 2 || name.length > 100) {
+  if (!UUID_PATTERN.test(workspaceId) || !UUID_PATTERN.test(projectId)) {
+    redirect("/app/workspaces?error=project-update");
+  }
+  if (name.length < 2 || name.length > 100) {
     redirect(`/app/workspaces/${workspaceId}?error=project-update`);
   }
 

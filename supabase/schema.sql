@@ -31,7 +31,7 @@ alter table public.projects enable row level security;
 revoke all privileges on public.workspaces from anon, authenticated;
 revoke all privileges on public.workspace_members from anon, authenticated;
 revoke all privileges on public.projects from anon, authenticated;
-revoke truncate, references, trigger on public.workspaces, public.workspace_members, public.projects from service_role;
+revoke truncate, references, trigger, maintain on public.workspaces, public.workspace_members, public.projects from service_role;
 grant select,insert,delete on public.workspaces to authenticated;
 revoke update on public.workspaces from authenticated;
 grant update(name,updated_at) on public.workspaces to authenticated;

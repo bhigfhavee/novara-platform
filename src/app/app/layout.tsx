@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/auth/actions";
-import { ThemeControl } from "@/components/theme-control";
 import { getAuthenticatedUser } from "@/lib/supabase/auth";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
@@ -22,9 +21,9 @@ export default async function PlatformLayout({ children }: Readonly<{ children: 
           <Link className="nav-link" href="/app/workspaces">Workspaces</Link>
           <Link className="nav-link" href="/app/applications">Applications</Link>
           <Link className="nav-link" href="/app/intelligent">NOVARA Intelligent</Link>
-          <Link className="nav-link" href="/account">Account settings</Link>
+          <Link className="nav-link" href="/app/settings">Settings</Link>
+          <Link className="nav-link" href="/account">Account</Link>
         </nav>
-        <ThemeControl />
         <div className="sidebar-account">
           <span className="account-email">{user.email ?? "Signed-in account"}</span>
           <form action={signOut}><button className="text-button" type="submit">Sign out</button></form>

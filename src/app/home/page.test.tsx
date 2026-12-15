@@ -1,0 +1,47 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import HomePage from "./page";
+
+const { createClient } = vi.hoisted(() => ({ createClient: vi.fn() }));
+vi.mock("@/lib/supabase/server", () => ({ createClient }));
+
+function mockSupabase(workspaces: Array<{ id: string; name: string; created_at: string }> | null, error: unknown = null) {
+  const query = {
+    select: vi.fn(() => query),
+    order: vi.fn(() => query),
+    limit: vi.fn(async () => ({ data: workspaces, error })),
+  };
+  createClient.mockResolvedValue({
+    auth: { getClaims: vi.fn(async () => ({ data: { claims: { email: "jay@example.com" } } })) },
+    from: vi.fn(() => query),
+  });
+}
+
+describe("NOVARA authenticated home dashboard", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("shows the signed-in user's context and actual workspace data", async () => {
+    mockSupabase([{ id: "123", name: "Product Lab", created_at: "2026-12-01T00:00:00.000Z" }]);
+    const markup = renderToStaticMarkup(await HomePage());
+
+    expect(markup).toContain("Welcome back, jay.");
+    expect(markup).toContain("Product Lab");
+    expect(markup).toContain("NOVARA Intelligent");
+    expect(markup).toContain("/app/workspaces/123");
+    expect(markup).not.toContain("Storage used");
+    expect(markup).not.toContain("AI requests");
+  });
+
+  it("shows a useful empty state when the account has no workspaces", async () => {
+    mockSupabase([]);
+    const markup = renderToStaticMarkup(await HomePage());
+    expect(markup).toContain("Your workspace starts here");
+    expect(markup).toContain("Create a workspace");
+  });
+
+  it("does not fabricate workspace data when the database query fails", async () => {
+    mockSupabase(null, new Error("database unavailable"));
+    const markup = renderToStaticMarkup(await HomePage());
+    expect(markup).toContain("Workspace information is unavailable");
+  });
+});

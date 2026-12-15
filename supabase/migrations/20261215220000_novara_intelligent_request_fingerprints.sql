@@ -37,6 +37,12 @@ create unique index intelligent_provider_one_enabled_budget
   on public.intelligent_provider_budgets(provider_id, model)
   where enabled;
 
+create index intelligent_usage_events_provider_model_window_idx
+  on public.intelligent_usage_events(provider_id, model, created_at desc);
+create index intelligent_usage_reservations_provider_model_active_idx
+  on public.intelligent_usage_reservations(provider_id, model, expires_at)
+  where status in ('reserved', 'reconciliation_required');
+
 alter table public.intelligent_usage_request_fingerprints enable row level security;
 alter table public.intelligent_provider_budgets enable row level security;
 

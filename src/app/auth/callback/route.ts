@@ -7,10 +7,10 @@ export async function GET(request: NextRequest) {
   }
 
   const code = request.nextUrl.searchParams.get("code");
+  const flow = request.nextUrl.searchParams.get("flow");
 
-  // Keep confirmation on one fixed internal destination; ignore user-controlled
-  // next parameters to prevent open redirects.
-  const nextPath = "/home";
+  // Use fixed internal destinations; never trust a user-controlled redirect path.
+  const nextPath = flow === "recovery" ? "/reset-password" : "/home";
 
   if (code) {
     const supabase = await createClient();

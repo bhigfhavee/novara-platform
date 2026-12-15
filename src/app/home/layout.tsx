@@ -21,8 +21,8 @@ export default async function HomeLayout({ children }: Readonly<{ children: Reac
         <p className={styles.sidebarLabel}>YOUR PLATFORM</p>
         <nav className={styles.navigation} aria-label="Hub navigation">
           <Link className={styles.activeLink} href="/home" aria-current="page">Overview</Link>
-          <Link href="/app#applications">Products</Link>
-          <Link href="/app#workspaces">Workspaces</Link>
+          <Link href="/app/applications">Products</Link>
+          <Link href="/app/workspaces">Workspaces</Link>
           <Link href="/app/intelligent">Intelligent preview</Link>
         </nav>
         <div className={styles.account}>

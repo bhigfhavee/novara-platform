@@ -149,10 +149,10 @@ export function createIntelligentUsageLedger(client: UsageRpcClient) {
         p_output_tokens: input.outputTokens,
       });
 
-      if (error) throwRpcError("append-assistant-message", error);
+      if (error) throwRpcError("commit", error);
       const result = data?.[0];
       if (!result) {
-        throw new IntelligentUsageLedgerError("append-assistant-message", "empty-response");
+        throw new IntelligentUsageLedgerError("commit", "empty-response");
       }
       return result;
     },
@@ -189,10 +189,10 @@ export function createIntelligentUsageLedger(client: UsageRpcClient) {
         p_content: input.content,
       });
 
-      if (error) throwRpcError("commit", error);
+      if (error) throwRpcError("append-assistant-message", error);
       const result = data?.[0];
       if (!result) {
-        throw new IntelligentUsageLedgerError("commit", "empty-response");
+        throw new IntelligentUsageLedgerError("append-assistant-message", "empty-response");
       }
       return result;
     },

@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: bootstrap-lockfile-${{ github.ref }}
@@ -33,6 +34,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Upgrade npm to a peer-resolution bug-fixed release
+        run: |
+          npm install --global npm@11.21.2
+          npm --version
 
       - name: Generate a fresh lockfile
         run: |
@@ -61,10 +67,12 @@ jobs:
         run: npm run build
 
       - name: Commit and push generated lockfile
+        id: commit
         run: |
           git add package-lock.json
 
           if git diff --cached --quiet -- package-lock.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "Generated lockfile matches the committed version."
             exit 0
           fi
@@ -73,3 +81,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "build: regenerate npm dependency lockfile"
           git push origin HEAD:feature/engineering-foundation
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger normal CI after the lockfile commit
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref feature/engineering-foundation

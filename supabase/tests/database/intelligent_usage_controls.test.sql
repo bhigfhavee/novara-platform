@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(28);
+select plan(29);
 
 insert into auth.users (id, email) values
   ('51111111-1111-4111-8111-111111111111', 'usage-owner@novara-test.invalid'),
@@ -165,8 +165,26 @@ select throws_ok(
   'reusing an idempotency key with different request parameters is rejected'
 );
 
--- The trusted role claim remains set; reset SQL role to inspect the private
--- ledger as the migration owner while exercising the same service-role guard.
+-- Simulate a provider call that outlives its reservation TTL. A same-key
+-- retry must see expiry without invalidating the original call's commit path.
+reset role;
+update public.intelligent_usage_reservations
+set expires_at = now() - interval '1 second'
+where idempotency_key = 'usage-key-0001';
+
+set local role service_role;
+
+select is(
+  (select reservation_status from public.reserve_intelligent_usage(
+    '51111111-1111-4111-8111-111111111111', null,
+    'eeeeeeee-1111-4111-8111-eeeeeeeeeeee', 'usage-key-0001',
+    100, 100, 100, 120
+  )),
+  'expired',
+  'an expired same-key retry is told not to start another provider request'
+);
+
+-- The original request may still finish and must be accounted for.
 reset role;
 
 select is(

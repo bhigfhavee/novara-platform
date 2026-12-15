@@ -56,7 +56,7 @@ select ok(
   'authenticated clients cannot commit provider usage'
 );
 select throws_ok(
-  $
+  $$
     insert into public.intelligent_usage_policies (
       subject_type, subject_id, policy_version, window_seconds, max_requests,
       max_input_tokens, max_output_tokens, max_concurrent_requests,
@@ -65,7 +65,7 @@ select throws_ok(
       'user', '52222222-2222-4222-8222-222222222222', 'unapproved-v1', 3600, 10,
       1000, 1000, 1, 12000, 256, true
     )
-  $,
+  $$,
   '23514', null::text,
   'a usage policy cannot be enabled without approval metadata'
 );

@@ -63,20 +63,12 @@ create policy "Users can create their own Intelligent conversations"
     )
   );
 
+-- Workspace membership is checked when an association is created.
+-- It does not revoke the creator's ownership if they later leave the workspace.
 create policy "Owners can update their Intelligent conversations"
   on public.intelligent_conversations for update to authenticated
   using (owner_id = (select auth.uid()))
-  with check (
-    owner_id = (select auth.uid())
-    and (
-      workspace_id is null
-      or exists (
-        select 1 from public.workspace_members wm
-        where wm.workspace_id = intelligent_conversations.workspace_id
-          and wm.user_id = (select auth.uid())
-      )
-    )
-  );
+  with check (owner_id = (select auth.uid()));
 
 create policy "Owners can delete their Intelligent conversations"
   on public.intelligent_conversations for delete to authenticated

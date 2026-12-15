@@ -2,14 +2,15 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/auth/actions";
+import { ThemeControl } from "@/components/theme-control";
+import { getAuthenticatedUser } from "@/lib/supabase/auth";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
 export default async function PlatformLayout({ children }: Readonly<{ children: ReactNode }>) {
   if (!isSupabaseConfigured()) redirect("/login?error=configuration");
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.getClaims();
-  if (error || !data?.claims) redirect("/login");
-  const email = typeof data.claims.email === "string" ? data.claims.email : "Signed-in account";
+  const user = await getAuthenticatedUser(supabase);
+  if (!user) redirect("/login?error=session&next=%2Fapp");
 
   return (
     <div className="platform-shell">
@@ -22,8 +23,9 @@ export default async function PlatformLayout({ children }: Readonly<{ children: 
           <Link className="nav-link" href="/app/applications">Applications</Link>
           <Link className="nav-link" href="/app/intelligent">NOVARA Intelligent</Link>
         </nav>
+        <ThemeControl />
         <div className="sidebar-account">
-          <span className="account-email">{email}</span>
+          <span className="account-email">{user.email ?? "Signed-in account"}</span>
           <form action={signOut}><button className="text-button" type="submit">Sign out</button></form>
         </div>
       </aside>

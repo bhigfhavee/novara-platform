@@ -16,9 +16,9 @@ const errors: Record<string, string> = {
   callback: "The email confirmation link could not be verified. Request a new confirmation email.",
 };
 
-type LoginDestination = "/home" | "/app" | "/app/intelligent";
+type LoginDestination = "/home" | "/app" | "/app/intelligent" | "/account";
 function safeDestination(value?: string): LoginDestination {
-  if (value === "/app/intelligent" || value === "/app" || value === "/home") return value;
+  if (value === "/account" || value === "/app/intelligent" || value === "/app" || value === "/home") return value;
   return "/home";
 }
 

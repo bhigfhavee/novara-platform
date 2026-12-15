@@ -12,15 +12,16 @@ function readCredentials(formData: FormData, errorPath: "/login" | "/signup") {
   return { email, password };
 }
 
-type LoginDestination = "/home" | "/app" | "/app/intelligent";
+type LoginDestination = "/home" | "/app" | "/app/intelligent" | "/account";
 
 function readLoginDestination(formData: FormData): LoginDestination {
   const requested = formData.get("next");
-  if (requested === "/app/intelligent" || requested === "/app" || requested === "/home") return requested;
+  if (requested === "/account" || requested === "/app/intelligent" || requested === "/app" || requested === "/home") return requested;
   return "/home";
 }
 
 function destinationQuery(destination: LoginDestination) {
+  if (destination === "/account") return "&next=%2Faccount";
   if (destination === "/home") return "&next=%2Fhome";
   if (destination === "/app") return "&next=%2Fapp";
   return "&next=%2Fapp%2Fintelligent";

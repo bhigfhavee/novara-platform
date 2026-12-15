@@ -20,7 +20,9 @@ function readLoginDestination(formData: FormData): LoginDestination {
 }
 
 function destinationQuery(destination: LoginDestination) {
-  return destination === "/home" ? "&next=%2Fhome" : destination === "/app/intelligent" ? "&next=%2Fapp%2Fintelligent" : "";
+  if (destination === "/home") return "&next=%2Fhome";
+  if (destination === "/app") return "&next=%2Fapp";
+  return "&next=%2Fapp%2Fintelligent";
 }
 
 export async function signIn(formData: FormData) {

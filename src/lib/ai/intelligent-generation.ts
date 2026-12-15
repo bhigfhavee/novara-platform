@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import { GoogleAIError } from "@/lib/ai/google-gemini";
 import type { TextGenerationResponse } from "@/lib/ai/provider";
 import {
@@ -7,7 +8,6 @@ import {
 
 const MAX_PROVIDER_PROMPT_CHARACTERS = 12_000;
 const MAX_ASSISTANT_MESSAGE_CHARACTERS = 64_000;
-const INPUT_TOKEN_RESERVATION_MULTIPLIER = 4;
 
 export type IntelligentHistoryMessage = {
   role: "user" | "assistant";
@@ -85,9 +85,9 @@ export function buildIntelligentProviderPrompt(
 }
 
 export function estimateReservedInputTokens(prompt: string, systemInstruction: string): number {
-  // A deliberately conservative upper bound; never use a character/4 heuristic
-  // that could under-reserve multilingual or byte-heavy input.
-  return Math.max(1, (prompt.length + systemInstruction.length) * INPUT_TOKEN_RESERVATION_MULTIPLIER);
+  // UTF-8 byte count is a conservative tokenizer-independent upper bound:
+  // byte-fallback tokenizers cannot emit more tokens than input bytes.
+  return Math.max(1, Buffer.byteLength(prompt, "utf8") + Buffer.byteLength(systemInstruction, "utf8"));
 }
 
 function definiteProviderRejection(error: unknown): boolean {

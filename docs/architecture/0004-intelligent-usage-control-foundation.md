@@ -21,16 +21,16 @@ When a request belongs to a workspace, both the user policy and workspace policy
 
 1. The trusted server authenticates the user and validates conversation ownership.
 2. The server estimates a conservative input-token reservation and supplies the requested output-token ceiling and an idempotency key.
-3. The server invokes `private.reserve_intelligent_usage` before any provider call.
+3. The server invokes `public.reserve_intelligent_usage` before any provider call.
 4. The function serializes same-key requests and locks policy rows to prevent concurrent quota oversubscription.
-5. On provider success, the server invokes `private.commit_intelligent_usage` with provider-reported usage.
-6. On provider failure, the server invokes `private.release_intelligent_usage`.
+5. On provider success, the server invokes `public.commit_intelligent_usage` with provider-reported usage.
+6. On provider failure, the server invokes `public.release_intelligent_usage`.
 7. An expired reservation is not counted as active; a later same-key retry receives the expired state rather than silently creating a duplicate.
 
 ## Trust boundaries
 
 - All ledger tables have RLS enabled and no direct grants to anon, authenticated or service_role.
-- Only service_role can execute the three narrowly scoped SECURITY DEFINER RPCs.
+- Only service_role can execute the three narrowly scoped SECURITY DEFINER RPCs in the exposed public schema; anon and authenticated have no EXECUTE privilege.
 - RPCs verify the JWT role, use an empty search_path, fully qualify object names, validate ownership and workspace membership, and bound caller inputs.
 - The user ID passed to the RPC must come from the authenticated server session, never from browser input.
 - No prompts, completions, credentials or personal content are stored in the usage ledger. Conversation deletion does not erase usage events; only the opaque conversation UUID remains. Account deletion cascades the account's ledger records.

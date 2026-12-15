@@ -25,5 +25,6 @@ describe("NOVARA public landing page", () => {
     expect(markup.match(/class="product-card product-card-featured"/g)).toHaveLength(1);
     expect(markup.match(/class="product-card"/g)).toHaveLength(7);
     expect(markup).not.toContain('href="/login?next=');
+    expect(markup).not.toContain('href="/app/intelligent"');
   });
 });

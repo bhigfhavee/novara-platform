@@ -19,13 +19,16 @@ function mockSupabase(workspaces: Array<{ id: string; name: string; created_at: 
 
 describe("NOVARA authenticated home dashboard", () => {
   beforeEach(() => vi.clearAllMocks());
-  it("shows signed-in context and actual workspace data", async () => {
+  it("shows signed-in context, actual workspace data, and direct route links", async () => {
     mockSupabase([{ id: "123", name: "Product Lab", created_at: "2026-12-01T00:00:00.000Z" }]);
     const markup = renderToStaticMarkup(await HomePage());
     expect(markup).toContain("Welcome back, jay.");
     expect(markup).toContain("Product Lab");
     expect(markup).toContain("NOVARA Intelligent");
-    expect(markup).toContain("/app/workspaces/123");
+    expect(markup).toContain('href="/app/workspaces"');
+    expect(markup).toContain('href="/app/applications"');
+    expect(markup).toContain('href="/app/workspaces/123"');
+    expect(markup).not.toContain('href="/app#');
     expect(markup).not.toContain("Storage used");
     expect(markup).not.toContain("AI requests");
   });
@@ -34,6 +37,7 @@ describe("NOVARA authenticated home dashboard", () => {
     const markup = renderToStaticMarkup(await HomePage());
     expect(markup).toContain("Your workspace starts here");
     expect(markup).toContain("Create a workspace");
+    expect(markup).toContain('href="/app/workspaces"');
   });
   it("does not fabricate workspace data when the query fails", async () => {
     mockSupabase(null, null, new Error("database unavailable"));
@@ -45,5 +49,6 @@ describe("NOVARA authenticated home dashboard", () => {
     const markup = renderToStaticMarkup(await HomePage());
     expect(markup).toContain("Workspaces · 7");
     expect(markup).toContain("Showing 4 of 7 workspaces");
+    expect(markup).toContain('href="/app/workspaces">View all workspaces</a>');
   });
 });

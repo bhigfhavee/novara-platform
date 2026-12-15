@@ -6,7 +6,6 @@ create table if not exists public.workspaces (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-
 create table if not exists public.workspace_members (
   workspace_id uuid not null references public.workspaces(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -14,7 +13,6 @@ create table if not exists public.workspace_members (
   created_at timestamptz not null default now(),
   primary key (workspace_id,user_id)
 );
-
 create table if not exists public.projects (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null references public.workspaces(id) on delete cascade,
@@ -23,70 +21,62 @@ create table if not exists public.projects (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-
 create index if not exists workspace_members_user_id_idx on public.workspace_members(user_id,workspace_id);
 create index if not exists projects_workspace_id_created_at_idx on public.projects(workspace_id,created_at);
-
 alter table public.workspaces enable row level security;
 alter table public.workspace_members enable row level security;
 alter table public.projects enable row level security;
-
 grant select,insert,update,delete on public.workspaces to authenticated;
 grant select,insert on public.workspace_members to authenticated;
 grant select,insert,update,delete on public.projects to authenticated;
 
-create policy "Workspace members can read their workspaces" on public.workspaces
-for select to authenticated using (
+drop policy if exists "Workspace members can read their workspaces" on public.workspaces;
+create policy "Workspace members can read their workspaces" on public.workspaces for select to authenticated using (
   created_by=(select auth.uid()) or exists (
-    select 1 from public.workspace_members wm
-    where wm.workspace_id=id and wm.user_id=(select auth.uid())
+    select 1 from public.workspace_members wm where wm.workspace_id=workspaces.id and wm.user_id=(select auth.uid())
   )
 );
-create policy "Users can create their own workspaces" on public.workspaces
-for insert to authenticated with check (created_by=(select auth.uid()));
-create policy "Workspace admins can update workspaces" on public.workspaces
-for update to authenticated using (exists (
-  select 1 from public.workspace_members wm where wm.workspace_id=id
-  and wm.user_id=(select auth.uid()) and wm.role in ('owner','admin')
+drop policy if exists "Users can create their own workspaces" on public.workspaces;
+create policy "Users can create their own workspaces" on public.workspaces for insert to authenticated with check (created_by=(select auth.uid()));
+drop policy if exists "Workspace admins can update workspaces" on public.workspaces;
+create policy "Workspace admins can update workspaces" on public.workspaces for update to authenticated using (exists (
+  select 1 from public.workspace_members wm where wm.workspace_id=workspaces.id and wm.user_id=(select auth.uid()) and wm.role in ('owner','admin')
 )) with check (exists (
-  select 1 from public.workspace_members wm where wm.workspace_id=id
-  and wm.user_id=(select auth.uid()) and wm.role in ('owner','admin')
+  select 1 from public.workspace_members wm where wm.workspace_id=workspaces.id and wm.user_id=(select auth.uid()) and wm.role in ('owner','admin')
 ));
-create policy "Workspace owners can delete workspaces" on public.workspaces
-for delete to authenticated using (exists (
-  select 1 from public.workspace_members wm where wm.workspace_id=id
-  and wm.user_id=(select auth.uid()) and wm.role='owner'
+drop policy if exists "Workspace owners can delete workspaces" on public.workspaces;
+create policy "Workspace owners can delete workspaces" on public.workspaces for delete to authenticated using (exists (
+  select 1 from public.workspace_members wm where wm.workspace_id=workspaces.id and wm.user_id=(select auth.uid()) and wm.role='owner'
 ));
 
-create policy "Users can read their own memberships" on public.workspace_members
-for select to authenticated using (user_id=(select auth.uid()));
-create policy "Workspace creators can add themselves as owner" on public.workspace_members
-for insert to authenticated with check (
+drop policy if exists "Users can read their own memberships" on public.workspace_members;
+create policy "Users can read their own memberships" on public.workspace_members for select to authenticated using (user_id=(select auth.uid()));
+drop policy if exists "Workspace creators can add themselves as owner" on public.workspace_members;
+create policy "Workspace creators can add themselves as owner" on public.workspace_members for insert to authenticated with check (
   user_id=(select auth.uid()) and role='owner' and exists (
-    select 1 from public.workspaces w where w.id=workspace_id and w.created_by=(select auth.uid())
+    select 1 from public.workspaces w where w.id=workspace_members.workspace_id and w.created_by=(select auth.uid())
   )
 );
 
-create policy "Workspace members can read projects" on public.projects
-for select to authenticated using (exists (
-  select 1 from public.workspace_members wm where wm.workspace_id=workspace_id and wm.user_id=(select auth.uid())
+drop policy if exists "Workspace members can read projects" on public.projects;
+create policy "Workspace members can read projects" on public.projects for select to authenticated using (exists (
+  select 1 from public.workspace_members wm where wm.workspace_id=projects.workspace_id and wm.user_id=(select auth.uid())
 ));
-create policy "Workspace members can create projects" on public.projects
-for insert to authenticated with check (
+drop policy if exists "Workspace members can create projects" on public.projects;
+create policy "Workspace members can create projects" on public.projects for insert to authenticated with check (
   created_by=(select auth.uid()) and exists (
-    select 1 from public.workspace_members wm where wm.workspace_id=workspace_id and wm.user_id=(select auth.uid())
+    select 1 from public.workspace_members wm where wm.workspace_id=projects.workspace_id and wm.user_id=(select auth.uid())
   )
 );
-create policy "Workspace members can update projects" on public.projects
-for update to authenticated using (exists (
-  select 1 from public.workspace_members wm where wm.workspace_id=workspace_id and wm.user_id=(select auth.uid())
+drop policy if exists "Workspace members can update projects" on public.projects;
+create policy "Workspace members can update projects" on public.projects for update to authenticated using (exists (
+  select 1 from public.workspace_members wm where wm.workspace_id=projects.workspace_id and wm.user_id=(select auth.uid())
 )) with check (exists (
-  select 1 from public.workspace_members wm where wm.workspace_id=workspace_id and wm.user_id=(select auth.uid())
+  select 1 from public.workspace_members wm where wm.workspace_id=projects.workspace_id and wm.user_id=(select auth.uid())
 ));
-create policy "Workspace admins can delete projects" on public.projects
-for delete to authenticated using (exists (
-  select 1 from public.workspace_members wm where wm.workspace_id=workspace_id
-  and wm.user_id=(select auth.uid()) and wm.role in ('owner','admin')
+drop policy if exists "Workspace admins can delete projects" on public.projects;
+create policy "Workspace admins can delete projects" on public.projects for delete to authenticated using (exists (
+  select 1 from public.workspace_members wm where wm.workspace_id=projects.workspace_id and wm.user_id=(select auth.uid()) and wm.role in ('owner','admin')
 ));
 
 create or replace function public.create_workspace(workspace_name text)
@@ -97,13 +87,9 @@ declare
   current_user_id uuid := (select auth.uid());
 begin
   if current_user_id is null then raise exception 'Authentication required'; end if;
-  if char_length(trim(workspace_name)) not between 2 and 80 then
-    raise exception 'Workspace name must contain between 2 and 80 characters';
-  end if;
-  insert into public.workspaces(name,created_by)
-    values(trim(workspace_name),current_user_id) returning id into new_workspace_id;
-  insert into public.workspace_members(workspace_id,user_id,role)
-    values(new_workspace_id,current_user_id,'owner');
+  if char_length(trim(workspace_name)) not between 2 and 80 then raise exception 'Workspace name must contain between 2 and 80 characters'; end if;
+  insert into public.workspaces(name,created_by) values(trim(workspace_name),current_user_id) returning id into new_workspace_id;
+  insert into public.workspace_members(workspace_id,user_id,role) values(new_workspace_id,current_user_id,'owner');
   return new_workspace_id;
 end;
 $$;

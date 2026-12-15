@@ -14,6 +14,12 @@ export type TextGenerationRequest = {
 export type TextGenerationResponse = {
   text: string;
   model: string;
+  /** Provider-reported token counts; absent when the provider omits usage metadata. */
+  usage?: {
+    inputTokens?: number;
+    outputTokens?: number;
+    totalTokens?: number;
+  };
 };
 
 export interface AITextProvider {

@@ -4,9 +4,9 @@ NOVARA's unified software ecosystem and connected product platform.
 
 ## Current status
 
-The repository now contains a working Hub foundation alongside the public landing page. Implemented application paths include email/password account flows, server-verified private routes, adaptive System/Light/Dark appearance, persisted workspaces and projects, and role-aware workspace/project renaming. These are application code capabilities; hosted end-to-end verification and production readiness remain separate release gates.
+The repository now contains a working Hub foundation alongside the public landing page. Implemented application paths include email/password account flows, server-verified private routes, adaptive System/Light/Dark appearance, persisted workspaces and projects, role-aware workspace/project renaming, and authenticated account profile settings. These are application code capabilities; hosted end-to-end verification and production readiness remain separate release gates.
 
-The connected Supabase project currently backs Hub development. Its existing Hub tables use row-level security and least-privilege grants. Do not infer that all Auth dashboard settings, hosting configuration, backups, operational monitoring, or production controls have been completed.
+The connected Supabase project currently backs Hub development. Its existing Hub tables use row-level security and least-privilege grants. Do not infer that all Auth dashboard settings, hosting configuration, backups, operational monitoring, or production controls have been completed. See the [authentication and account-security posture](docs/security/authentication-posture.md) for verified controls and remaining release gates.
 
 NOVARA Intelligent remains the intended first commercial product direction. Its first vertical slice is documented as a proposal in [the product specification](docs/product/0001-intelligent-first-vertical-slice.md); it is not owner-approved and must not be treated as an implementation or launch authorization. The current Intelligent route remains a development placeholder; provider credentials and a customer-approved workflow are not configured.
 

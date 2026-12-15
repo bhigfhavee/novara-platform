@@ -41,7 +41,9 @@ revoke all privileges on public.intelligent_conversations from anon, authenticat
 revoke all privileges on public.intelligent_messages from anon, authenticated;
 grant select, insert, delete on public.intelligent_conversations to authenticated;
 grant update(title, updated_at) on public.intelligent_conversations to authenticated;
-grant select, insert, delete on public.intelligent_messages to authenticated;
+grant select, delete on public.intelligent_messages to authenticated;
+grant insert (conversation_id, owner_id, role, content)
+  on public.intelligent_messages to authenticated;
 
 create policy "Owners can read their Intelligent conversations"
   on public.intelligent_conversations for select to authenticated

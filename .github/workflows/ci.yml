@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   quality:
-    name: Quality and production build
+    name: Quality, tests, and production build
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -43,6 +43,9 @@ jobs:
 
       - name: Check TypeScript
         run: npm run typecheck
+
+      - name: Run automated tests
+        run: npm test
 
       - name: Build production application
         run: npm run build

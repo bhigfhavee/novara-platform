@@ -1,10 +1,16 @@
 name: Bootstrap dependency lockfile
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - feature/engineering-foundation
+    paths:
+      - package.json
+      - .github/workflows/bootstrap-lockfile.yml
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: bootstrap-lockfile-${{ github.ref }}
@@ -12,10 +18,10 @@ concurrency:
 
 jobs:
   generate-and-commit:
-    name: Generate and commit package-lock.json
+    name: Generate, validate, and commit npm lockfile
     if: github.ref == 'refs/heads/feature/engineering-foundation'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - name: Check out feature branch
@@ -30,24 +36,35 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Generate lockfile without running package scripts
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Generate a fresh lockfile
+        run: |
+          rm -f package-lock.json
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
-      - name: Validate lockfile and dependency installation
+      - name: Validate generated lockfile
         run: |
           test -s package-lock.json
           npm ci --ignore-scripts
           git diff --check
 
-      - name: Commit lockfile when changed
+      - name: Commit and push generated lockfile
+        id: commit
         run: |
           if git diff --quiet -- package-lock.json; then
-            echo "package-lock.json is already up to date; no commit is needed."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Generated lockfile matches the committed version."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package-lock.json
-          git commit -m "build: add reproducible npm dependency lockfile"
+          git commit -m "build: regenerate npm dependency lockfile"
           git push origin HEAD:feature/engineering-foundation
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger normal CI for the updated branch
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref feature/engineering-foundation

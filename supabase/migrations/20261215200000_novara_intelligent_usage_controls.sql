@@ -264,9 +264,8 @@ begin
     where r.owner_id = p_owner_id
       and (
         r.status = 'reconciliation_required'
-        or (r.status = 'reserved' and r.expires_at > v_now)
+        or (r.status = 'reserved' and r.expires_at > v_now and r.created_at >= v_window_start)
       )
-      and r.created_at >= v_window_start
   ) u;
 
   select count(*)::bigint into v_in_flight
@@ -307,9 +306,8 @@ begin
       where r.workspace_id = p_workspace_id
         and (
           r.status = 'reconciliation_required'
-          or (r.status = 'reserved' and r.expires_at > v_now)
+          or (r.status = 'reserved' and r.expires_at > v_now and r.created_at >= v_window_start)
         )
-        and r.created_at >= v_window_start
     ) u;
 
     select count(*)::bigint into v_in_flight

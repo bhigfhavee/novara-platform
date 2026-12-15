@@ -51,7 +51,7 @@ No usage policy or provider budget rows are seeded by this change. Missing polic
 - The provider budget row is locked while a new reservation is checked, serializing new reservations for that provider/model and preventing concurrent oversubscription.
 - Request fingerprints bind an idempotency key to the conversation and exact prompt. Reusing a key with different prompt content is rejected.
 - Provider/model, requested output ceiling, and prompt size are bound to the reservation.
-- The input-token reservation uses a conservative byte-oriented multiplier rather than a characters-divided-by-four estimate. Actual provider metadata replaces the reservation when present; missing metadata falls back to the reserved input estimate and requested output ceiling.
+- The input-token reservation uses the UTF-8 byte count as a conservative tokenizer-independent upper bound rather than a characters-divided-by-four estimate. Actual provider metadata replaces the reservation when present; missing metadata falls back to the reserved input estimate and requested output ceiling.
 - These are token/request ceilings, not a USD spend cap. A validated provider rate card, currency-based budget, and billing alerts remain required before production enablement.
 
 ## Failure semantics

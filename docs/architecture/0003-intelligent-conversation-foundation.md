@@ -92,3 +92,8 @@ The feature branch now also contains:
 - A database trigger that updates conversation activity when a message is inserted.
 
 The UI fails closed when the conversation tables are not present. It does not attempt to auto-apply migrations. The feature branch has not been merged and the connected Supabase database has not been modified.
+
+
+## Provider usage metadata
+
+The provider-neutral response contract now carries optional input, output, and total token counts. The Gemini adapter maps Google's reported usage metadata into this contract and omits invalid/missing counts. This is telemetry input only: it does not calculate monetary cost, enforce a quota, or enable generation. Monetary attribution still requires a versioned provider/model price schedule and durable server-side accounting.

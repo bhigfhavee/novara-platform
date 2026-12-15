@@ -7,10 +7,12 @@ create table public.intelligent_usage_policies (
   subject_type text not null check (subject_type in ('user', 'workspace')),
   subject_id uuid not null,
   policy_version text not null check (char_length(trim(policy_version)) between 1 and 64),
+  approved_by uuid references auth.users(id),
+  approved_at timestamptz,
   window_seconds integer not null check (window_seconds between 1 and 2592000),
   max_requests integer not null check (max_requests > 0),
-  max_input_tokens bigint not null check (max_input_tokens > 0),
-  max_output_tokens bigint not null check (max_output_tokens > 0),
+  max_input_tokens bigint not null check (max_input_tokens between 1 and 9007199254740991),
+  max_output_tokens bigint not null check (max_output_tokens between 1 and 9007199254740991),
   max_concurrent_requests integer not null check (max_concurrent_requests > 0),
   max_prompt_characters integer not null check (max_prompt_characters between 1 and 12000),
   max_output_tokens_per_request integer not null check (max_output_tokens_per_request between 1 and 8192),
@@ -20,6 +22,8 @@ create table public.intelligent_usage_policies (
   created_at timestamptz not null default now(),
   constraint intelligent_usage_policy_expiry_check
     check (expires_at is null or expires_at > effective_at),
+  constraint intelligent_usage_policy_approval_check
+    check (not enabled or (approved_by is not null and approved_at is not null)),
   constraint intelligent_usage_policy_version_unique
     unique (subject_type, subject_id, policy_version)
 );
@@ -38,7 +42,7 @@ create table public.intelligent_usage_reservations (
   workspace_policy_id uuid references public.intelligent_usage_policies(id),
   idempotency_key text not null check (char_length(trim(idempotency_key)) between 8 and 128),
   prompt_characters integer not null check (prompt_characters between 1 and 12000),
-  reserved_input_tokens bigint not null check (reserved_input_tokens > 0),
+  reserved_input_tokens bigint not null check (reserved_input_tokens between 1 and 9007199254740991),
   requested_output_tokens integer not null check (requested_output_tokens between 1 and 8192),
   status text not null default 'reserved'
     check (status in ('reserved', 'committed', 'released', 'expired')),
@@ -59,8 +63,8 @@ create table public.intelligent_usage_events (
   conversation_id uuid not null,
   provider_id text not null check (char_length(trim(provider_id)) between 1 and 80),
   model text not null check (char_length(trim(model)) between 1 and 160),
-  input_tokens bigint not null check (input_tokens >= 0),
-  output_tokens bigint not null check (output_tokens >= 0),
+  input_tokens bigint not null check (input_tokens between 0 and 9007199254740991),
+  output_tokens bigint not null check (output_tokens between 0 and 9007199254740991),
   total_tokens bigint generated always as (input_tokens + output_tokens) stored,
   created_at timestamptz not null default now()
 );
@@ -134,7 +138,7 @@ begin
     or p_prompt_characters is null
     or p_prompt_characters not between 1 and 12000
     or p_reserved_input_tokens is null
-    or p_reserved_input_tokens < 1
+    or p_reserved_input_tokens not between 1 and 9007199254740991
     or p_requested_output_tokens is null
     or p_requested_output_tokens not between 1 and 8192
     or p_ttl_seconds is null
@@ -344,8 +348,8 @@ begin
     or char_length(trim(p_provider_id)) not between 1 and 80
     or p_model is null
     or char_length(trim(p_model)) not between 1 and 160
-    or p_input_tokens is null or p_input_tokens < 0
-    or p_output_tokens is null or p_output_tokens < 0
+    or p_input_tokens is null or p_input_tokens not between 0 and 9007199254740991
+    or p_output_tokens is null or p_output_tokens not between 0 and 9007199254740991
   then
     raise exception 'invalid_usage_commit' using errcode = '22023';
   end if;

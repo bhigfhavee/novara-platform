@@ -80,7 +80,6 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
-      actions: write
 
     steps:
       - name: Check out the exact validated revision
@@ -113,9 +112,3 @@ jobs:
           git commit -m "build: regenerate npm dependency lockfile"
           git push origin HEAD:feature/engineering-foundation
           echo "changed=true" >> "$GITHUB_OUTPUT"
-
-      - name: Trigger normal CI after the lockfile commit
-        if: steps.commit.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run ci.yml --ref feature/engineering-foundation

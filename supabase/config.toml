@@ -1,0 +1,3 @@
+# Local-only Supabase CLI configuration for NOVARA database tests.
+# This file does not link the repository to a hosted Supabase project.
+project_id = "novara-platform"

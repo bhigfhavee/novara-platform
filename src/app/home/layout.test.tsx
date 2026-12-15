@@ -30,11 +30,14 @@ describe("NOVARA /home access boundary", () => {
     });
   });
 
-  it("renders the dashboard shell only after server-side claims verification", async () => {
+  it("renders the dashboard shell only after server-side claims verification and uses standalone destinations", async () => {
     const markup = renderToStaticMarkup(await HomeLayout({ children: <div>Private dashboard content</div> }));
     expect(markup).toContain("Private dashboard content");
     expect(markup).toContain("member@example.com");
     expect(markup).toContain("NOVARA Hub home");
+    expect(markup).toContain('href="/app/applications"');
+    expect(markup).toContain('href="/app/workspaces"');
+    expect(markup).not.toContain('href="/app#');
     expect(markup).toContain("Sign out");
     expect(mocks.createClient).toHaveBeenCalledOnce();
     expect(mocks.redirect).not.toHaveBeenCalled();

@@ -1,13 +1,7 @@
-export type GoogleAITextRequest = {
-  prompt: string;
-  systemInstruction?: string;
-  maxOutputTokens?: number;
-};
+import type { AITextProvider, TextGenerationRequest, TextGenerationResponse } from "./provider";
 
-export type GoogleAITextResponse = {
-  text: string;
-  model: string;
-};
+export type GoogleAITextRequest = TextGenerationRequest;
+export type GoogleAITextResponse = TextGenerationResponse;
 
 export type GoogleAIErrorCode =
   | "not_configured"
@@ -189,3 +183,9 @@ export async function generateWithGoogleAI(
 
   return { text, model: config.model };
 }
+
+/** First provider implementation for NOVARA's provider-neutral AI contract. */
+export const googleGeminiProvider: AITextProvider = {
+  id: "google-gemini",
+  generateText: generateWithGoogleAI,
+};

@@ -14,9 +14,15 @@ const errors: Record<string, string> = {
   callback: "The email confirmation link could not be verified. Request a new confirmation email.",
 };
 
+type LoginDestination = "/home" | "/app" | "/app/intelligent";
+function safeDestination(value?: string): LoginDestination {
+  if (value === "/app/intelligent" || value === "/app" || value === "/home") return value;
+  return "/home";
+}
+
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
-  const nextPath = params.next === "/app/intelligent" ? "/app/intelligent" : "/app";
+  const nextPath = safeDestination(params.next);
 
   if (isSupabaseConfigured()) {
     const supabase = await createClient();

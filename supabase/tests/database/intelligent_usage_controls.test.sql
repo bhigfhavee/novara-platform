@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(25);
+select plan(28);
 
 insert into auth.users (id, email) values
   ('51111111-1111-4111-8111-111111111111', 'usage-owner@novara-test.invalid'),
@@ -55,6 +55,18 @@ select ok(
 select ok(
   not has_function_privilege('authenticated', 'public.commit_intelligent_usage(uuid,text,text,bigint,bigint)', 'EXECUTE'),
   'authenticated clients cannot commit provider usage'
+);
+select ok(
+  not has_function_privilege('authenticated', 'public.release_intelligent_usage(uuid)', 'EXECUTE'),
+  'authenticated clients cannot release usage reservations directly'
+);
+select ok(
+  not has_table_privilege('authenticated', 'public.intelligent_usage_policies', 'INSERT'),
+  'authenticated clients cannot create or alter usage policies'
+);
+select ok(
+  not has_table_privilege('service_role', 'public.intelligent_usage_policies', 'INSERT'),
+  'service role cannot mutate usage policies outside a reviewed migration'
 );
 select throws_ok(
   $$

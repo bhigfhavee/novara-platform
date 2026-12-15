@@ -187,14 +187,13 @@ begin
       raise exception 'idempotency_key_conflict' using errcode = 'P0001';
     end if;
 
-    if v_existing.status = 'reserved' and v_existing.expires_at <= v_now then
-      update public.intelligent_usage_reservations
-        set status = 'expired', completed_at = v_now
-      where id = v_existing.id;
-      v_existing.status := 'expired';
-    end if;
+    v_status := case
+      when v_existing.status = 'reserved' and v_existing.expires_at <= v_now then 'expired'
+      else v_existing.status
+    end;
 
-    return query select v_existing.id, v_existing.status, true;
+    -- Report expiry to retries without invalidating the original in-flight call.
+    return query select v_existing.id, v_status, true;
     return;
   end if;
 
@@ -396,7 +395,9 @@ begin
     return;
   end if;
 
-  if v_reservation.status <> 'reserved' or v_reservation.expires_at <= v_now then
+  -- Expiry stops a reservation counting as in-flight, but a provider call that
+  -- finishes late must still be committed so its real usage is never discarded.
+  if v_reservation.status <> 'reserved' then
     raise exception 'usage_reservation_not_active' using errcode = 'P0001';
   end if;
 

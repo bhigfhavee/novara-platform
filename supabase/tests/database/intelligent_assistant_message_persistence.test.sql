@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(19);
+select plan(25);
 
 insert into auth.users (id, email) values
   ('61111111-1111-4111-8111-111111111111', 'assistant-owner@novara-test.invalid'),
@@ -127,6 +127,64 @@ select throws_ok(
 );
 
 insert into test_usage_reservations (label, reservation_id)
+select 'atomic',
+  (select reservation_id from public.reserve_intelligent_usage(
+    '61111111-1111-4111-8111-111111111111', null,
+    'aaaaaaaa-6111-4111-8111-aaaaaaaaaaaa', 'google-gemini', 'test-model',
+    'assistant-usage-atomic', 100, 100, 200, 120
+  ));
+
+select throws_ok(
+  $$
+    select * from public.finalize_intelligent_response(
+      (select reservation_id from test_usage_reservations where label = 'atomic'),
+      'google-gemini', 'test-model', 80, 60, repeat('x', 65000)
+    )
+  $$,
+  '22023', null::text,
+  'a response that cannot be persisted rejects the entire finalization transaction'
+);
+
+select is(
+  (select status from public.intelligent_usage_reservations
+   where id = (select reservation_id from test_usage_reservations where label = 'atomic')),
+  'reserved',
+  'failed atomic finalization rolls back the usage reservation status'
+);
+
+select is(
+  (select count(*)::integer from public.intelligent_usage_events
+   where reservation_id = (select reservation_id from test_usage_reservations where label = 'atomic')),
+  0,
+  'failed atomic finalization leaves no partial usage event'
+);
+
+select is(
+  (select replayed from public.finalize_intelligent_response(
+    (select reservation_id from test_usage_reservations where label = 'atomic'),
+    'google-gemini', 'test-model', 80, 60, 'Atomic assistant response.'
+  )),
+  false,
+  'successful finalization commits usage and assistant content together'
+);
+
+select is(
+  (select count(*)::integer from public.intelligent_messages
+   where usage_reservation_id = (select reservation_id from test_usage_reservations where label = 'atomic')),
+  1,
+  'atomic finalization creates exactly one assistant message'
+);
+
+select is(
+  (select replayed from public.finalize_intelligent_response(
+    (select reservation_id from test_usage_reservations where label = 'atomic'),
+    'google-gemini', 'test-model', 80, 60, 'Atomic assistant response.'
+  )),
+  true,
+  'repeating finalization returns the existing usage event and assistant message'
+);
+
+insert into test_usage_reservations (label, reservation_id)
 select 'uncommitted',
   (select reservation_id from public.reserve_intelligent_usage(
     '61111111-1111-4111-8111-111111111111', null,
@@ -207,8 +265,8 @@ select throws_ok(
 
 select is(
   (select count(*)::integer from public.intelligent_usage_events),
-  1,
-  'deleting a conversation does not erase the usage accounting event'
+  2,
+  'deleting a conversation does not erase usage accounting events'
 );
 
 select * from finish();

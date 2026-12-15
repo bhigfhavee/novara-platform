@@ -24,7 +24,7 @@ insert into public.intelligent_usage_policies (
   max_prompt_characters, max_output_tokens_per_request, enabled
 ) values (
   'user', '51111111-1111-4111-8111-111111111111', 'test-user-v1', 3600, 2,
-  500, 500, 2, 12000, 256, true
+  500, 500, 1, 12000, 256, true
 );
 
 select ok(
@@ -151,14 +151,35 @@ select is(
   'the ledger stores provider-reported input plus output tokens'
 );
 
-select lives_ok(
-  $$
+select throws_ok(
+  $
     select * from private.reserve_intelligent_usage(
       '51111111-1111-4111-8111-111111111111', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
       'eeeeeeee-2222-4222-8222-eeeeeeeeeeee', 'workspace-no-policy',
       100, 100, 100, 120
     )
-  $$,
+  $,
+  'P0001', null::text,
+  'workspace-scoped usage is denied until a workspace policy is configured'
+);
+
+insert into public.intelligent_usage_policies (
+  subject_type, subject_id, policy_version, window_seconds, max_requests,
+  max_input_tokens, max_output_tokens, max_concurrent_requests,
+  max_prompt_characters, max_output_tokens_per_request, enabled
+) values (
+  'workspace', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'test-workspace-v1', 3600, 10,
+  2000, 2000, 2, 12000, 512, true
+);
+
+select lives_ok(
+  $
+    select * from private.reserve_intelligent_usage(
+      '51111111-1111-4111-8111-111111111111', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+      'eeeeeeee-2222-4222-8222-eeeeeeeeeeee', 'workspace-policy-01',
+      100, 100, 100, 120
+    )
+  $,
   'workspace-scoped reservations require and accept a matching workspace policy'
 );
 

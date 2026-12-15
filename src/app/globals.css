@@ -1,19 +1,19 @@
 :root {
   color-scheme: light;
-  --background: #f6f7fb;
-  --surface: #ffffff;
-  --surface-raised: #fffefa;
-  --text: #182235;
-  --muted: #667085;
-  --line: rgba(37, 48, 68, 0.13);
-  --accent: #5368d5;
+  --background: #f3f1eb;
+  --surface: #fffefa;
+  --surface-raised: #ffffff;
+  --text: #202a3a;
+  --muted: #6b7280;
+  --line: rgba(47, 52, 61, 0.13);
+  --accent: #465bb8;
   --danger: #b42318;
 }
 * { box-sizing: border-box; }
 html { min-height: 100%; background: var(--background); scroll-behavior: smooth; }
 body {
   min-height: 100vh; margin: 0;
-  background: radial-gradient(ellipse at 50% -20%, rgba(83, 104, 213, 0.10), transparent 52%), var(--background);
+  background: radial-gradient(ellipse at 50% -24%, rgba(255, 255, 255, 0.82), transparent 58%), var(--background);
   color: var(--text); font-family: Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased;
 }
 a { color: inherit; text-decoration: none; }
@@ -223,3 +223,80 @@ a.workspace-card:focus-visible { outline: 2px solid var(--accent); outline-offse
 .resend-form .secondary-button { width: 100%; min-height: 44px; }
 @media (max-width: 1000px) { .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .product-grid { grid-template-columns: 1fr; } }
+
+
+/* Warm neutral NOVARA product experience */
+.application-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.application-card {
+  min-height: 270px;
+  justify-content: space-between;
+  padding: 23px;
+  border-color: rgba(47, 52, 61, 0.12);
+  border-radius: 18px;
+  background: #fffefa;
+  box-shadow: 0 8px 28px rgba(34, 39, 48, 0.035);
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+.application-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(70, 91, 184, 0.32);
+  box-shadow: 0 14px 34px rgba(34, 39, 48, 0.07);
+}
+.application-card-featured {
+  border-color: rgba(70, 91, 184, 0.30);
+  background: linear-gradient(150deg, #f1f2fa 0%, #fffefa 62%);
+}
+.application-card-mark {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: #eeeff7;
+  color: #465bb8;
+}
+.application-status {
+  max-width: 138px;
+  padding: 6px 9px;
+  border-color: rgba(47, 52, 61, 0.12);
+  background: #f7f6f2;
+  color: #727783;
+  font-size: .62rem;
+  line-height: 1.35;
+  text-align: center;
+}
+.application-status-featured {
+  border-color: rgba(70, 91, 184, 0.20);
+  background: rgba(70, 91, 184, 0.08);
+  color: #4054a9;
+}
+.application-card-copy { margin: 22px 0 26px; }
+.application-category {
+  margin: 0 0 8px !important;
+  color: #465bb8 !important;
+  font-size: .68rem !important;
+  font-weight: 750;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.application-card h3 { margin: 0 0 9px; font-size: 1.05rem; }
+.application-card .application-description { color: var(--muted); font-size: .84rem; line-height: 1.7; }
+.application-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(47, 52, 61, 0.09);
+}
+.application-audience { color: #747985; font-size: .7rem; line-height: 1.4; }
+.application-sequence { color: #a3a6ae; font-size: .68rem; font-weight: 750; letter-spacing: .08em; }
+.application-footnote { margin: 20px 0 0; color: var(--muted); font-size: .76rem; line-height: 1.6; }
+@media (max-width: 1000px) {
+  .application-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .application-grid { grid-template-columns: 1fr; }
+  .application-card { min-height: 238px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .application-card { transition: none; }
+}

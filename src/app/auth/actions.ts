@@ -6,7 +6,7 @@ import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 function readCredentials(formData: FormData, errorPath: "/login" | "/signup") {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
-  if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) redirect(`${errorPath}?error=invalid-email`);
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) redirect(`${errorPath}?error=invalid-email`);
   if (password.length < 8 || password.length > 128) redirect(`${errorPath}?error=invalid-password`);
   return { email, password };
 }
@@ -51,7 +51,7 @@ export async function resendConfirmation(formData: FormData) {
     redirect("/login?error=configuration");
   }
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     redirect("/login?error=invalid-email");
   }
   const supabase = await createClient();
@@ -70,7 +70,7 @@ export async function sendPasswordReset(formData: FormData) {
     redirect("/forgot-password?error=configuration");
   }
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     redirect("/forgot-password?error=invalid-email");
   }
   const supabase = await createClient();

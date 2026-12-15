@@ -52,7 +52,7 @@ jobs:
           git diff --check
 
       - name: Audit dependencies
-        run: npm audit --audit-level=high
+        run: npm audit --audit-level=moderate
 
       - name: Check lint rules
         run: npm run lint

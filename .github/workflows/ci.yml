@@ -32,11 +32,16 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Use compatible npm release
+        run: |
+          npm install --global npm@11.21.2
+          npm --version
+
       - name: Install dependencies from committed lockfile
         run: npm ci
 
       - name: Audit dependencies
-        run: npm audit --audit-level=high
+        run: npm audit --audit-level=moderate
 
       - name: Check formatting and lint rules
         run: npm run lint

@@ -71,7 +71,7 @@ describe("Intelligent generation orchestration", () => {
   });
 
   it("uses a conservative input-token reservation instead of dividing characters by four", () => {
-    expect(estimateReservedInputTokens("x".repeat(100), "system")).toBe(424);
+    expect(estimateReservedInputTokens("x".repeat(100), "system")).toBe(106);
   });
 
   it("reserves, persists the prompt, generates, and atomically finalizes the response", async () => {

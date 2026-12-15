@@ -48,11 +48,11 @@ select ok(
   'service role cannot bypass the narrow RPC surface with direct table reads'
 );
 select ok(
-  not has_function_privilege('authenticated', 'private.reserve_intelligent_usage(uuid,uuid,uuid,text,integer,bigint,integer,integer)', 'EXECUTE'),
+  not has_function_privilege('authenticated', 'public.reserve_intelligent_usage(uuid,uuid,uuid,text,integer,bigint,integer,integer)', 'EXECUTE'),
   'authenticated clients cannot reserve usage directly'
 );
 select ok(
-  not has_function_privilege('authenticated', 'private.commit_intelligent_usage(uuid,text,text,bigint,bigint)', 'EXECUTE'),
+  not has_function_privilege('authenticated', 'public.commit_intelligent_usage(uuid,text,text,bigint,bigint)', 'EXECUTE'),
   'authenticated clients cannot commit provider usage'
 );
 select throws_ok(
@@ -71,7 +71,7 @@ select throws_ok(
 );
 select throws_ok(
   $$
-    select * from private.reserve_intelligent_usage(
+    select * from public.reserve_intelligent_usage(
       '51111111-1111-4111-8111-111111111111', null,
       'eeeeeeee-1111-4111-8111-eeeeeeeeeeee', 'no-policy-0001',
       100, 100, 100, 120
@@ -86,7 +86,7 @@ set local "request.jwt.claim.role" = 'service_role';
 
 select throws_ok(
   $$
-    select * from private.reserve_intelligent_usage(
+    select * from public.reserve_intelligent_usage(
       '52222222-2222-4222-8222-222222222222', null,
       'eeeeeeee-1111-4111-8111-eeeeeeeeeeee', 'no-policy-0002',
       100, 100, 100, 120
@@ -98,7 +98,7 @@ select throws_ok(
 
 select throws_ok(
   $$
-    select * from private.reserve_intelligent_usage(
+    select * from public.reserve_intelligent_usage(
       '51111111-1111-4111-8111-111111111111', null,
       'eeeeeeee-1111-4111-8111-eeeeeeeeeeee', 'no-policy-0003',
       100, 100, 100, 120
@@ -109,7 +109,7 @@ select throws_ok(
 );
 
 select is(
-  (select reservation_status from private.reserve_intelligent_usage(
+  (select reservation_status from public.reserve_intelligent_usage(
     '51111111-1111-4111-8111-111111111111', null,
     'eeeeeeee-1111-4111-8111-eeeeeeeeeeee', 'usage-key-0001',
     100, 100, 100, 120
@@ -119,7 +119,7 @@ select is(
 );
 
 select is(
-  (select replayed from private.reserve_intelligent_usage(
+  (select replayed from public.reserve_intelligent_usage(
     '51111111-1111-4111-8111-111111111111', null,
     'eeeeeeee-1111-4111-8111-eeeeeeeeeeee', 'usage-key-0001',
     100, 100, 100, 120
@@ -130,7 +130,7 @@ select is(
 
 select throws_ok(
   $
-    select * from private.reserve_intelligent_usage(
+    select * from public.reserve_intelligent_usage(
       '51111111-1111-4111-8111-111111111111', null,
       'eeeeeeee-1111-4111-8111-eeeeeeeeeeee', 'usage-key-0002',
       100, 100, 100, 120
@@ -142,7 +142,7 @@ select throws_ok(
 
 select throws_ok(
   $
-    select * from private.reserve_intelligent_usage(
+    select * from public.reserve_intelligent_usage(
       '51111111-1111-4111-8111-111111111111', null,
       'eeeeeeee-1111-4111-8111-eeeeeeeeeeee', 'usage-key-0001',
       101, 100, 100, 120
@@ -157,7 +157,7 @@ select throws_ok(
 reset role;
 
 select is(
-  (select replayed from private.commit_intelligent_usage(
+  (select replayed from public.commit_intelligent_usage(
     (select id from public.intelligent_usage_reservations where idempotency_key = 'usage-key-0001'),
     'google-gemini', 'test-model', 80, 60
   )),
@@ -166,7 +166,7 @@ select is(
 );
 
 select is(
-  (select replayed from private.commit_intelligent_usage(
+  (select replayed from public.commit_intelligent_usage(
     (select id from public.intelligent_usage_reservations where idempotency_key = 'usage-key-0001'),
     'google-gemini', 'test-model', 80, 60
   )),
@@ -183,7 +183,7 @@ select is(
 
 select lives_ok(
   $
-    select * from private.reserve_intelligent_usage(
+    select * from public.reserve_intelligent_usage(
       '51111111-1111-4111-8111-111111111111', null,
       'eeeeeeee-1111-4111-8111-eeeeeeeeeeee', 'usage-key-release',
       100, 100, 100, 120
@@ -193,7 +193,7 @@ select lives_ok(
 );
 
 select is(
-  private.release_intelligent_usage(
+  public.release_intelligent_usage(
     (select id from public.intelligent_usage_reservations where idempotency_key = 'usage-key-release')
   ),
   true,
@@ -201,7 +201,7 @@ select is(
 );
 
 select is(
-  private.release_intelligent_usage(
+  public.release_intelligent_usage(
     (select id from public.intelligent_usage_reservations where idempotency_key = 'usage-key-release')
   ),
   false,
@@ -212,7 +212,7 @@ set local role service_role;
 
 select throws_ok(
   $$
-    select * from private.reserve_intelligent_usage(
+    select * from public.reserve_intelligent_usage(
       '51111111-1111-4111-8111-111111111111', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
       'eeeeeeee-2222-4222-8222-eeeeeeeeeeee', 'workspace-no-policy',
       100, 100, 100, 120
@@ -238,7 +238,7 @@ set local "request.jwt.claim.role" = 'service_role';
 
 select lives_ok(
   $$
-    select * from private.reserve_intelligent_usage(
+    select * from public.reserve_intelligent_usage(
       '51111111-1111-4111-8111-111111111111', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
       'eeeeeeee-2222-4222-8222-eeeeeeeeeeee', 'workspace-policy-01',
       100, 100, 100, 120

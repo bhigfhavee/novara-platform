@@ -10,6 +10,9 @@ type ReservationResult =
 type CommitResult =
   Database["public"]["Functions"]["commit_intelligent_usage"]["Returns"][number];
 
+type AssistantMessageResult =
+  Database["public"]["Functions"]["append_intelligent_assistant_message"]["Returns"][number];
+
 export type ReserveIntelligentUsageInput = {
   ownerId: string;
   workspaceId: string | null;
@@ -31,6 +34,11 @@ export type CommitIntelligentUsageInput = {
   outputTokens: number;
 };
 
+export type AppendIntelligentAssistantMessageInput = {
+  reservationId: string;
+  content: string;
+};
+
 export type IntelligentUsageOperation = "reserve" | "commit" | "release" | "mark-uncertain";
 
 export type IntelligentUsageFailure =
@@ -40,6 +48,9 @@ export type IntelligentUsageFailure =
   | "idempotency-conflict"
   | "reservation-inactive"
   | "provider-model-mismatch"
+  | "message-conflict"
+  | "usage-not-committed"
+  | "conversation-unavailable"
   | "database-unavailable"
   | "empty-response";
 
@@ -81,6 +92,15 @@ function mapFailure(message: string, code?: string): IntelligentUsageFailure {
   }
   if (message.includes("usage_provider_model_mismatch") || message.includes("usage_commit_conflict")) {
     return "provider-model-mismatch";
+  }
+  if (message.includes("assistant_message_conflict")) {
+    return "message-conflict";
+  }
+  if (message.includes("usage_not_committed") || message.includes("usage_event_missing")) {
+    return "usage-not-committed";
+  }
+  if (message.includes("conversation_unavailable")) {
+    return "conversation-unavailable";
   }
   return "database-unavailable";
 }
@@ -159,6 +179,22 @@ export function createIntelligentUsageLedger(client: UsageRpcClient) {
         throw new IntelligentUsageLedgerError("mark-uncertain", "empty-response");
       }
       return data;
+    },
+
+    async appendAssistantMessage(
+      input: AppendIntelligentAssistantMessageInput,
+    ): Promise<AssistantMessageResult> {
+      const { data, error } = await client.rpc("append_intelligent_assistant_message", {
+        p_reservation_id: input.reservationId,
+        p_content: input.content,
+      });
+
+      if (error) throwRpcError("commit", error);
+      const result = data?.[0];
+      if (!result) {
+        throw new IntelligentUsageLedgerError("commit", "empty-response");
+      }
+      return result;
     },
   };
 }

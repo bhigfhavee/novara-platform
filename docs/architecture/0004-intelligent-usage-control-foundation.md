@@ -1,0 +1,57 @@
+# NOVARA Intelligent — usage control foundation
+
+**Status:** Implemented on a feature branch; pending CI and review. No policy limits are seeded, no provider request is enabled, and no connected Supabase migration has been applied.
+
+## Scope
+
+This increment establishes a database-enforced control plane for future generation requests:
+
+- Versioned user and workspace usage policies.
+- Atomic request reservations before provider invocation.
+- Per-window request, input-token and output-token ceilings.
+- Per-request prompt/output bounds and concurrent-request ceilings.
+- Idempotency for reservations and provider-usage commits.
+- Durable provider/model/token usage events.
+- Explicit release of reservations after failed provider calls.
+- Service-role-only RPCs with no direct table access for API roles or service_role.
+
+When a request belongs to a workspace, both the user policy and workspace policy must be active. Missing policies fail closed. No policies are seeded by this migration.
+
+## Accounting lifecycle
+
+1. The trusted server authenticates the user and validates conversation ownership.
+2. The server estimates a conservative input-token reservation and supplies the requested output-token ceiling and an idempotency key.
+3. The server invokes `private.reserve_intelligent_usage` before any provider call.
+4. The function serializes same-key requests and locks policy rows to prevent concurrent quota oversubscription.
+5. On provider success, the server invokes `private.commit_intelligent_usage` with provider-reported usage.
+6. On provider failure, the server invokes `private.release_intelligent_usage`.
+7. An expired reservation is not counted as active; a later same-key retry receives the expired state rather than silently creating a duplicate.
+
+## Trust boundaries
+
+- All ledger tables have RLS enabled and no direct grants to anon, authenticated or service_role.
+- Only service_role can execute the three narrowly scoped SECURITY DEFINER RPCs.
+- RPCs verify the JWT role, use an empty search_path, fully qualify object names, validate ownership and workspace membership, and bound caller inputs.
+- The user ID passed to the RPC must come from the authenticated server session, never from browser input.
+- No prompts, completions, credentials or personal content are stored in the usage ledger.
+- Idempotency keys are scoped to owner ID and parameter mismatches are rejected.
+- Usage commits are append-only and unique per reservation.
+
+## Deliberate exclusions
+
+- No subscription prices, token allowances or final plan entitlements are invented.
+- No monetary cost or spend ceiling is calculated: a reviewed, versioned provider/model price schedule and owner-approved budget policy are still required.
+- No quota policy is seeded. Until approved policies are configured, reservation attempts are denied.
+- No generation route, provider secret or API invocation is added in this increment.
+- No background expiry worker is required for correctness; active queries ignore expired reservations. A later maintenance task may archive old records.
+- This migration is not approved for application to the connected Supabase project until Bhigfhavee confirms project ownership/environment and backup/recovery readiness.
+
+## Red-team review
+
+- **CRITICAL:** A reservation RPC must never be exposed to authenticated browser clients. The migration revokes execute and table privileges and tests this boundary.
+- **HIGH:** The server must estimate input usage conservatively. Under-reservation can permit one request to exceed a policy window; provider-reported actual usage is recorded and future requests are blocked against actual totals.
+- **HIGH:** A provider timeout may be ambiguous (provider may have completed work). The server must reconcile idempotently and not blindly release/retry with a new key.
+- **HIGH:** No monetary spend control exists until a trusted price schedule is approved and versioned.
+- **MEDIUM:** Expired reservation rows remain in storage; they are excluded from active accounting and can be cleaned up in a later retention job.
+- **MEDIUM:** Policy changes must disable the prior enabled policy and activate a new version transactionally.
+

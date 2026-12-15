@@ -14,7 +14,8 @@ insert into public.workspace_members (workspace_id, user_id, role) values
   ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', '51111111-1111-4111-8111-111111111111', 'owner');
 
 insert into public.intelligent_conversations (id, owner_id, title) values
-  ('eeeeeeee-1111-4111-8111-eeeeeeeeeeee', '51111111-1111-4111-8111-111111111111', 'Private usage thread');
+  ('eeeeeeee-1111-4111-8111-eeeeeeeeeeee', '51111111-1111-4111-8111-111111111111', 'Private usage thread'),
+  ('eeeeeeee-3333-4333-8333-eeeeeeeeeeee', '52222222-2222-4222-8222-222222222222', 'Unmetered user thread');
 insert into public.intelligent_conversations (id, owner_id, workspace_id, title) values
   ('eeeeeeee-2222-4222-8222-eeeeeeeeeeee', '51111111-1111-4111-8111-111111111111', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'Workspace usage thread');
 
@@ -99,8 +100,8 @@ select throws_ok(
 select throws_ok(
   $$
     select * from public.reserve_intelligent_usage(
-      '51111111-1111-4111-8111-111111111111', null,
-      'eeeeeeee-1111-4111-8111-eeeeeeeeeeee', 'no-policy-0003',
+      '52222222-2222-4222-8222-222222222222', null,
+      'eeeeeeee-3333-4333-8333-eeeeeeeeeeee', 'no-policy-0003',
       100, 100, 100, 120
     )
   $$,

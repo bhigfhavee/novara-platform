@@ -22,6 +22,36 @@ function json(body: Record<string, unknown>, status: number): Response {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
+async function readBoundedJson(request: Request): Promise<{ ok: true; value: unknown } | { ok: false; status: 400 | 413 }> {
+  const reader = request.body?.getReader();
+  if (!reader) return { ok: false, status: 400 };
+
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > 96_000) {
+        await reader.cancel();
+        return { ok: false, status: 413 };
+      }
+      chunks.push(value);
+    }
+
+    const bytes = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return { ok: true, value: JSON.parse(new TextDecoder().decode(bytes)) as unknown };
+  } catch {
+    return { ok: false, status: 400 };
+  }
+}
+
 function readMaxOutputTokens(): number | null {
   const raw = process.env.NOVARA_INTELLIGENT_MAX_OUTPUT_TOKENS ?? "512";
   const value = Number(raw);
@@ -40,27 +70,6 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     return json({ error: "invalid_conversation" }, 400);
   }
 
-  let payload: unknown;
-  try {
-    payload = await request.json();
-  } catch {
-    return json({ error: "invalid_request_body" }, 400);
-  }
-
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-    return json({ error: "invalid_request_body" }, 400);
-  }
-
-  const promptValue = (payload as { prompt?: unknown }).prompt;
-  if (
-    typeof promptValue !== "string"
-    || promptValue.trim().length === 0
-    || promptValue.length > 12_000
-  ) {
-    return json({ error: "invalid_prompt" }, 400);
-  }
-  const prompt = promptValue.trim();
-
   const idempotencyKey = request.headers.get("Idempotency-Key")?.trim();
   if (!idempotencyKey || idempotencyKey.length < 8 || idempotencyKey.length > 128) {
     return json({ error: "idempotency_key_required" }, 400);
@@ -77,6 +86,10 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     }
   }
 
+  if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
+    return json({ error: "json_content_type_required" }, 415);
+  }
+
   let supabase: Awaited<ReturnType<typeof createClient>>;
   try {
     supabase = await createClient();
@@ -86,6 +99,25 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
 
   const user = await getAuthenticatedUser(supabase);
   if (!user) return json({ error: "authentication_required" }, 401);
+
+  const parsed = await readBoundedJson(request);
+  if (!parsed.ok) {
+    return json({ error: parsed.status === 413 ? "request_body_too_large" : "invalid_request_body" }, parsed.status);
+  }
+  const payload = parsed.value;
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return json({ error: "invalid_request_body" }, 400);
+  }
+
+  const promptValue = (payload as { prompt?: unknown }).prompt;
+  if (
+    typeof promptValue !== "string"
+    || promptValue.trim().length === 0
+    || promptValue.length > 12_000
+  ) {
+    return json({ error: "invalid_prompt" }, 400);
+  }
+  const prompt = promptValue.trim();
 
   const { data: conversation, error: conversationError } = await supabase
     .from("intelligent_conversations")

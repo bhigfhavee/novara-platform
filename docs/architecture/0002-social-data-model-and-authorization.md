@@ -269,7 +269,7 @@ The table below is a design-level matrix. Exact SQL predicates and helper functi
 | social_mutes | None | Read/create/delete own mute edges | No access | No access |
 | social_posts | None | Read own rows; create/update/delete own rows within lifecycle | Read only if audience permits, no block, and active status | Case-scoped moderation access |
 | social_post_attachments | None | Read/manage own attachment references | Read metadata only when parent post is readable | Case-scoped |
-| social_comments | None | Read own comments only when parent visible; mutate own allowed comments | Read/create only if parent readable and commenting permitted | Case-scoped |
+| social_comments | None | Read comments whenever the parent post is visible; mutate own comments only within the allowed lifecycle | Read/create only if parent readable and commenting permitted | Case-scoped |
 | social_reactions | None | Read/write own reaction | Read aggregate or permitted identities only; no unrestricted user graph | Case-scoped |
 | social_bookmarks | None | Read/write own bookmarks | No access | No access |
 | social_communities | None | Create; manage own community according to role | Read discoverable communities; private existence hidden | Case-scoped |

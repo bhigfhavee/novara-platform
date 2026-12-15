@@ -9,7 +9,8 @@ create table if not exists public.intelligent_conversations (
   title text not null default 'New conversation'
     check (char_length(trim(title)) between 1 and 120),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint intelligent_conversations_id_owner_unique unique (id, owner_id)
 );
 
 create table if not exists public.intelligent_messages (
@@ -28,9 +29,6 @@ create table if not exists public.intelligent_messages (
     on delete cascade
 );
 
--- Required for the composite ownership foreign key above.
-create unique index if not exists intelligent_conversations_id_owner_idx
-  on public.intelligent_conversations(id, owner_id);
 create index if not exists intelligent_conversations_owner_updated_idx
   on public.intelligent_conversations(owner_id, updated_at desc);
 create index if not exists intelligent_messages_conversation_created_idx

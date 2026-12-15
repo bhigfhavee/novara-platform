@@ -48,7 +48,7 @@ This is a structural wireframe, not a screenshot or implemented interface.
 - `intelligent_conversations`: owner, optional workspace association, title, timestamps.
 - `intelligent_messages`: parent conversation, owner, user/assistant role, content, model and token-attribution fields.
 - A composite foreign key ties each message's owner to the conversation owner.
-- Conversations remain private to their creator even when associated with a shared workspace. Workspace membership is checked on insert/update but does not grant access to the conversation.
+- Conversations remain private to their creator even when associated with a shared workspace. Workspace membership is checked when an optional workspace association is created; later membership changes do not revoke the creator's private conversation ownership.
 - Authenticated users may create only user-role messages. Assistant messages and provider usage metadata require a trusted server-side path; clients cannot insert model/token attribution columns. Messages cannot be updated through the authenticated API, but owners may delete them.
 - Both tables have RLS enabled. Anonymous access is revoked.
 

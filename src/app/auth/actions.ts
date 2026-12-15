@@ -16,7 +16,9 @@ export async function signIn(formData: FormData) {
   const { email, password } = readCredentials(formData, "/login");
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) redirect("/login?error=credentials");
+  if (error?.code === "email_not_confirmed") redirect("/login?error=email-not-confirmed");
+  if (error?.code === "invalid_credentials") redirect("/login?error=credentials");
+  if (error) redirect("/login?error=authentication");
   redirect("/app");
 }
 
@@ -30,6 +32,7 @@ export async function signUp(formData: FormData) {
     password,
     options: { emailRedirectTo },
   });
+  if (error?.code === "over_email_send_rate_limit") redirect("/signup?error=rate-limit");
   if (error) redirect("/signup?error=signup");
   if (!data.session) redirect("/login?notice=confirm-email");
   redirect("/app");
@@ -41,4 +44,36 @@ export async function signOut() {
     await supabase.auth.signOut();
   }
   redirect("/login");
+}
+
+
+export async function resendConfirmation(formData: FormData) {
+  if (!isSupabaseConfigured() || !process.env.NEXT_PUBLIC_SITE_URL) {
+    redirect("/login?error=configuration");
+  }
+
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    redirect("/login?error=invalid-email");
+  }
+
+  const supabase = await createClient();
+  const emailRedirectTo = new URL(
+    "/auth/callback?next=/app",
+    process.env.NEXT_PUBLIC_SITE_URL,
+  ).toString();
+
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: { emailRedirectTo },
+  });
+
+  if (error?.code === "over_email_send_rate_limit") {
+    redirect("/login?notice=resend-limited");
+  }
+
+  // Keep the response deliberately generic so the form does not reveal
+  // whether an email address has an account.
+  redirect("/login?notice=resend");
 }

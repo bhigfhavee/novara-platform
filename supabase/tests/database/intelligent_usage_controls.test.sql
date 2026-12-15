@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(24);
+select plan(25);
 
 insert into auth.users (id, email) values
   ('51111111-1111-4111-8111-111111111111', 'usage-owner@novara-test.invalid'),
@@ -54,6 +54,20 @@ select ok(
 select ok(
   not has_function_privilege('authenticated', 'private.commit_intelligent_usage(uuid,text,text,bigint,bigint)', 'EXECUTE'),
   'authenticated clients cannot commit provider usage'
+);
+select throws_ok(
+  $
+    insert into public.intelligent_usage_policies (
+      subject_type, subject_id, policy_version, window_seconds, max_requests,
+      max_input_tokens, max_output_tokens, max_concurrent_requests,
+      max_prompt_characters, max_output_tokens_per_request, enabled
+    ) values (
+      'user', '52222222-2222-4222-8222-222222222222', 'unapproved-v1', 3600, 10,
+      1000, 1000, 1, 12000, 256, true
+    )
+  $,
+  '23514', null::text,
+  'a usage policy cannot be enabled without approval metadata'
 );
 select throws_ok(
   $$
@@ -211,7 +225,7 @@ select throws_ok(
 reset role;
 
 insert into public.intelligent_usage_policies (
-  subject_type, subject_id, policy_version, window_seconds, max_requests,
+  subject_type, subject_id, policy_version, approved_by, approved_at, window_seconds, max_requests,
   max_input_tokens, max_output_tokens, max_concurrent_requests,
   max_prompt_characters, max_output_tokens_per_request, enabled
 ) values (

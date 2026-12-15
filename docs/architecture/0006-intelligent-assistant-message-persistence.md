@@ -27,11 +27,10 @@
 1. Authenticate user and validate the conversation.
 2. Reserve usage with a provider/model-bound idempotency key.
 3. Call the provider.
-4. Commit provider usage (or conservative reserved estimates if provider metadata is missing).
-5. Append the assistant response against the committed reservation.
-6. If the append response is lost, retry with the same reservation ID and content; the function returns the existing message.
+4. Call `public.finalize_intelligent_response` with actual provider usage (or conservative reserved estimates if provider metadata is missing) and the response content. The RPC commits the usage event and appends the assistant message in one database transaction.
+5. If the finalization response is lost, retry with the same reservation ID, provider/model, usage counts and content; the function returns the existing event and message.
 
-This ordering ensures usage is recorded before a response becomes part of chat history. It does not yet implement the provider request itself.
+This atomic finalization prevents a partial state where usage is committed but the assistant message is missing, or vice versa. Separate commit/append RPCs remain available for controlled recovery. It does not yet implement the provider request itself.
 
 ## Deliberately disabled
 

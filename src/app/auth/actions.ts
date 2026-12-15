@@ -69,3 +69,33 @@ export async function resendConfirmation(formData: FormData) {
   if (error?.code === "over_email_send_rate_limit") redirect("/login?notice=resend-limited&next=%2Fhome");
   redirect("/login?notice=resend&next=%2Fhome");
 }
+
+export async function sendPasswordReset(formData: FormData) {
+  if (!isSupabaseConfigured() || !process.env.NEXT_PUBLIC_SITE_URL) {
+    redirect("/forgot-password?error=configuration");
+  }
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    redirect("/forgot-password?error=invalid-email");
+  }
+  const supabase = await createClient();
+  const redirectTo = new URL("/auth/callback?flow=recovery", process.env.NEXT_PUBLIC_SITE_URL).toString();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+  if (error?.code === "over_email_send_rate_limit") redirect("/forgot-password?notice=rate-limit");
+  // Do not reveal whether the email address belongs to an account.
+  redirect("/forgot-password?notice=sent");
+}
+
+export async function updatePassword(formData: FormData) {
+  const password = String(formData.get("password") ?? "");
+  if (password.length < 8 || password.length > 128) {
+    redirect("/reset-password?error=invalid-password");
+  }
+  if (!isSupabaseConfigured()) redirect("/login?error=configuration");
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims) redirect("/login?error=callback");
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) redirect("/reset-password?error=update");
+  redirect("/login?notice=password-updated");
+}

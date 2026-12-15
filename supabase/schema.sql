@@ -26,9 +26,13 @@ create index if not exists projects_workspace_id_created_at_idx on public.projec
 alter table public.workspaces enable row level security;
 alter table public.workspace_members enable row level security;
 alter table public.projects enable row level security;
-grant select,insert,update,delete on public.workspaces to authenticated;
+grant select,insert,delete on public.workspaces to authenticated;
+revoke update on public.workspaces from authenticated;
+grant update(name,updated_at) on public.workspaces to authenticated;
 grant select,insert on public.workspace_members to authenticated;
-grant select,insert,update,delete on public.projects to authenticated;
+grant select,insert,delete on public.projects to authenticated;
+revoke update on public.projects from authenticated;
+grant update(name,updated_at) on public.projects to authenticated;
 
 drop policy if exists "Workspace members can read their workspaces" on public.workspaces;
 create policy "Workspace members can read their workspaces" on public.workspaces for select to authenticated using (

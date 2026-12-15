@@ -747,3 +747,91 @@ body {
   .settings-appearance-panel .theme-control { width: 100%; min-width: 0; justify-content: space-between; }
   .settings-action { width: 100%; }
 }
+
+
+/* NOVARA Intelligent conversation workspace */
+.intelligent-conversations {
+  display: grid;
+  gap: 18px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+.intelligent-create-form { display: grid; gap: 9px; }
+.intelligent-create-form label {
+  color: var(--text-secondary);
+  font-size: .78rem;
+  font-weight: 700;
+}
+.intelligent-create-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.intelligent-create-row input {
+  width: min(100%, 520px);
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+}
+.intelligent-create-row input:focus-visible {
+  border-color: var(--accent);
+  outline: 3px solid var(--accent-soft);
+  outline-offset: 1px;
+}
+.intelligent-create-row .primary-button {
+  min-height: 44px;
+  padding: 0 16px;
+  white-space: nowrap;
+}
+.intelligent-conversation-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.intelligent-conversation-list a {
+  display: flex;
+  min-height: 60px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+.intelligent-conversation-list a:hover,
+.intelligent-conversation-list a:focus-visible {
+  border-color: var(--accent-border);
+  background: var(--surface-raised);
+}
+.intelligent-conversation-list a:focus-visible {
+  outline: 3px solid var(--accent-soft);
+  outline-offset: 2px;
+}
+.intelligent-conversation-list time {
+  color: var(--muted);
+  font-size: .74rem;
+  white-space: nowrap;
+}
+.intelligent-empty {
+  margin: 0;
+  padding: 22px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: .84rem;
+  line-height: 1.65;
+}
+@media (max-width: 600px) {
+  .intelligent-create-row { align-items: stretch; flex-direction: column; }
+  .intelligent-create-row input { width: 100%; }
+  .intelligent-conversation-list a { align-items: flex-start; flex-direction: column; gap: 5px; }
+}

@@ -76,6 +76,26 @@ An active or reconciliation-required reservation is never used to start a second
 - No provider diagnostics, raw database messages, prompt contents, or secrets are written to logs or returned in error payloads.
 - The endpoint is Node.js-only because it uses the server-side Gemini adapter and cryptographic hashing.
 
+## Google Gemini provider suitability — CRITICAL
+
+The current [Gemini API Additional Terms of Service](https://ai.google.dev/gemini-api/terms), effective March 23, 2026, impose material restrictions:
+
+- The API user must be at least 18, and the Services must not be used as part of an API Client directed towards or likely to be accessed by people under 18.
+- Google AI Studio and Gemini API are described as being for developers building for professional or business purposes, not consumer use.
+- For unpaid quota, Google may use prompts and responses to improve products and may have human reviewers process them. Sensitive, confidential, or personal information must not be submitted.
+- When making API Clients available to users in the EEA, Switzerland, or UK, only Paid Services may be used. Gemini API access counts as Paid Services only through a Cloud project with an active billing account.
+
+Implications for NOVARA:
+
+- Do not use unpaid Gemini quota for customer traffic or real customer data.
+- Adult-only internal testing with synthetic, non-sensitive data is the only proposed initial use, pending owner approval.
+- NOVARA's B2C direction and Education audience create a material age-eligibility question. A simple age checkbox must not be assumed to satisfy Google's "likely to be accessed" restriction.
+- Paid quota improves data-use terms but does not remove the under-18 restriction.
+- Obtain written Google clarification for the intended NOVARA audience and product boundary, or select a provider whose terms support NOVARA's intended B2C/Education audiences.
+- Do not assume that changing to another Google AI product automatically removes equivalent age restrictions; review that product's own contract.
+
+This is a provider-selection and product-eligibility blocker, not merely a configuration task. No live provider call is approved by this implementation.
+
 ## Not yet approved or verified
 
 - No connected Supabase migration has been applied.

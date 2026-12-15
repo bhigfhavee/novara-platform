@@ -6,12 +6,14 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function createWorkspace(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
-  if (name.length < 2 || name.length > 80) redirect("/app?error=workspace-name");
+  if (name.length < 2 || name.length > 80) redirect("/app/workspaces?error=workspace-name");
   const supabase = await createClient();
   const { error } = await supabase.rpc("create_workspace", { workspace_name: name });
-  if (error) redirect("/app?error=workspace-create");
+  if (error) redirect("/app/workspaces?error=workspace-create");
   revalidatePath("/app");
-  redirect("/app");
+  revalidatePath("/home");
+  revalidatePath("/app/workspaces");
+  redirect("/app/workspaces");
 }
 
 export async function createProject(formData: FormData) {

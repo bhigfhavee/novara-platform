@@ -11,9 +11,18 @@ function readCredentials(formData: FormData, errorPath: "/login" | "/signup") {
   return { email, password };
 }
 
-function readLoginDestination(formData: FormData): "/app" | "/app/intelligent" {
-  // Only allow explicit internal destinations; never redirect to an arbitrary URL.
-  return formData.get("next") === "/app/intelligent" ? "/app/intelligent" : "/app";
+type LoginDestination = "/home" | "/app" | "/app/intelligent";
+
+function readLoginDestination(formData: FormData): LoginDestination {
+  const requested = formData.get("next");
+  if (requested === "/app/intelligent" || requested === "/app" || requested === "/home") return requested;
+  return "/home";
+}
+
+function destinationQuery(destination: LoginDestination) {
+  if (destination === "/home") return "&next=%2Fhome";
+  if (destination === "/app") return "&next=%2Fapp";
+  return "&next=%2Fapp%2Fintelligent";
 }
 
 export async function signIn(formData: FormData) {
@@ -22,9 +31,9 @@ export async function signIn(formData: FormData) {
   const destination = readLoginDestination(formData);
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error?.code === "email_not_confirmed") redirect(`/login?error=email-not-confirmed${destination === "/app/intelligent" ? "&next=%2Fapp%2Fintelligent" : ""}`);
-  if (error?.code === "invalid_credentials") redirect(`/login?error=credentials${destination === "/app/intelligent" ? "&next=%2Fapp%2Fintelligent" : ""}`);
-  if (error) redirect(`/login?error=authentication${destination === "/app/intelligent" ? "&next=%2Fapp%2Fintelligent" : ""}`);
+  if (error?.code === "email_not_confirmed") redirect(`/login?error=email-not-confirmed${destinationQuery(destination)}`);
+  if (error?.code === "invalid_credentials") redirect(`/login?error=credentials${destinationQuery(destination)}`);
+  if (error) redirect(`/login?error=authentication${destinationQuery(destination)}`);
   redirect(destination);
 }
 
@@ -32,16 +41,12 @@ export async function signUp(formData: FormData) {
   if (!isSupabaseConfigured() || !process.env.NEXT_PUBLIC_SITE_URL) redirect("/signup?error=configuration");
   const { email, password } = readCredentials(formData, "/signup");
   const supabase = await createClient();
-  const emailRedirectTo = new URL("/auth/callback?next=/app", process.env.NEXT_PUBLIC_SITE_URL).toString();
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: { emailRedirectTo },
-  });
+  const emailRedirectTo = new URL("/auth/callback", process.env.NEXT_PUBLIC_SITE_URL).toString();
+  const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo } });
   if (error?.code === "over_email_send_rate_limit") redirect("/signup?error=rate-limit");
   if (error) redirect("/signup?error=signup");
-  if (!data.session) redirect("/login?notice=confirm-email");
-  redirect("/app");
+  if (!data.session) redirect("/login?notice=confirm-email&next=%2Fhome");
+  redirect("/home");
 }
 
 export async function signOut() {
@@ -53,22 +58,16 @@ export async function signOut() {
 }
 
 export async function resendConfirmation(formData: FormData) {
-  if (!isSupabaseConfigured() || !process.env.NEXT_PUBLIC_SITE_URL) {
-    redirect("/login?error=configuration");
-  }
+  if (!isSupabaseConfigured() || !process.env.NEXT_PUBLIC_SITE_URL) redirect("/login?error=configuration");
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    redirect("/login?error=invalid-email");
-  }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) redirect("/login?error=invalid-email");
+
   const supabase = await createClient();
-  const emailRedirectTo = new URL("/auth/callback?next=/app", process.env.NEXT_PUBLIC_SITE_URL).toString();
-  const { error } = await supabase.auth.resend({
-    type: "signup",
-    email,
-    options: { emailRedirectTo },
-  });
-  if (error?.code === "over_email_send_rate_limit") redirect("/login?notice=resend-limited");
-  redirect("/login?notice=resend");
+  const emailRedirectTo = new URL("/auth/callback", process.env.NEXT_PUBLIC_SITE_URL).toString();
+  const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo } });
+
+  if (error?.code === "over_email_send_rate_limit") redirect("/login?notice=resend-limited&next=%2Fhome");
+  redirect("/login?notice=resend&next=%2Fhome");
 }
 
 export async function sendPasswordReset(formData: FormData) {

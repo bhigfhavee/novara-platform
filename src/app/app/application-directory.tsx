@@ -2,7 +2,7 @@ import { hubApplications } from "../../lib/hub-applications";
 
 export function ApplicationDirectory() {
   return (
-    <section className="application-directory" id="applications" aria-labelledby="applications-title">
+    <section className="application-directory" aria-labelledby="applications-title">
       <div className="section-heading">
         <div>
           <p className="eyebrow">THE NOVARA ECOSYSTEM</p>

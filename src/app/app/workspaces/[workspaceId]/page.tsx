@@ -36,7 +36,7 @@ export default async function WorkspacePage({ params, searchParams }: WorkspaceP
 
   return (
     <div className="dashboard-content">
-      <p className="breadcrumb"><Link href="/app">Workspaces</Link> / {workspace.name}</p>
+      <p className="breadcrumb"><Link href="/app/workspaces">Workspaces</Link> / {workspace.name}</p>
       <header className="page-heading">
         <div>
           <p className="eyebrow">WORKSPACE</p>

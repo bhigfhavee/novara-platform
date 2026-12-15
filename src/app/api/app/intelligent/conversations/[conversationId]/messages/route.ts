@@ -66,7 +66,18 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     return json({ error: "idempotency_key_required" }, 400);
   }
 
-  let supabase;
+  const origin = request.headers.get("origin");
+  if (origin) {
+    try {
+      if (new URL(origin).origin !== new URL(request.url).origin) {
+        return json({ error: "cross_origin_request_rejected" }, 403);
+      }
+    } catch {
+      return json({ error: "cross_origin_request_rejected" }, 403);
+    }
+  }
+
+  let supabase: Awaited<ReturnType<typeof createClient>>;
   try {
     supabase = await createClient();
   } catch {
@@ -103,12 +114,12 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     .from("intelligent_messages")
     .select("role, content")
     .eq("conversation_id", conversationId)
-    .order("created_at", { ascending: true })
+    .order("created_at", { ascending: false })
     .limit(20);
 
   if (historyError) return json({ error: "conversation_history_unavailable" }, 503);
 
-  const providerPrompt = buildIntelligentProviderPrompt(history ?? [], prompt);
+  const providerPrompt = buildIntelligentProviderPrompt([...(history ?? [])].reverse(), prompt);
   const requestFingerprint = createHash("sha256")
     .update(conversationId)
     .update("\0")

@@ -8,8 +8,12 @@ export function ThemeControl() {
   const [theme, setTheme] = useState<Theme>("system");
 
   useEffect(() => {
-    const stored = window.localStorage.getItem("novara-theme");
-    if (stored === "light" || stored === "dark" || stored === "system") setTheme(stored);
+    try {
+      const stored = window.localStorage.getItem("novara-theme");
+      if (stored === "light" || stored === "dark" || stored === "system") setTheme(stored);
+    } catch {
+      // System appearance remains the default when storage is unavailable.
+    }
   }, []);
 
   function changeTheme(value: string) {

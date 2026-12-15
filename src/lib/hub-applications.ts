@@ -5,7 +5,7 @@ export type HubApplication = {
   featured?: boolean;
 };
 
-export const hubApplications = [
+export const hubApplications: readonly HubApplication[] = [
   {
     name: "NOVARA Intelligent",
     mark: "NI",
@@ -47,4 +47,4 @@ export const hubApplications = [
     mark: "NM",
     description: "A planned marketplace for digital products and services.",
   },
-] as const satisfies readonly HubApplication[];
+];

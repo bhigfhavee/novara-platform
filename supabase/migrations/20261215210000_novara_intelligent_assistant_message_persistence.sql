@@ -15,7 +15,7 @@ alter table public.intelligent_messages
   add constraint intelligent_messages_role_reservation_check
   check (
     (role = 'user' and usage_reservation_id is null)
-    or (role = 'assistant' and usage_reservation_id is not null)
+    or (role = 'assistant' and usage_reservation_id is not null and model is not null)
   );
 
 drop policy if exists "Owners can add user messages to their Intelligent conversations"

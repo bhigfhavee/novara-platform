@@ -39,7 +39,7 @@ export type AppendIntelligentAssistantMessageInput = {
   content: string;
 };
 
-export type IntelligentUsageOperation = "reserve" | "commit" | "release" | "mark-uncertain";
+export type IntelligentUsageOperation = "reserve" | "commit" | "release" | "mark-uncertain" | "append-assistant-message";
 
 export type IntelligentUsageFailure =
   | "policy-unavailable"
@@ -149,10 +149,10 @@ export function createIntelligentUsageLedger(client: UsageRpcClient) {
         p_output_tokens: input.outputTokens,
       });
 
-      if (error) throwRpcError("commit", error);
+      if (error) throwRpcError("append-assistant-message", error);
       const result = data?.[0];
       if (!result) {
-        throw new IntelligentUsageLedgerError("commit", "empty-response");
+        throw new IntelligentUsageLedgerError("append-assistant-message", "empty-response");
       }
       return result;
     },

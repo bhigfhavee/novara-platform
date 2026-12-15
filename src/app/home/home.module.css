@@ -1,10 +1,10 @@
 .shell {
-  --home-bg: #f5f7fb;
-  --home-surface: #ffffff;
-  --home-text: #202a3a;
-  --home-muted: #667085;
-  --home-line: rgba(42, 56, 82, 0.13);
-  --home-accent: #465bb8;
+  --home-bg: var(--background);
+  --home-surface: var(--surface);
+  --home-text: var(--text);
+  --home-muted: var(--muted);
+  --home-line: var(--line);
+  --home-accent: var(--accent);
   display: grid;
   min-height: 100vh;
   grid-template-columns: 248px minmax(0, 1fr);
@@ -34,12 +34,12 @@
 .navigation a {
   padding: 11px 12px;
   border-radius: 9px;
-  color: #596579;
+  color: var(--home-muted);
   font-size: .86rem;
   transition: background 140ms ease, color 140ms ease;
 }
-.navigation a:hover { background: #f2f4fa; color: var(--home-text); }
-.navigation .activeLink { background: #edf1ff; color: #35499f; font-weight: 700; }
+.navigation a:hover { background: var(--surface-soft); color: var(--home-text); }
+.navigation .activeLink { background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; }
 .account { display: grid; gap: 9px; margin-top: auto; padding-top: 20px; border-top: 1px solid var(--home-line); }
 .accountLabel { font-size: .6rem; }
 .email { overflow-wrap: anywhere; color: var(--home-muted); font-size: .75rem; }
@@ -64,7 +64,7 @@
   font-weight: 700;
   white-space: nowrap;
 }
-.primaryAction:hover { background: #394d9f; }
+.primaryAction:hover { background: var(--accent-hover); }
 .featured {
   display: flex;
   min-height: 218px;
@@ -74,7 +74,7 @@
   padding: clamp(24px, 4vw, 38px);
   border: 1px solid rgba(70, 91, 184, .2);
   border-radius: 18px;
-  background: linear-gradient(120deg, #edf1ff, #ffffff 78%);
+  background: linear-gradient(120deg, var(--accent-soft), var(--home-surface) 78%);
 }
 .featuredCopy { max-width: 650px; }
 .featured h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.1rem); letter-spacing: -.05em; }
@@ -89,7 +89,7 @@
   place-items: center;
   border: 1px solid rgba(70, 91, 184, .2);
   border-radius: 20px;
-  background: rgba(70, 91, 184, .08);
+  background: var(--accent-soft);
   color: var(--home-accent);
   font-size: 1.1rem;
   font-weight: 800;
@@ -111,11 +111,11 @@
   transition: transform 140ms ease, border-color 140ms ease;
 }
 .workspaceCard:hover { transform: translateY(-2px); border-color: rgba(70, 91, 184, .35); }
-.workspaceMark { display: grid; width: 38px; height: 38px; grid-row: span 2; place-items: center; border-radius: 11px; background: #edf1ff; color: var(--home-accent); font-weight: 800; }
+.workspaceMark { display: grid; width: 38px; height: 38px; grid-row: span 2; place-items: center; border-radius: 11px; background: var(--accent-soft); color: var(--home-accent); font-weight: 800; }
 .workspaceName { overflow: hidden; font-size: .95rem; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
 .workspaceDate { color: var(--home-muted); font-size: .72rem; }
 .cardAction { display: flex; grid-column: 1 / -1; justify-content: space-between; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--home-line); color: var(--home-accent); font-size: .76rem; font-weight: 700; }
-.statePanel { display: grid; justify-items: start; gap: 10px; padding: 28px; border: 1px dashed var(--home-line); border-radius: 14px; background: rgba(255,255,255,.65); }
+.statePanel { display: grid; justify-items: start; gap: 10px; padding: 28px; border: 1px dashed var(--home-line); border-radius: 14px; background: var(--surface-muted); }
 .statePanel h3 { margin: 0; font-size: 1rem; }
 .statePanel p { margin: 0 0 8px; color: var(--home-muted); font-size: .84rem; line-height: 1.6; }
 .moreWorkspaces, .note { margin: 0; color: var(--home-muted); font-size: .78rem; line-height: 1.6; }
@@ -124,7 +124,7 @@
 .productSummary div { display: grid; gap: 5px; }
 .productSummary strong { font-size: .9rem; }
 .productSummary div span { color: var(--home-muted); font-size: .75rem; }
-.previewStatus { padding: 6px 9px; border: 1px solid rgba(70, 91, 184, .2); border-radius: 999px; background: #edf1ff; color: #35499f; font-size: .68rem; font-weight: 750; }
+.previewStatus { padding: 6px 9px; border: 1px solid rgba(70, 91, 184, .2); border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-size: .68rem; font-weight: 750; }
 @media (max-width: 900px) {
   .shell { grid-template-columns: 210px minmax(0, 1fr); }
   .sidebar { padding-inline: 16px; }

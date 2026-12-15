@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(26);
+select plan(36);
 
 -- All fixtures are transaction-scoped and rolled back after the suite.
 insert into auth.users (id, email) values
@@ -21,6 +21,7 @@ insert into public.workspace_members (workspace_id, user_id, role) values
 
 insert into public.projects (id, workspace_id, name, created_by) values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Project A', '11111111-1111-4111-8111-111111111111'),
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaac', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Owner deletion test', '11111111-1111-4111-8111-111111111111'),
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbc', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'Project B', '22222222-2222-4222-8222-222222222222');
 
 select ok(
@@ -34,6 +35,22 @@ select ok(
 select ok(
   (select relrowsecurity from pg_class where oid = 'public.projects'::regclass),
   'RLS is enabled on projects'
+);
+select ok(
+  not has_schema_privilege('anon', 'private', 'USAGE'),
+  'the private helper schema is not exposed to anon'
+);
+select ok(
+  not has_function_privilege('anon', 'private.is_workspace_creator(uuid)', 'EXECUTE'),
+  'anon cannot execute the workspace creator helper'
+);
+select ok(
+  has_schema_privilege('authenticated', 'private', 'USAGE'),
+  'authenticated can resolve the helper used by its RLS policy'
+);
+select ok(
+  has_function_privilege('authenticated', 'private.is_workspace_creator(uuid)', 'EXECUTE'),
+  'authenticated can execute the narrow workspace creator helper'
 );
 
 -- Workspace A owner.
@@ -115,6 +132,18 @@ select is(
   1,
   'the create_workspace RPC creates the owner membership'
 );
+select lives_ok(
+  $$
+    delete from public.projects
+    where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaac'
+  $$,
+  'a workspace owner can delete a project in their workspace'
+);
+select is(
+  (select count(*)::integer from public.projects where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaac'),
+  0,
+  'the owner deletion removes the selected project'
+);
 
 -- A regular member of Workspace A.
 set local "request.jwt.claim.sub" = '33333333-3333-4333-8333-333333333333';
@@ -141,55 +170,68 @@ select lives_ok(
   $$,
   'a workspace member can create a project in their workspace'
 );
+select lives_ok(
+  $$
+    delete from public.projects
+    where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab'
+  $$,
+  'a regular member delete attempt completes under RLS'
+);
 select is(
-  (
-    with deleted as (
-      delete from public.projects
-      where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab'
-      returning id
-    )
-    select count(*)::integer from deleted
-  ),
-  0,
+  (select count(*)::integer from public.projects where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab'),
+  1,
   'a regular member cannot delete a project'
 );
+select lives_ok(
+  $$
+    delete from public.workspaces
+    where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  $$,
+  'a regular member workspace delete attempt completes under RLS'
+);
 select is(
-  (
-    with deleted as (
-      delete from public.workspaces
-      where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-      returning id
-    )
-    select count(*)::integer from deleted
-  ),
-  0,
+  (select count(*)::integer from public.workspaces where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+  1,
   'a regular member cannot delete a workspace'
 );
-select is(
-  (
-    with updated as (
-      update public.workspaces
-      set name = 'Unauthorized workspace rename'
-      where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-      returning id
-    )
-    select count(*)::integer from updated
-  ),
-  0,
-  'a regular member cannot change workspace administration fields'
+select lives_ok(
+  $$
+    update public.workspaces
+    set name = 'Unauthorized workspace rename'
+    where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  $$,
+  'a regular member workspace update attempt completes under RLS'
 );
 select is(
-  (
-    with updated as (
-      update public.projects
-      set name = 'Project A renamed by member'
-      where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab'
-      returning id
+  (select name from public.workspaces where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+  'Workspace A',
+  'a regular member cannot rename the workspace'
+);
+select lives_ok(
+  $$
+    update public.projects
+    set name = 'Project A renamed by member'
+    where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab'
+  $$,
+  'a regular member can update a project in their workspace'
+);
+select is(
+  (select name from public.projects where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab'),
+  'Project A renamed by member',
+  'a regular member project update is persisted'
+);
+select throws_ok(
+  $$
+    insert into public.workspace_members (workspace_id, user_id, role)
+    values (
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      '33333333-3333-4333-8333-333333333333',
+      'owner'
     )
-    select count(*)::integer from updated
-  ),
-  1,
-  'a regular member can rename a project in their workspace'
+  $$,
+  '42501',
+  null::text,
+  'a regular member cannot promote themselves to workspace owner'
 );
 
 -- An unrelated user who owns Workspace B.

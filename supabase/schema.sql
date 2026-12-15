@@ -34,6 +34,35 @@ grant select,insert,delete on public.projects to authenticated;
 revoke update on public.projects from authenticated;
 grant update(name,updated_at) on public.projects to authenticated;
 
+-- A narrow, non-exposed helper avoids recursive RLS evaluation when a creator
+-- inserts their initial owner membership. The function can only answer whether
+-- the current authenticated principal created the supplied workspace.
+create schema if not exists private;
+revoke all on schema private from public;
+revoke all on schema private from anon;
+grant usage on schema private to authenticated;
+
+create or replace function private.is_workspace_creator(target_workspace_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    (select auth.uid()) is not null
+    and exists (
+      select 1
+      from public.workspaces w
+      where w.id = target_workspace_id
+        and w.created_by = (select auth.uid())
+    );
+$$;
+
+revoke all on function private.is_workspace_creator(uuid) from public;
+revoke all on function private.is_workspace_creator(uuid) from anon;
+grant execute on function private.is_workspace_creator(uuid) to authenticated;
+
 drop policy if exists "Workspace members can read their workspaces" on public.workspaces;
 create policy "Workspace members can read their workspaces" on public.workspaces for select to authenticated using (
   created_by=(select auth.uid()) or exists (
@@ -57,9 +86,9 @@ drop policy if exists "Users can read their own memberships" on public.workspace
 create policy "Users can read their own memberships" on public.workspace_members for select to authenticated using (user_id=(select auth.uid()));
 drop policy if exists "Workspace creators can add themselves as owner" on public.workspace_members;
 create policy "Workspace creators can add themselves as owner" on public.workspace_members for insert to authenticated with check (
-  user_id=(select auth.uid()) and role='owner' and exists (
-    select 1 from public.workspaces w where w.id=workspace_members.workspace_id and w.created_by=(select auth.uid())
-  )
+  user_id=(select auth.uid())
+  and role='owner'
+  and private.is_workspace_creator(workspace_members.workspace_id)
 );
 
 drop policy if exists "Workspace members can read projects" on public.projects;

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { resendConfirmation, signIn } from "@/app/auth/actions";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
-type LoginPageProps = { searchParams: Promise<{ error?: string; notice?: string }> };
+type LoginPageProps = { searchParams: Promise<{ error?: string; notice?: string; next?: string }> };
 const errors: Record<string, string> = {
   configuration: "Authentication is not configured yet. Add the Supabase project URL, publishable key, and site URL.",
   "invalid-email": "Enter a valid email address.",
@@ -16,10 +16,12 @@ const errors: Record<string, string> = {
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
+  const nextPath = params.next === "/app/intelligent" ? "/app/intelligent" : "/app";
+
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
     const { data } = await supabase.auth.getClaims();
-    if (data?.claims) redirect("/app");
+    if (data?.claims) redirect(nextPath);
   }
   const error = params.error ? errors[params.error] : undefined;
   return (
@@ -35,6 +37,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         {params.notice === "resend-limited" ? <p className="form-message" role="status">A confirmation email was requested recently. Please wait a minute before trying again.</p> : null}
         {params.notice === "password-updated" ? <p className="form-message" role="status">Your password has been updated. Sign in with your new password.</p> : null}
         <form action={signIn} className="auth-form">
+          <input type="hidden" name="next" value={nextPath} />
           <label htmlFor="email">Email address</label>
           <input id="email" name="email" type="email" autoComplete="email" required maxLength={254} />
           <label htmlFor="password">Password</label>

@@ -11,15 +11,21 @@ function readCredentials(formData: FormData, errorPath: "/login" | "/signup") {
   return { email, password };
 }
 
+function readLoginDestination(formData: FormData): "/app" | "/app/intelligent" {
+  // Only allow explicit internal destinations; never redirect to an arbitrary URL.
+  return formData.get("next") === "/app/intelligent" ? "/app/intelligent" : "/app";
+}
+
 export async function signIn(formData: FormData) {
   if (!isSupabaseConfigured()) redirect("/login?error=configuration");
   const { email, password } = readCredentials(formData, "/login");
+  const destination = readLoginDestination(formData);
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error?.code === "email_not_confirmed") redirect("/login?error=email-not-confirmed");
-  if (error?.code === "invalid_credentials") redirect("/login?error=credentials");
-  if (error) redirect("/login?error=authentication");
-  redirect("/app");
+  if (error?.code === "email_not_confirmed") redirect(`/login?error=email-not-confirmed${destination === "/app/intelligent" ? "&next=%2Fapp%2Fintelligent" : ""}`);
+  if (error?.code === "invalid_credentials") redirect(`/login?error=credentials${destination === "/app/intelligent" ? "&next=%2Fapp%2Fintelligent" : ""}`);
+  if (error) redirect(`/login?error=authentication${destination === "/app/intelligent" ? "&next=%2Fapp%2Fintelligent" : ""}`);
+  redirect(destination);
 }
 
 export async function signUp(formData: FormData) {

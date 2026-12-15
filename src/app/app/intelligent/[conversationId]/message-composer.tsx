@@ -9,7 +9,8 @@ type Props = {
 };
 
 const ERROR_MESSAGES: Record<string, string> = {
-  usage_limit_reached: "Your current usage allowance has been reached. Try again after the policy window resets.",\n  message_storage_unavailable: "The message could not be saved. The provider was not called; submit it again as a new request.",
+  usage_limit_reached: "Your current usage allowance has been reached. Try again after the policy window resets.",
+  message_storage_unavailable: "The message could not be saved. The provider was not called; submit it again as a new request.",
   provider_rejected_request: "The provider rejected this request. You can submit it again as a new request.",
   provider_outcome_uncertain: "The provider outcome is uncertain. This request will not be repeated automatically.",
   response_persistence_uncertain: "The response could not be safely saved. The request is held for reconciliation.",

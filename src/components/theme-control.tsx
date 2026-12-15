@@ -1,16 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 
 type Theme = "system" | "light" | "dark";
 
 export function ThemeControl() {
-  const [theme, setTheme] = useState<Theme>("system");
+  const selectRef = useRef<HTMLSelectElement>(null);
 
   useEffect(() => {
     try {
       const stored = window.localStorage.getItem("novara-theme");
-      if (stored === "light" || stored === "dark" || stored === "system") setTheme(stored);
+      if ((stored === "light" || stored === "dark" || stored === "system") && selectRef.current) {
+        selectRef.current.value = stored;
+      }
     } catch {
       // System appearance remains the default when storage is unavailable.
     }
@@ -18,8 +20,7 @@ export function ThemeControl() {
 
   function changeTheme(value: string) {
     if (value !== "system" && value !== "light" && value !== "dark") return;
-    setTheme(value);
-    document.documentElement.dataset.theme = value;
+    document.documentElement.dataset.theme = value as Theme;
     try {
       window.localStorage.setItem("novara-theme", value);
     } catch {
@@ -30,7 +31,7 @@ export function ThemeControl() {
   return (
     <label className="theme-control">
       <span>Appearance</span>
-      <select aria-label="Appearance" value={theme} onChange={(event) => changeTheme(event.target.value)}>
+      <select ref={selectRef} aria-label="Appearance" defaultValue="system" onChange={(event) => changeTheme(event.target.value)}>
         <option value="system">System</option>
         <option value="light">Light</option>
         <option value="dark">Dark</option>

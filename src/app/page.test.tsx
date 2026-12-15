@@ -18,7 +18,12 @@ describe("NOVARA landing page", () => {
     expect(markup).toContain("NOVARA Business");
     expect(markup).toContain("Create your account");
     expect(markup).toContain("Sign in");
-    expect(markup.match(/class="product-card"/g)).toHaveLength(3);
-    expect(markup.match(/class="product-status"/g)).toHaveLength(3);
+    expect(markup).toContain("NOVARA Image Studio");
+    expect(markup).toContain("NOVARA Website Studio");
+    expect(markup).toContain("NOVARA Video Studio");
+    expect(markup).toContain("NOVARA Education");
+    expect(markup).toContain("NOVARA Market");
+    expect(markup.match(/class="product-card"/g)).toHaveLength(8);
+    expect(markup.match(/class="product-status"/g)).toHaveLength(8);
   });
 });

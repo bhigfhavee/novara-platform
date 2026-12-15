@@ -119,7 +119,14 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
 
   if (historyError) return json({ error: "conversation_history_unavailable" }, 503);
 
-  const providerPrompt = buildIntelligentProviderPrompt([...(history ?? [])].reverse(), prompt);
+  const recentHistory = [...(history ?? [])].reverse();
+  const lastMessage = recentHistory[recentHistory.length - 1];
+  // A retry may see the user prompt persisted by its first attempt. Exclude
+  // that trailing copy so the provider input reservation remains deterministic.
+  if (lastMessage?.role === "user" && lastMessage.content === prompt) {
+    recentHistory.pop();
+  }
+  const providerPrompt = buildIntelligentProviderPrompt(recentHistory, prompt);
   const requestFingerprint = createHash("sha256")
     .update(conversationId)
     .update("\0")

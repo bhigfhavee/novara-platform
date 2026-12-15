@@ -5,6 +5,7 @@
 ## Persistence contract
 
 - Every assistant message must reference exactly one committed usage reservation.
+- Assistant output supports up to 64,000 characters; user prompts remain capped at 12,000 characters. The limits differ because token-to-character ratios vary by provider and model.
 - The reservation must have a corresponding durable usage event before an assistant response can be appended.
 - The provider/model is copied from the reservation; callers cannot choose a different model during message persistence.
 - The reservation ID is unique on the message table, making retries idempotent.

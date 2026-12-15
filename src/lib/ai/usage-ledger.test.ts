@@ -164,6 +164,25 @@ describe("Intelligent usage ledger", () => {
     });
   });
 
+  it("maps provider-wide budget denials to quota and policy failures", async () => {
+    rpc.mockResolvedValueOnce({
+      data: null,
+      error: { code: "P0001", message: "provider_budget_limit_exceeded" },
+    });
+    rpc.mockResolvedValueOnce({
+      data: null,
+      error: { code: "P0001", message: "provider_budget_unavailable" },
+    });
+
+    const ledger = createIntelligentUsageLedger(client);
+    await expect(ledger.reserve(reserveInput)).rejects.toMatchObject({
+      reason: "quota-exceeded",
+    });
+    await expect(ledger.reserve(reserveInput)).rejects.toMatchObject({
+      reason: "policy-unavailable",
+    });
+  });
+
   it("maps provider/model mismatches without leaking raw database messages", async () => {
     rpc.mockResolvedValue({
       data: null,

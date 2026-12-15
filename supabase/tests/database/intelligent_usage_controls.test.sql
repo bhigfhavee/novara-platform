@@ -199,5 +199,19 @@ select ok(
   'anonymous users cannot inspect reservations'
 );
 
+reset role;
+
+delete from public.intelligent_conversations
+where id = 'eeeeeeee-1111-4111-8111-eeeeeeeeeeee';
+
+select is(
+  (select count(*)::integer from public.intelligent_usage_events),
+  1,
+  'deleting conversation content does not erase the non-content usage ledger'
+);
+
+set local role service_role;
+set local "request.jwt.claim.role" = 'service_role';
+
 select * from finish();
 rollback;

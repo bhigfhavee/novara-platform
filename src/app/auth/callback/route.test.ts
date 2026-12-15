@@ -33,6 +33,11 @@ describe("email confirmation callback", () => {
     expect(response.headers.get("location")).toBe("https://novara.example/reset-password");
   });
 
+  it("keeps recovery redirects fixed even when an untrusted next parameter is supplied", async () => {
+    const response = await GET(makeRequest("code=recovery-code&flow=recovery&next=%2F%2Fevil.example"));
+    expect(response.headers.get("location")).toBe("https://novara.example/reset-password");
+  });
+
   it.each([
     ["protocol-relative URL", "%2F%2Fevil.example"],
     ["backslash URL", "%2F%5Cevil.example"],

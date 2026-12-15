@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(29);
+select plan(31);
 
 insert into auth.users (id, email) values
   ('51111111-1111-4111-8111-111111111111', 'usage-owner@novara-test.invalid'),
@@ -59,6 +59,10 @@ select ok(
 select ok(
   not has_function_privilege('authenticated', 'public.release_intelligent_usage(uuid)', 'EXECUTE'),
   'authenticated clients cannot release usage reservations directly'
+);
+select ok(
+  not has_function_privilege('authenticated', 'public.mark_intelligent_usage_uncertain(uuid)', 'EXECUTE'),
+  'authenticated clients cannot mark usage reservations uncertain'
 );
 select ok(
   not has_table_privilege('authenticated', 'public.intelligent_usage_policies', 'INSERT'),
@@ -165,8 +169,8 @@ select throws_ok(
   'reusing an idempotency key with different request parameters is rejected'
 );
 
--- Simulate a provider call that outlives its reservation TTL. A same-key
--- retry must see expiry without invalidating the original call's commit path.
+-- Simulate an ambiguous provider timeout after the reservation lease.
+-- Reconciliation-required reservations remain counted until commit or release.
 reset role;
 update public.intelligent_usage_reservations
 set expires_at = now() - interval '1 second'
@@ -175,13 +179,33 @@ where idempotency_key = 'usage-key-0001';
 set local role service_role;
 
 select is(
+  public.mark_intelligent_usage_uncertain(
+    (select id from public.intelligent_usage_reservations where idempotency_key = 'usage-key-0001')
+  ),
+  true,
+  'ambiguous provider outcomes can be held for reconciliation'
+);
+
+select is(
   (select reservation_status from public.reserve_intelligent_usage(
     '51111111-1111-4111-8111-111111111111', null,
     'eeeeeeee-1111-4111-8111-eeeeeeeeeeee', 'usage-key-0001',
     100, 100, 100, 120
   )),
-  'expired',
-  'an expired same-key retry is told not to start another provider request'
+  'reconciliation_required',
+  'same-key retries cannot duplicate a request awaiting reconciliation'
+);
+
+select throws_ok(
+  $$
+    select * from public.reserve_intelligent_usage(
+      '51111111-1111-4111-8111-111111111111', null,
+      'eeeeeeee-1111-4111-8111-eeeeeeeeeeee', 'usage-key-after-timeout',
+      100, 100, 100, 120
+    )
+  $$,
+  'P0001', null::text,
+  'uncertain provider work continues consuming concurrency after the lease expires'
 );
 
 -- The original request may still finish and must be accounted for.

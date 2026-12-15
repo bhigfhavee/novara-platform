@@ -31,9 +31,14 @@ describe("email confirmation callback", () => {
 
   it("exchanges the confirmation code and redirects to the Hub", async () => {
     const response = await GET(makeRequest("code=valid-code&next=%2Fapp"));
-
     expect(exchangeCodeForSession).toHaveBeenCalledWith("valid-code");
     expect(response.headers.get("location")).toBe("https://novara.example/app");
+  });
+
+  it("routes a valid recovery code to the password reset form", async () => {
+    const response = await GET(makeRequest("code=recovery-code&flow=recovery"));
+    expect(exchangeCodeForSession).toHaveBeenCalledWith("recovery-code");
+    expect(response.headers.get("location")).toBe("https://novara.example/reset-password");
   });
 
   it.each([
@@ -42,39 +47,25 @@ describe("email confirmation callback", () => {
     ["unapproved local path", "%2Fadmin"],
   ])("rejects a %s as the post-confirmation destination", async (_label, next) => {
     const response = await GET(makeRequest(`code=valid-code&next=${next}`));
-
     expect(response.headers.get("location")).toBe("https://novara.example/app");
   });
 
   it("returns a configuration error when Supabase is not configured", async () => {
     mocks.isSupabaseConfigured.mockReturnValue(false);
-
     const response = await GET(makeRequest("code=valid-code&next=%2Fapp"));
-
-    expect(response.headers.get("location")).toBe(
-      "https://novara.example/login?error=configuration",
-    );
+    expect(response.headers.get("location")).toBe("https://novara.example/login?error=configuration");
     expect(mocks.createClient).not.toHaveBeenCalled();
   });
 
   it("returns a callback error when no confirmation code is supplied", async () => {
     const response = await GET(makeRequest("next=%2Fapp"));
-
-    expect(response.headers.get("location")).toBe(
-      "https://novara.example/login?error=callback",
-    );
+    expect(response.headers.get("location")).toBe("https://novara.example/login?error=callback");
     expect(mocks.createClient).not.toHaveBeenCalled();
   });
 
   it("returns a callback error when code exchange fails", async () => {
-    exchangeCodeForSession.mockResolvedValueOnce({
-      error: new Error("Invalid or expired code"),
-    });
-
+    exchangeCodeForSession.mockResolvedValueOnce({ error: new Error("Invalid or expired code") });
     const response = await GET(makeRequest("code=expired-code&next=%2Fapp"));
-
-    expect(response.headers.get("location")).toBe(
-      "https://novara.example/login?error=callback",
-    );
+    expect(response.headers.get("location")).toBe("https://novara.example/login?error=callback");
   });
 });

@@ -45,7 +45,7 @@ create table public.intelligent_usage_reservations (
   reserved_input_tokens bigint not null check (reserved_input_tokens between 1 and 9007199254740991),
   requested_output_tokens integer not null check (requested_output_tokens between 1 and 8192),
   status text not null default 'reserved'
-    check (status in ('reserved', 'committed', 'released', 'expired')),
+    check (status in ('reserved', 'reconciliation_required', 'committed', 'released', 'expired')),
   created_at timestamptz not null default now(),
   expires_at timestamptz not null,
   completed_at timestamptz,
@@ -262,16 +262,20 @@ begin
     select r.reserved_input_tokens, r.requested_output_tokens::bigint
     from public.intelligent_usage_reservations r
     where r.owner_id = p_owner_id
-      and r.status = 'reserved'
-      and r.expires_at > v_now
+      and (
+        r.status = 'reconciliation_required'
+        or (r.status = 'reserved' and r.expires_at > v_now)
+      )
       and r.created_at >= v_window_start
   ) u;
 
   select count(*)::bigint into v_in_flight
   from public.intelligent_usage_reservations r
   where r.owner_id = p_owner_id
-    and r.status = 'reserved'
-    and r.expires_at > v_now;
+    and (
+      r.status = 'reconciliation_required'
+      or (r.status = 'reserved' and r.expires_at > v_now)
+    );
 
   if v_requests + 1 > v_user_policy.max_requests
     or v_input_tokens + p_reserved_input_tokens > v_user_policy.max_input_tokens
@@ -397,7 +401,7 @@ begin
 
   -- Expiry stops a reservation counting as in-flight, but a provider call that
   -- finishes late must still be committed so its real usage is never discarded.
-  if v_reservation.status <> 'reserved' then
+  if v_reservation.status not in ('reserved', 'reconciliation_required') then
     raise exception 'usage_reservation_not_active' using errcode = 'P0001';
   end if;
 
@@ -418,12 +422,32 @@ begin
 end;
 $$;
 
+create or replace function public.mark_intelligent_usage_uncertain(p_reservation_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if (select auth.role()) is distinct from 'service_role' then
+    raise exception 'service_role_required' using errcode = '42501';
+  end if;
+
+  update public.intelligent_usage_reservations
+  set status = 'reconciliation_required'
+  where id = p_reservation_id
+    and status in ('reserved', 'reconciliation_required');
+
+  return found;
+end;
+$;
+
 create or replace function public.release_intelligent_usage(p_reservation_id uuid)
 returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $
 declare
   v_now timestamptz := clock_timestamp();
 begin
@@ -432,14 +456,17 @@ begin
   end if;
 
   update public.intelligent_usage_reservations
-  set status = case when expires_at <= v_now then 'expired' else 'released' end,
+  set status = case
+        when status = 'reserved' and expires_at <= v_now then 'expired'
+        else 'released'
+      end,
       completed_at = v_now
   where id = p_reservation_id
-    and status = 'reserved';
+    and status in ('reserved', 'reconciliation_required');
 
   return found;
 end;
-$$;
+$;
 
 revoke all on function public.reserve_intelligent_usage(uuid, uuid, uuid, text, integer, bigint, integer, integer)
   from public, anon, authenticated, service_role;
@@ -447,10 +474,14 @@ revoke all on function public.commit_intelligent_usage(uuid, text, text, bigint,
   from public, anon, authenticated, service_role;
 revoke all on function public.release_intelligent_usage(uuid)
   from public, anon, authenticated, service_role;
+revoke all on function public.mark_intelligent_usage_uncertain(uuid)
+  from public, anon, authenticated, service_role;
 
 grant execute on function public.reserve_intelligent_usage(uuid, uuid, uuid, text, integer, bigint, integer, integer)
   to service_role;
 grant execute on function public.commit_intelligent_usage(uuid, text, text, bigint, bigint)
   to service_role;
 grant execute on function public.release_intelligent_usage(uuid)
+  to service_role;
+grant execute on function public.mark_intelligent_usage_uncertain(uuid)
   to service_role;

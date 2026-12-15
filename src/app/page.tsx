@@ -42,7 +42,7 @@ export default function HomePage() {
             </article>
           ))}
         </div>
-        <p className="product-disclaimer">These cards describe NOVARA's planned product portfolio. They do not indicate that each service is currently available.</p>
+        <p className="product-disclaimer">These cards describe NOVARA&apos;s planned product portfolio. They do not indicate that each service is currently available.</p>
       </section>
       <footer className="footer"><span>© {new Date().getFullYear()} NOVARA</span><span>Building the foundation, one layer at a time.</span></footer>
     </main>

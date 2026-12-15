@@ -19,11 +19,11 @@ insert into public.intelligent_conversations (id, owner_id, workspace_id, title)
   ('eeeeeeee-2222-4222-8222-eeeeeeeeeeee', '51111111-1111-4111-8111-111111111111', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'Workspace usage thread');
 
 insert into public.intelligent_usage_policies (
-  subject_type, subject_id, policy_version, window_seconds, max_requests,
+  subject_type, subject_id, policy_version, approved_by, approved_at, window_seconds, max_requests,
   max_input_tokens, max_output_tokens, max_concurrent_requests,
   max_prompt_characters, max_output_tokens_per_request, enabled
 ) values (
-  'user', '51111111-1111-4111-8111-111111111111', 'test-user-v1', 3600, 2,
+  'user', '51111111-1111-4111-8111-111111111111', 'test-user-v1', '51111111-1111-4111-8111-111111111111', now(), 3600, 2,
   500, 500, 1, 12000, 256, true
 );
 
@@ -215,7 +215,7 @@ insert into public.intelligent_usage_policies (
   max_input_tokens, max_output_tokens, max_concurrent_requests,
   max_prompt_characters, max_output_tokens_per_request, enabled
 ) values (
-  'workspace', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'test-workspace-v1', 3600, 10,
+  'workspace', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'test-workspace-v1', '51111111-1111-4111-8111-111111111111', now(), 3600, 10,
   2000, 2000, 2, 12000, 512, true
 );
 

@@ -13,6 +13,9 @@ type CommitResult =
 type AssistantMessageResult =
   Database["public"]["Functions"]["append_intelligent_assistant_message"]["Returns"][number];
 
+type FinalizeResult =
+  Database["public"]["Functions"]["finalize_intelligent_response"]["Returns"][number];
+
 export type ReserveIntelligentUsageInput = {
   ownerId: string;
   workspaceId: string | null;
@@ -39,7 +42,11 @@ export type AppendIntelligentAssistantMessageInput = {
   content: string;
 };
 
-export type IntelligentUsageOperation = "reserve" | "commit" | "release" | "mark-uncertain" | "append-assistant-message";
+export type FinalizeIntelligentResponseInput = CommitIntelligentUsageInput & {
+  content: string;
+};
+
+export type IntelligentUsageOperation = "reserve" | "commit" | "release" | "mark-uncertain" | "append-assistant-message" | "finalize";
 
 export type IntelligentUsageFailure =
   | "policy-unavailable"
@@ -193,6 +200,24 @@ export function createIntelligentUsageLedger(client: UsageRpcClient) {
       const result = data?.[0];
       if (!result) {
         throw new IntelligentUsageLedgerError("append-assistant-message", "empty-response");
+      }
+      return result;
+    },
+
+    async finalize(input: FinalizeIntelligentResponseInput): Promise<FinalizeResult> {
+      const { data, error } = await client.rpc("finalize_intelligent_response", {
+        p_reservation_id: input.reservationId,
+        p_provider_id: input.providerId,
+        p_model: input.model,
+        p_input_tokens: input.inputTokens,
+        p_output_tokens: input.outputTokens,
+        p_content: input.content,
+      });
+
+      if (error) throwRpcError("finalize", error);
+      const result = data?.[0];
+      if (!result) {
+        throw new IntelligentUsageLedgerError("finalize", "empty-response");
       }
       return result;
     },

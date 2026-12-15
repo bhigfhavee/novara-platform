@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/auth/actions";
+import { ThemeControl } from "@/components/theme-control";
+import { getAuthenticatedUser } from "@/lib/supabase/auth";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import styles from "./home.module.css";
 
@@ -9,10 +11,8 @@ export default async function HomeLayout({ children }: Readonly<{ children: Reac
   if (!isSupabaseConfigured()) redirect("/login?error=configuration&next=%2Fhome");
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.getClaims();
-  if (error || !data?.claims) redirect("/login?next=%2Fhome");
-
-  const email = typeof data.claims.email === "string" ? data.claims.email : "Signed-in account";
+  const user = await getAuthenticatedUser(supabase);
+  if (!user) redirect("/login?error=session&next=%2Fhome");
 
   return (
     <div className={styles.shell}>
@@ -25,9 +25,10 @@ export default async function HomeLayout({ children }: Readonly<{ children: Reac
           <Link href="/app/workspaces">Workspaces</Link>
           <Link href="/app/intelligent">Intelligent preview</Link>
         </nav>
+        <ThemeControl />
         <div className={styles.account}>
           <span className={styles.accountLabel}>SIGNED IN AS</span>
-          <span className={styles.email}>{email}</span>
+          <span className={styles.email}>{user.email ?? "Signed-in account"}</span>
           <form action={signOut}><button className={styles.signOut} type="submit">Sign out</button></form>
         </div>
       </aside>

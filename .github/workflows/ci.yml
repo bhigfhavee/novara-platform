@@ -30,22 +30,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
-      - name: Generate bootstrap lockfile when absent
-        if: hashFiles('package-lock.json') == ''
-        run: npm install --package-lock-only --ignore-scripts
-
-      - name: Install dependencies
+      - name: Install dependencies from committed lockfile
         run: npm ci
-
-      - name: Upload generated lockfile
-        if: always() && hashFiles('package-lock.json') != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: novara-package-lock
-          path: package-lock.json
-          if-no-files-found: error
-          retention-days: 7
 
       - name: Audit dependencies
         run: npm audit --audit-level=high

@@ -16,6 +16,7 @@ describe("NOVARA Hub application directory", () => {
     expect(markup).toContain("NOVARA Market");
     expect(markup).toContain("First planned launch");
     expect(markup.match(/class="application-card(?: application-card-featured)?"/g)).toHaveLength(8);
+    expect(markup).not.toContain('id="applications"');
   });
 
   it("keeps planned applications informational rather than using non-functional links", () => {

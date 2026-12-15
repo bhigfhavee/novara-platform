@@ -33,7 +33,7 @@ describe("NOVARA account route boundary", () => {
     const markup = renderToStaticMarkup(await AccountLayout({ children: <div>Account settings content</div> }));
     expect(markup).toContain("Account settings content");
     expect(markup).toContain("member@example.com");
-    expect(markup).toContain('href="/account" aria-current="page"');
+    expect(markup).toContain('aria-current="page" href="/account"');
     expect(markup).toContain("Appearance control");
     expect(markup).toContain("Sign out");
     expect(mocks.redirect).not.toHaveBeenCalled();

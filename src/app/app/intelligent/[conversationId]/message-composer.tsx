@@ -59,7 +59,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
           body: JSON.stringify({ prompt: currentPrompt }),
         },
       );
-      const body = await response.json().catch(() => ({})) as { error?: string; userMessageId?: string };
+      const body = await response.json().catch(() => ({})) as { error?: string; status?: string; userMessageId?: string };
 
       if (response.ok && response.status === 200) {
         setPrompt("");
@@ -78,7 +78,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
       if (body.userMessageId) router.refresh();
 
       setMessage(
-        ERROR_MESSAGES[body.error ?? ""] ??
+        ERROR_MESSAGES[body.error ?? body.status ?? ""] ??
         "The request could not be completed. The same request key has been retained to prevent duplicate provider calls.",
       );
     } catch {

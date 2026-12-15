@@ -8,6 +8,16 @@ type WorkspacePageProps = {
   searchParams: Promise<{ error?: string }>;
 };
 
+function formatCreatedDate(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+
+  return new Intl.DateTimeFormat("en", {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(date);
+}
+
 export default async function WorkspacePage({ params, searchParams }: WorkspacePageProps) {
   const { workspaceId } = await params;
   const query = await searchParams;
@@ -22,15 +32,29 @@ export default async function WorkspacePage({ params, searchParams }: WorkspaceP
     .select("id, name, created_at").eq("workspace_id", workspaceId)
     .order("created_at", { ascending: true });
 
+  const projectCount = projectsError ? null : projects?.length ?? 0;
+
   return (
     <div className="dashboard-content">
       <p className="breadcrumb"><Link href="/app">Workspaces</Link> / {workspace.name}</p>
       <header className="page-heading">
-        <div><p className="eyebrow">WORKSPACE</p><h1>{workspace.name}</h1><p className="page-description">Projects and work organised in one place.</p></div>
+        <div>
+          <p className="eyebrow">WORKSPACE</p>
+          <h1>{workspace.name}</h1>
+          <p className="page-description">Projects and work organised in one place.</p>
+        </div>
       </header>
       <section className="workspace-section" aria-labelledby="projects-title">
         <div className="section-heading">
-          <div><p className="eyebrow">WORK IN PROGRESS</p><h2 id="projects-title">Projects</h2></div>
+          <div>
+            <p className="eyebrow">WORK IN PROGRESS</p>
+            <h2 id="projects-title">Projects</h2>
+          </div>
+          <p className="section-copy">
+            {projectCount === null
+              ? "Project information is temporarily unavailable."
+              : `${projectCount} ${projectCount === 1 ? "project" : "projects"} in this workspace.`}
+          </p>
         </div>
         <form action={createProject} className="workspace-create-form">
           <input type="hidden" name="workspaceId" value={workspaceId} />
@@ -38,15 +62,29 @@ export default async function WorkspacePage({ params, searchParams }: WorkspaceP
           <input id="project-name" name="name" type="text" placeholder="Name your project" required minLength={2} maxLength={100} />
           <button className="primary-button" type="submit">Create project</button>
         </form>
-        {query.error === "project-create" || projectsError ? <p className="form-message form-error" role="alert">The project could not be created. Check your access and try again.</p> : null}
-        {!projectsError && projects?.length === 0 ? <div className="empty-state"><h3>No projects yet</h3><p>Create the first project in this workspace.</p></div> : null}
-        <div className="workspace-grid">
-          {projects?.map((project) => (
-            <article className="workspace-card" key={project.id}>
-              <span className="workspace-card-mark">P</span><span className="workspace-card-name">{project.name}</span><span className="workspace-card-meta">Project</span>
-            </article>
-          ))}
-        </div>
+        {query.error === "project-create" ? (
+          <p className="form-message form-error" role="alert">The project could not be created. Check your access and try again.</p>
+        ) : null}
+        {projectsError ? (
+          <p className="form-message form-error" role="alert">Projects could not be loaded. Refresh the page to try again.</p>
+        ) : null}
+        {!projectsError && projectCount === 0 ? (
+          <div className="empty-state">
+            <h3>No projects yet</h3>
+            <p>Create the first project in this workspace.</p>
+          </div>
+        ) : null}
+        {!projectsError && projectCount !== 0 ? (
+          <div className="workspace-grid">
+            {projects?.map((project) => (
+              <article className="workspace-card" key={project.id}>
+                <span className="workspace-card-mark">P</span>
+                <span className="workspace-card-name">{project.name}</span>
+                <span className="workspace-card-meta">Created {formatCreatedDate(project.created_at)}</span>
+              </article>
+            ))}
+          </div>
+        ) : null}
       </section>
     </div>
   );

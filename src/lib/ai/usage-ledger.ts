@@ -74,13 +74,18 @@ export class IntelligentUsageLedgerError extends Error {
 }
 
 function mapFailure(message: string, code?: string): IntelligentUsageFailure {
-  if (message.includes("usage_policy_unavailable") || message.includes("workspace_usage_policy_unavailable")) {
+  if (
+    message.includes("usage_policy_unavailable")
+    || message.includes("workspace_usage_policy_unavailable")
+    || message.includes("provider_budget_unavailable")
+  ) {
     return "policy-unavailable";
   }
   if (
     message.includes("usage_limit_exceeded")
     || message.includes("request_limit_exceeded")
     || message.includes("workspace_request_limit_exceeded")
+    || message.includes("provider_budget_limit_exceeded")
   ) {
     return "quota-exceeded";
   }

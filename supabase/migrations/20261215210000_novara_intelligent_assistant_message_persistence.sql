@@ -47,6 +47,9 @@ create policy "Owners can add user messages to their Intelligent conversations"
     )
   );
 
+-- The privileged server path must use the restricted RPC, not direct table writes.
+revoke all privileges on public.intelligent_messages from service_role;
+
 create or replace function public.append_intelligent_assistant_message(
   p_reservation_id uuid,
   p_content text

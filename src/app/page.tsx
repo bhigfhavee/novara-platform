@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const plannedProducts = [
   {
     name: "NOVARA Intelligent",
@@ -20,9 +22,9 @@ export default function HomePage() {
   return (
     <main className="shell">
       <header className="topbar">
-        <a className="wordmark" href="/" aria-label="NOVARA home">
+        <Link className="wordmark" href="/" aria-label="NOVARA home">
           NOVARA<span>.</span>
-        </a>
+        </Link>
         <span className="platform-label">PLATFORM FOUNDATION</span>
       </header>
 

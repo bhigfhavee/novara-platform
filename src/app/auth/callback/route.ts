@@ -7,10 +7,10 @@ export async function GET(request: NextRequest) {
   }
 
   const code = request.nextUrl.searchParams.get("code");
-  const requestedPath = request.nextUrl.searchParams.get("next");
-  const nextPath = requestedPath?.startsWith("/") && !requestedPath.startsWith("//")
-    ? requestedPath
-    : "/app";
+
+  // Signup currently has one post-confirmation destination. Ignore the
+  // user-controlled "next" parameter to prevent open redirects.
+  const nextPath = "/app";
 
   if (code) {
     const supabase = await createClient();

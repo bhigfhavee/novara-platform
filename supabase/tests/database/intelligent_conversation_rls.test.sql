@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(15);
+select plan(17);
 
 insert into auth.users (id, email) values
   ('41111111-1111-4111-8111-111111111111', 'intelligent-owner@novara-test.invalid'),
@@ -54,7 +54,25 @@ select lives_ok(
     insert into public.intelligent_messages (conversation_id, owner_id, role, content)
     values ('aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa', '41111111-1111-4111-8111-111111111111', 'user', 'Another private prompt')
   $$,
-  'an owner can add a message to their own conversation'
+  'an owner can add a user message to their own conversation'
+);
+select throws_ok(
+  $$
+    insert into public.intelligent_messages (conversation_id, owner_id, role, content)
+    values ('aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa', '41111111-1111-4111-8111-111111111111', 'assistant', 'Forged assistant response')
+  $$,
+  '42501',
+  null::text,
+  'authenticated users cannot forge assistant messages'
+);
+select throws_ok(
+  $$
+    insert into public.intelligent_messages (conversation_id, owner_id, role, content, model, input_tokens, output_tokens)
+    values ('aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa', '41111111-1111-4111-8111-111111111111', 'user', 'Forged usage', 'gemini-model', 100, 50)
+  $$,
+  '42501',
+  null::text,
+  'authenticated users cannot submit provider model or token metadata'
 );
 select throws_ok(
   $$

@@ -92,7 +92,7 @@ select is(
 );
 
 select throws_ok(
-  $$select * from public.reserve_intelligent_usage_v2(
+  $$$select * from public.reserve_intelligent_usage_v2(
     '71111111-1111-4111-8111-111111111111', null,
     'bbbbbbbb-7111-4111-8111-bbbbbbbbbbbb', 'google-gemini', 'test-model',
     'fingerprint-key-0001', 5, 100, 128, repeat('b', 64), 120
@@ -102,7 +102,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$select * from public.reserve_intelligent_usage_v2(
+  $$$select * from public.reserve_intelligent_usage_v2(
     '71111111-1111-4111-8111-111111111111', null,
     'bbbbbbbb-7111-4111-8111-bbbbbbbbbbbb', 'google-gemini', 'test-model',
     'fingerprint-key-invalid', 5, 100, 128, 'not-a-sha256-fingerprint', 120
@@ -118,11 +118,11 @@ select * from public.reserve_intelligent_usage(
 );
 
 select throws_ok(
-  $select * from public.reserve_intelligent_usage_v2(
+  $$select * from public.reserve_intelligent_usage_v2(
     '71111111-1111-4111-8111-111111111111', null,
     'bbbbbbbb-7111-4111-8111-bbbbbbbbbbbb', 'google-gemini', 'test-model',
     'budget-exceeded-key', 5, 100, 128, repeat('d', 64), 120
-  )$,
+  )$$,
   'P0001', null::text,
   'provider-wide request ceilings reject additional reservations'
 );
@@ -135,21 +135,21 @@ select is(
 );
 
 select throws_ok(
-  $select * from public.reserve_intelligent_usage_v2(
+  $$select * from public.reserve_intelligent_usage_v2(
     '71111111-1111-4111-8111-111111111111', null,
     'bbbbbbbb-7111-4111-8111-bbbbbbbbbbbb', 'google-gemini', 'model-without-budget',
     'missing-global-budget', 5, 100, 128, repeat('e', 64), 120
-  )$,
+  )$$,
   'P0001', null::text,
   'generation fails closed when no provider-wide budget is approved'
 );
 
 select throws_ok(
-  $select * from public.reserve_intelligent_usage_v2(
+  $$select * from public.reserve_intelligent_usage_v2(
     '71111111-1111-4111-8111-111111111111', null,
     'bbbbbbbb-7111-4111-8111-bbbbbbbbbbbb', 'google-gemini', 'test-model',
     'legacy-key-0001', 5, 100, 128, repeat('c', 64), 120
-  )$,
+  )$$,
   'P0001', null::text,
   'legacy reservations without a fingerprint cannot be reused'
 );

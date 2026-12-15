@@ -31,7 +31,7 @@ create unique index intelligent_usage_one_enabled_policy_per_subject
 create table public.intelligent_usage_reservations (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references auth.users(id) on delete cascade,
-  workspace_id uuid references public.workspaces(id) on delete cascade,
+  workspace_id uuid references public.workspaces(id) on delete set null,
   conversation_id uuid not null,
   user_policy_id uuid not null references public.intelligent_usage_policies(id),
   workspace_policy_id uuid references public.intelligent_usage_policies(id),
@@ -46,10 +46,6 @@ create table public.intelligent_usage_reservations (
   completed_at timestamptz,
   constraint intelligent_usage_reservation_idempotency_unique
     unique (owner_id, idempotency_key),
-  constraint intelligent_usage_reservation_conversation_owner_fk
-    foreign key (conversation_id, owner_id)
-    references public.intelligent_conversations(id, owner_id)
-    on delete cascade
 );
 
 create table public.intelligent_usage_events (
@@ -65,10 +61,6 @@ create table public.intelligent_usage_events (
   output_tokens bigint not null check (output_tokens >= 0),
   total_tokens bigint generated always as (input_tokens + output_tokens) stored,
   created_at timestamptz not null default now(),
-  constraint intelligent_usage_event_conversation_owner_fk
-    foreign key (conversation_id, owner_id)
-    references public.intelligent_conversations(id, owner_id)
-    on delete cascade
 );
 
 create index intelligent_usage_reservations_owner_window_idx

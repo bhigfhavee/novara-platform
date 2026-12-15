@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { resendConfirmation, signIn } from "@/app/auth/actions";
+import { getAuthenticatedUser } from "@/lib/supabase/auth";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
 type LoginPageProps = { searchParams: Promise<{ error?: string; notice?: string; next?: string }> };
 const errors: Record<string, string> = {
   configuration: "Authentication is not configured yet. Add the Supabase project URL, publishable key, and site URL.",
+  session: "We couldn't verify your saved session. Sign in again. If this keeps happening, the hosted authentication configuration needs review.",
   "invalid-email": "Enter a valid email address.",
   "invalid-password": "Password must contain between 8 and 128 characters.",
   credentials: "The email or password is incorrect. If you have forgotten your password, use the reset link below.",
@@ -26,8 +28,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
-    const { data } = await supabase.auth.getClaims();
-    if (data?.claims) redirect(nextPath);
+    const user = await getAuthenticatedUser(supabase);
+    if (user) redirect(nextPath);
   }
   const error = params.error ? errors[params.error] : undefined;
 

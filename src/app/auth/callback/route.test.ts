@@ -27,6 +27,12 @@ describe("email confirmation callback", () => {
     expect(response.headers.get("location")).toBe("https://novara.example/home");
   });
 
+  it("routes a valid recovery code to the password reset form", async () => {
+    const response = await GET(makeRequest("code=recovery-code&flow=recovery"));
+    expect(exchangeCodeForSession).toHaveBeenCalledWith("recovery-code");
+    expect(response.headers.get("location")).toBe("https://novara.example/reset-password");
+  });
+
   it.each([
     ["protocol-relative URL", "%2F%2Fevil.example"],
     ["backslash URL", "%2F%5Cevil.example"],

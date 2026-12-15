@@ -23,9 +23,15 @@ create table if not exists public.projects (
 );
 create index if not exists workspace_members_user_id_idx on public.workspace_members(user_id,workspace_id);
 create index if not exists projects_workspace_id_created_at_idx on public.projects(workspace_id,created_at);
+create index if not exists workspaces_created_by_idx on public.workspaces(created_by);
+create index if not exists projects_created_by_idx on public.projects(created_by);
 alter table public.workspaces enable row level security;
 alter table public.workspace_members enable row level security;
 alter table public.projects enable row level security;
+revoke all privileges on public.workspaces from anon, authenticated;
+revoke all privileges on public.workspace_members from anon, authenticated;
+revoke all privileges on public.projects from anon, authenticated;
+revoke truncate, references, trigger on public.workspaces, public.workspace_members, public.projects from service_role;
 grant select,insert,delete on public.workspaces to authenticated;
 revoke update on public.workspaces from authenticated;
 grant update(name,updated_at) on public.workspaces to authenticated;

@@ -46,7 +46,7 @@ export default function HomePage() {
             return product.featured ? (
               <Link
                 className="product-card product-card-featured product-card-link"
-                href="/app/intelligent"
+                href="/login?next=%2Fapp%2Fintelligent"
                 aria-label="Open NOVARA Intelligent private preview"
                 key={product.name}
               >

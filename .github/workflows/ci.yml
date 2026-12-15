@@ -3,9 +3,11 @@ name: CI
 on:
   pull_request:
     branches:
+      - feature/engineering-foundation
       - main
   push:
     branches:
+      - feature/engineering-foundation
       - main
   workflow_dispatch:
 

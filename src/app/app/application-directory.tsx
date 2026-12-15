@@ -1,4 +1,4 @@
-import { hubApplications } from "@/lib/hub-applications";
+import { hubApplications } from "../../lib/hub-applications";
 
 export function ApplicationDirectory() {
   return (

@@ -92,7 +92,7 @@ select is(
 );
 
 select throws_ok(
-  $$$select * from public.reserve_intelligent_usage_v2(
+  $$select * from public.reserve_intelligent_usage_v2(
     '71111111-1111-4111-8111-111111111111', null,
     'bbbbbbbb-7111-4111-8111-bbbbbbbbbbbb', 'google-gemini', 'test-model',
     'fingerprint-key-0001', 5, 100, 128, repeat('b', 64), 120
@@ -102,7 +102,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$$select * from public.reserve_intelligent_usage_v2(
+  $$select * from public.reserve_intelligent_usage_v2(
     '71111111-1111-4111-8111-111111111111', null,
     'bbbbbbbb-7111-4111-8111-bbbbbbbbbbbb', 'google-gemini', 'test-model',
     'fingerprint-key-invalid', 5, 100, 128, 'not-a-sha256-fingerprint', 120

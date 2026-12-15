@@ -45,7 +45,7 @@ create table public.intelligent_usage_reservations (
   expires_at timestamptz not null,
   completed_at timestamptz,
   constraint intelligent_usage_reservation_idempotency_unique
-    unique (owner_id, idempotency_key),
+    unique (owner_id, idempotency_key)
 );
 
 create table public.intelligent_usage_events (
@@ -53,14 +53,14 @@ create table public.intelligent_usage_events (
   reservation_id uuid not null unique
     references public.intelligent_usage_reservations(id) on delete cascade,
   owner_id uuid not null references auth.users(id) on delete cascade,
-  workspace_id uuid references public.workspaces(id) on delete cascade,
+  workspace_id uuid references public.workspaces(id) on delete set null,
   conversation_id uuid not null,
   provider_id text not null check (char_length(trim(provider_id)) between 1 and 80),
   model text not null check (char_length(trim(model)) between 1 and 160),
   input_tokens bigint not null check (input_tokens >= 0),
   output_tokens bigint not null check (output_tokens >= 0),
   total_tokens bigint generated always as (input_tokens + output_tokens) stored,
-  created_at timestamptz not null default now(),
+  created_at timestamptz not null default now()
 );
 
 create index intelligent_usage_reservations_owner_window_idx

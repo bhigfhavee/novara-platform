@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
@@ -34,6 +35,7 @@ export async function signIn(formData: FormData) {
   if (error?.code === "email_not_confirmed") redirect(`/login?error=email-not-confirmed${destinationQuery(destination)}`);
   if (error?.code === "invalid_credentials") redirect(`/login?error=credentials${destinationQuery(destination)}`);
   if (error) redirect(`/login?error=authentication${destinationQuery(destination)}`);
+  revalidatePath("/", "layout");
   redirect(destination);
 }
 
@@ -46,6 +48,7 @@ export async function signUp(formData: FormData) {
   if (error?.code === "over_email_send_rate_limit") redirect("/signup?error=rate-limit");
   if (error) redirect("/signup?error=signup");
   if (!data.session) redirect("/login?notice=confirm-email&next=%2Fhome");
+  revalidatePath("/", "layout");
   redirect("/home");
 }
 
@@ -54,6 +57,7 @@ export async function signOut() {
     const supabase = await createClient();
     await supabase.auth.signOut();
   }
+  revalidatePath("/", "layout");
   redirect("/login");
 }
 

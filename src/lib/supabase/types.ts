@@ -28,8 +28,8 @@ export type Database = {
         Relationships: [];
       };
       intelligent_messages: {
-        Row: { id: string; conversation_id: string; owner_id: string; role: "user" | "assistant"; content: string; model: string | null; input_tokens: number | null; output_tokens: number | null; created_at: string };
-        Insert: { id?: string; conversation_id: string; owner_id: string; role: "user" | "assistant"; content: string; model?: string | null; input_tokens?: number | null; output_tokens?: number | null; created_at?: string };
+        Row: { id: string; conversation_id: string; owner_id: string; role: "user" | "assistant"; content: string; model: string | null; input_tokens: number | null; output_tokens: number | null; usage_reservation_id: string | null; created_at: string };
+        Insert: { id?: string; conversation_id: string; owner_id: string; role: "user"; content: string; created_at?: string };
         Update: never;
         Relationships: [];
       };
@@ -91,6 +91,17 @@ export type Database = {
       };
       release_intelligent_usage: { Args: { p_reservation_id: string }; Returns: boolean };
       mark_intelligent_usage_uncertain: { Args: { p_reservation_id: string }; Returns: boolean };
+      append_intelligent_assistant_message: {
+        Args: { p_reservation_id: string; p_content: string };
+        Returns: { message_id: string; replayed: boolean }[];
+      };
+      finalize_intelligent_response: {
+        Args: {
+          p_reservation_id: string; p_provider_id: string; p_model: string;
+          p_input_tokens: number; p_output_tokens: number; p_content: string;
+        };
+        Returns: { usage_event_id: string; message_id: string; replayed: boolean }[];
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

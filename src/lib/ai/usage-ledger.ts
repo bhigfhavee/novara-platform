@@ -10,6 +10,12 @@ type ReservationResult =
 type CommitResult =
   Database["public"]["Functions"]["commit_intelligent_usage"]["Returns"][number];
 
+type AssistantMessageResult =
+  Database["public"]["Functions"]["append_intelligent_assistant_message"]["Returns"][number];
+
+type FinalizeResult =
+  Database["public"]["Functions"]["finalize_intelligent_response"]["Returns"][number];
+
 export type ReserveIntelligentUsageInput = {
   ownerId: string;
   workspaceId: string | null;
@@ -31,7 +37,16 @@ export type CommitIntelligentUsageInput = {
   outputTokens: number;
 };
 
-export type IntelligentUsageOperation = "reserve" | "commit" | "release" | "mark-uncertain";
+export type AppendIntelligentAssistantMessageInput = {
+  reservationId: string;
+  content: string;
+};
+
+export type FinalizeIntelligentResponseInput = CommitIntelligentUsageInput & {
+  content: string;
+};
+
+export type IntelligentUsageOperation = "reserve" | "commit" | "release" | "mark-uncertain" | "append-assistant-message" | "finalize";
 
 export type IntelligentUsageFailure =
   | "policy-unavailable"
@@ -40,6 +55,9 @@ export type IntelligentUsageFailure =
   | "idempotency-conflict"
   | "reservation-inactive"
   | "provider-model-mismatch"
+  | "message-conflict"
+  | "usage-not-committed"
+  | "conversation-unavailable"
   | "database-unavailable"
   | "empty-response";
 
@@ -81,6 +99,15 @@ function mapFailure(message: string, code?: string): IntelligentUsageFailure {
   }
   if (message.includes("usage_provider_model_mismatch") || message.includes("usage_commit_conflict")) {
     return "provider-model-mismatch";
+  }
+  if (message.includes("assistant_message_conflict")) {
+    return "message-conflict";
+  }
+  if (message.includes("usage_not_committed") || message.includes("usage_event_missing")) {
+    return "usage-not-committed";
+  }
+  if (message.includes("conversation_unavailable")) {
+    return "conversation-unavailable";
   }
   return "database-unavailable";
 }
@@ -159,6 +186,40 @@ export function createIntelligentUsageLedger(client: UsageRpcClient) {
         throw new IntelligentUsageLedgerError("mark-uncertain", "empty-response");
       }
       return data;
+    },
+
+    async appendAssistantMessage(
+      input: AppendIntelligentAssistantMessageInput,
+    ): Promise<AssistantMessageResult> {
+      const { data, error } = await client.rpc("append_intelligent_assistant_message", {
+        p_reservation_id: input.reservationId,
+        p_content: input.content,
+      });
+
+      if (error) throwRpcError("append-assistant-message", error);
+      const result = data?.[0];
+      if (!result) {
+        throw new IntelligentUsageLedgerError("append-assistant-message", "empty-response");
+      }
+      return result;
+    },
+
+    async finalize(input: FinalizeIntelligentResponseInput): Promise<FinalizeResult> {
+      const { data, error } = await client.rpc("finalize_intelligent_response", {
+        p_reservation_id: input.reservationId,
+        p_provider_id: input.providerId,
+        p_model: input.model,
+        p_input_tokens: input.inputTokens,
+        p_output_tokens: input.outputTokens,
+        p_content: input.content,
+      });
+
+      if (error) throwRpcError("finalize", error);
+      const result = data?.[0];
+      if (!result) {
+        throw new IntelligentUsageLedgerError("finalize", "empty-response");
+      }
+      return result;
     },
   };
 }

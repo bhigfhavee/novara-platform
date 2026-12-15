@@ -85,6 +85,69 @@ describe("Intelligent usage ledger", () => {
     });
   });
 
+  it("persists an assistant response idempotently against its committed reservation", async () => {
+    const message = {
+      message_id: "55555555-5555-4555-8555-555555555555",
+      replayed: false,
+    };
+    rpc.mockResolvedValue({ data: [message], error: null });
+
+    const ledger = createIntelligentUsageLedger(client);
+    await expect(ledger.appendAssistantMessage({
+      reservationId: reservation.reservation_id,
+      content: "A completed assistant response.",
+    })).resolves.toEqual(message);
+
+    expect(rpc).toHaveBeenCalledWith("append_intelligent_assistant_message", {
+      p_reservation_id: reservation.reservation_id,
+      p_content: "A completed assistant response.",
+    });
+  });
+
+  it("maps assistant message conflicts to a stable application error", async () => {
+    rpc.mockResolvedValue({
+      data: null,
+      error: { code: "P0001", message: "assistant_message_conflict" },
+    });
+
+    const ledger = createIntelligentUsageLedger(client);
+    await expect(ledger.appendAssistantMessage({
+      reservationId: reservation.reservation_id,
+      content: "Conflicting retry content.",
+    })).rejects.toMatchObject({
+      operation: "append-assistant-message",
+      reason: "message-conflict",
+    });
+  });
+
+  it("finalizes usage and assistant persistence through one atomic RPC", async () => {
+    const finalized = {
+      usage_event_id: "66666666-6666-4666-8666-666666666666",
+      message_id: "77777777-7777-4777-8777-777777777777",
+      replayed: false,
+    };
+    rpc.mockResolvedValue({ data: [finalized], error: null });
+
+    const ledger = createIntelligentUsageLedger(client);
+    await expect(ledger.finalize({
+      reservationId: reservation.reservation_id,
+      providerId: "google-gemini",
+      model: "test-model",
+      inputTokens: 145,
+      outputTokens: 310,
+      content: "Atomic assistant response.",
+    })).resolves.toEqual(finalized);
+
+    expect(rpc).toHaveBeenCalledWith("finalize_intelligent_response", {
+      p_reservation_id: reservation.reservation_id,
+      p_provider_id: "google-gemini",
+      p_model: "test-model",
+      p_input_tokens: 145,
+      p_output_tokens: 310,
+      p_content: "Atomic assistant response.",
+    });
+  });
+
   it("maps quota denials to a stable application error", async () => {
     rpc.mockResolvedValue({
       data: null,

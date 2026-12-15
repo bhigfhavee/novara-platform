@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(36);
+select plan(37);
 
 -- All fixtures are transaction-scoped and rolled back after the suite.
 insert into auth.users (id, email) values

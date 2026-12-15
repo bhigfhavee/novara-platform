@@ -429,7 +429,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if (select auth.role()) is distinct from 'service_role' then
     raise exception 'service_role_required' using errcode = '42501';
@@ -442,14 +442,14 @@ begin
 
   return found;
 end;
-$;
+$$;
 
 create or replace function public.release_intelligent_usage(p_reservation_id uuid)
 returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_now timestamptz := clock_timestamp();
 begin
@@ -468,7 +468,7 @@ begin
 
   return found;
 end;
-$;
+$$;
 
 revoke all on function public.reserve_intelligent_usage(uuid, uuid, uuid, text, integer, bigint, integer, integer)
   from public, anon, authenticated, service_role;

@@ -3,9 +3,11 @@ name: Database tests
 on:
   pull_request:
     branches:
+      - feature/engineering-foundation
       - main
   push:
     branches:
+      - feature/engineering-foundation
       - main
 
 permissions:

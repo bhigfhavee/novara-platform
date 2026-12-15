@@ -12,8 +12,17 @@ function formatDate(value: string) {
 
 export default async function HomePage() {
   const supabase = await createClient();
-  const { data: claimsData } = await supabase.auth.getClaims();
-  const displayName = typeof claimsData?.claims?.email === "string" ? claimsData.claims.email.split("@")[0] : "there";
+  const [{ data: claimsData }, { data: userData }] = await Promise.all([
+    supabase.auth.getClaims(),
+    supabase.auth.getUser(),
+  ]);
+  const profileName = userData.user?.user_metadata?.display_name;
+  const emailName = typeof claimsData?.claims?.email === "string"
+    ? claimsData.claims.email.split("@")[0]
+    : "there";
+  const displayName = typeof profileName === "string" && profileName.trim()
+    ? profileName.trim()
+    : emailName;
   const { data: workspaces, error, count } = await supabase.from("workspaces")
     .select("id, name, created_at", { count: "exact" })
     .order("created_at", { ascending: false }).limit(4);

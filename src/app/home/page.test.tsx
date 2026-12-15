@@ -5,14 +5,17 @@ import HomePage from "./page";
 const { createClient } = vi.hoisted(() => ({ createClient: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient }));
 
-function mockSupabase(workspaces: Array<{ id: string; name: string; created_at: string }> | null, count: number | null = workspaces?.length ?? 0, error: unknown = null) {
+function mockSupabase(workspaces: Array<{ id: string; name: string; created_at: string }> | null, count: number | null = workspaces?.length ?? 0, error: unknown = null, displayName?: string) {
   const query = {
     select: vi.fn(() => query),
     order: vi.fn(() => query),
     limit: vi.fn(async () => ({ data: workspaces, count, error })),
   };
   createClient.mockResolvedValue({
-    auth: { getClaims: vi.fn(async () => ({ data: { claims: { email: "jay@example.com" } } })) },
+    auth: {
+      getClaims: vi.fn(async () => ({ data: { claims: { email: "jay@example.com" } } })),
+      getUser: vi.fn(async () => ({ data: { user: { user_metadata: displayName ? { display_name: displayName } : {} } } })),
+    },
     from: vi.fn(() => query),
   });
 }
@@ -33,6 +36,12 @@ describe("NOVARA authenticated home dashboard", () => {
     expect(markup).not.toContain('href="/app#');
     expect(markup).not.toContain("Storage used");
     expect(markup).not.toContain("AI requests");
+  });
+
+  it("uses the saved profile display name instead of the email prefix", async () => {
+    mockSupabase([], 0, null, "Jay Jay");
+    const markup = renderToStaticMarkup(await HomePage());
+    expect(markup).toContain("Welcome back, Jay Jay.");
   });
   it("shows a useful empty state when there are no workspaces", async () => {
     mockSupabase([]);

@@ -2,6 +2,15 @@
 -- The reservation ID provides an idempotency key across retries and prevents
 -- assistant messages from being written without a corresponding usage event.
 
+-- User prompts remain capped at 12,000 characters by RLS. Assistant output
+-- can be larger because token-to-character ratios vary by provider/model.
+alter table public.intelligent_messages
+  drop constraint intelligent_messages_content_check;
+
+alter table public.intelligent_messages
+  add constraint intelligent_messages_content_length_check
+  check (char_length(trim(content)) between 1 and 64000);
+
 alter table public.intelligent_messages
   add column usage_reservation_id uuid
   references public.intelligent_usage_reservations(id)
@@ -30,6 +39,7 @@ create policy "Owners can add user messages to their Intelligent conversations"
     and input_tokens is null
     and output_tokens is null
     and usage_reservation_id is null
+    and char_length(trim(content)) between 1 and 12000
     and exists (
       select 1 from public.intelligent_conversations c
       where c.id = intelligent_messages.conversation_id
@@ -57,7 +67,7 @@ begin
 
   if p_reservation_id is null
     or p_content is null
-    or char_length(trim(p_content)) not between 1 and 12000
+    or char_length(trim(p_content)) not between 1 and 64000
   then
     raise exception 'invalid_assistant_message' using errcode = '22023';
   end if;

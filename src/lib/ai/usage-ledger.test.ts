@@ -85,6 +85,41 @@ describe("Intelligent usage ledger", () => {
     });
   });
 
+  it("persists an assistant response idempotently against its committed reservation", async () => {
+    const message = {
+      message_id: "55555555-5555-4555-8555-555555555555",
+      replayed: false,
+    };
+    rpc.mockResolvedValue({ data: [message], error: null });
+
+    const ledger = createIntelligentUsageLedger(client);
+    await expect(ledger.appendAssistantMessage({
+      reservationId: reservation.reservation_id,
+      content: "A completed assistant response.",
+    })).resolves.toEqual(message);
+
+    expect(rpc).toHaveBeenCalledWith("append_intelligent_assistant_message", {
+      p_reservation_id: reservation.reservation_id,
+      p_content: "A completed assistant response.",
+    });
+  });
+
+  it("maps assistant message conflicts to a stable application error", async () => {
+    rpc.mockResolvedValue({
+      data: null,
+      error: { code: "P0001", message: "assistant_message_conflict" },
+    });
+
+    const ledger = createIntelligentUsageLedger(client);
+    await expect(ledger.appendAssistantMessage({
+      reservationId: reservation.reservation_id,
+      content: "Conflicting retry content.",
+    })).rejects.toMatchObject({
+      operation: "append-assistant-message",
+      reason: "message-conflict",
+    });
+  });
+
   it("maps quota denials to a stable application error", async () => {
     rpc.mockResolvedValue({
       data: null,

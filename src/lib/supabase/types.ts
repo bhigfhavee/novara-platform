@@ -75,6 +75,17 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      intelligent_provider_budgets: {
+        Row: {
+          provider_id: string; model: string; budget_version: string; approved_by: string;
+          approved_at: string; window_seconds: number; max_requests: number;
+          max_input_tokens: number; max_output_tokens: number; max_concurrent_requests: number;
+          enabled: boolean; effective_at: string; expires_at: string | null; created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {

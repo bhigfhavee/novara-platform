@@ -161,13 +161,18 @@ begin
     raise exception 'conversation_scope_mismatch' using errcode = '42501';
   end if;
 
-  if p_workspace_id is not null and not exists (
-    select 1
+  if p_workspace_id is not null then
+    -- Hold membership through reservation creation so a concurrent removal
+    -- cannot race the authorization check.
+    perform 1
     from public.workspace_members wm
     where wm.workspace_id = p_workspace_id
       and wm.user_id = p_owner_id
-  ) then
-    raise exception 'workspace_membership_required' using errcode = '42501';
+    for key share;
+
+    if not found then
+      raise exception 'workspace_membership_required' using errcode = '42501';
+    end if;
   end if;
 
   select r.* into v_existing

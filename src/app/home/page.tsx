@@ -42,7 +42,7 @@ export default async function HomePage() {
           <Link className={styles.textAction} href="/app#workspaces">Manage workspaces <span aria-hidden="true">→</span></Link>
         </div>
         {error ? (
-          <div className={styles.statePanel} role="status"><h3>Workspace information is unavailable</h3><p>We couldn't load your workspaces. Refresh the page to try again.</p></div>
+          <div className={styles.statePanel} role="status"><h3>Workspace information is unavailable</h3><p>We couldn&apos;t load your workspaces. Refresh the page to try again.</p></div>
         ) : workspaceCount === 0 ? (
           <div className={styles.statePanel}><h3>Your workspace starts here</h3><p>Create a workspace to organise projects and future NOVARA services.</p><Link className={styles.primaryAction} href="/app#workspaces">Create a workspace</Link></div>
         ) : (

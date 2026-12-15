@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { hubApplications } from "@/lib/hub-applications";
+import { hubApplications } from "../lib/hub-applications";
 
 export default function HomePage() {
   return (

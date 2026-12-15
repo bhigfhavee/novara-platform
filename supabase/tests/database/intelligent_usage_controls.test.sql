@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(19);
+select plan(20);
 
 insert into auth.users (id, email) values
   ('51111111-1111-4111-8111-111111111111', 'usage-owner@novara-test.invalid'),
@@ -209,9 +209,6 @@ select is(
   1,
   'deleting conversation content does not erase the non-content usage ledger'
 );
-
-set local role service_role;
-set local "request.jwt.claim.role" = 'service_role';
 
 select * from finish();
 rollback;

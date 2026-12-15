@@ -21,6 +21,18 @@ export type Database = {
         Update: { name?: string; updated_at?: string };
         Relationships: [];
       };
+      intelligent_conversations: {
+        Row: { id: string; owner_id: string; workspace_id: string | null; title: string; created_at: string; updated_at: string };
+        Insert: { id?: string; owner_id: string; workspace_id?: string | null; title?: string; created_at?: string; updated_at?: string };
+        Update: { title?: string; updated_at?: string };
+        Relationships: [];
+      };
+      intelligent_messages: {
+        Row: { id: string; conversation_id: string; owner_id: string; role: "user" | "assistant"; content: string; model: string | null; input_tokens: number | null; output_tokens: number | null; created_at: string };
+        Insert: { id?: string; conversation_id: string; owner_id: string; role: "user" | "assistant"; content: string; model?: string | null; input_tokens?: number | null; output_tokens?: number | null; created_at?: string };
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: { create_workspace: { Args: { workspace_name: string }; Returns: string } };

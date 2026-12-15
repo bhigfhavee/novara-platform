@@ -11,17 +11,11 @@ function formatDate(value: string) {
 export default async function HomePage() {
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
-  const displayName = typeof claimsData?.claims?.email === "string"
-    ? claimsData.claims.email.split("@")[0]
-    : "there";
-
-  const { data: workspaces, error } = await supabase
-    .from("workspaces")
-    .select("id, name, created_at")
-    .order("created_at", { ascending: false })
-    .limit(4);
-
-  const workspaceCount = error ? null : workspaces?.length ?? 0;
+  const displayName = typeof claimsData?.claims?.email === "string" ? claimsData.claims.email.split("@")[0] : "there";
+  const { data: workspaces, error, count } = await supabase.from("workspaces")
+    .select("id, name, created_at", { count: "exact" })
+    .order("created_at", { ascending: false }).limit(4);
+  const workspaceCount = error ? null : count ?? workspaces?.length ?? 0;
 
   return (
     <div className={styles.content}>
@@ -33,7 +27,6 @@ export default async function HomePage() {
         </div>
         <Link className={styles.primaryAction} href="/app#applications">Explore products</Link>
       </header>
-
       <section className={styles.featured} aria-labelledby="featured-title">
         <div className={styles.featuredCopy}>
           <p className={styles.eyebrow}>PRIVATE DEVELOPMENT PREVIEW</p>
@@ -43,27 +36,15 @@ export default async function HomePage() {
         </div>
         <span className={styles.featureMark} aria-hidden="true">NI</span>
       </section>
-
       <section className={styles.workspaceSection} aria-labelledby="workspace-title">
         <div className={styles.sectionHeading}>
-          <div>
-            <p className={styles.eyebrow}>YOUR WORK</p>
-            <h2 id="workspace-title">Workspaces</h2>
-          </div>
+          <div><p className={styles.eyebrow}>YOUR WORK</p><h2 id="workspace-title">Workspaces{workspaceCount === null ? "" : ` · ${workspaceCount}`}</h2></div>
           <Link className={styles.textAction} href="/app#workspaces">Manage workspaces <span aria-hidden="true">→</span></Link>
         </div>
-
         {error ? (
-          <div className={styles.statePanel} role="status">
-            <h3>Workspace information is unavailable</h3>
-            <p>We couldn't load your workspaces. Refresh the page to try again.</p>
-          </div>
+          <div className={styles.statePanel} role="status"><h3>Workspace information is unavailable</h3><p>We couldn't load your workspaces. Refresh the page to try again.</p></div>
         ) : workspaceCount === 0 ? (
-          <div className={styles.statePanel}>
-            <h3>Your workspace starts here</h3>
-            <p>Create a workspace to organise projects and future NOVARA services.</p>
-            <Link className={styles.primaryAction} href="/app#workspaces">Create a workspace</Link>
-          </div>
+          <div className={styles.statePanel}><h3>Your workspace starts here</h3><p>Create a workspace to organise projects and future NOVARA services.</p><Link className={styles.primaryAction} href="/app#workspaces">Create a workspace</Link></div>
         ) : (
           <div className={styles.workspaceGrid}>
             {workspaces?.map((workspace) => (
@@ -76,23 +57,14 @@ export default async function HomePage() {
             ))}
           </div>
         )}
-        {!error && workspaceCount !== null && workspaceCount > 4 ? (
-          <p className={styles.moreWorkspaces}>Showing 4 of your workspaces. <Link href="/app#workspaces">View all {workspaceCount}</Link></p>
-        ) : null}
+        {!error && workspaceCount !== null && workspaceCount > 4 ? <p className={styles.moreWorkspaces}>Showing 4 of {workspaceCount} workspaces. <Link href="/app#workspaces">View all workspaces</Link></p> : null}
       </section>
-
       <section className={styles.productsSection} aria-labelledby="products-title">
         <div className={styles.sectionHeading}>
-          <div>
-            <p className={styles.eyebrow}>THE ECOSYSTEM</p>
-            <h2 id="products-title">Your products</h2>
-          </div>
+          <div><p className={styles.eyebrow}>THE ECOSYSTEM</p><h2 id="products-title">Your products</h2></div>
           <Link className={styles.textAction} href="/app#applications">View product directory <span aria-hidden="true">→</span></Link>
         </div>
-        <div className={styles.productSummary}>
-          <div><strong>NOVARA Intelligent</strong><span>Private development preview</span></div>
-          <span className={styles.previewStatus}>Preview</span>
-        </div>
+        <div className={styles.productSummary}><div><strong>NOVARA Intelligent</strong><span>Private development preview</span></div><span className={styles.previewStatus}>Preview</span></div>
         <p className={styles.note}>Other NOVARA products remain planned and are not currently available. We will show access here as products are released.</p>
       </section>
     </div>

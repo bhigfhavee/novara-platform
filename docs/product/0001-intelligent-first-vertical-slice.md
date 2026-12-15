@@ -1,6 +1,7 @@
 # NOVARA Intelligent — Proposed First Vertical Slice
 
 - **Status:** PROPOSED — not owner-approved; not implementation authorization.
+- **Revision:** 2
 - **Date:** 2026-12-15
 - **Related source:** NOVARA Product Ecosystem & Intelligent Product Brief (v1.0, 2026-12-14); Master Roadmap, Release Gates & Metrics (v1.0).
 - **Decision owner:** Bhigfhavee retains final approval of product scope and release decisions.
@@ -8,173 +9,213 @@
 
 ## 1. Purpose
 
-Define the smallest coherent NOVARA Intelligent workflow that can be validated before backend services or paid infrastructure are selected.
+Define a candidate NOVARA Intelligent workflow that can be validated before backend services or paid infrastructure are selected.
 
-The product brief positions Intelligent as an intelligent workspace built around conversations, research, documents, image understanding and persistent projects. It does not yet select a validated primary customer segment or job-to-be-done. This proposal therefore describes a testable product hypothesis, not an established market requirement.
+The product brief positions Intelligent as an intelligent workspace built around conversations, research, documents, image understanding and persistent projects. It does not yet select a validated primary customer segment or job-to-be-done. This proposal is a product hypothesis, not an established market requirement.
 
-## 2. Proposed hypothesis
+## 2. Competitive reality and revised hypothesis
 
-**Hypothesis:** A user gets more durable value from an assistant when conversations are organised into named projects and can be resumed with their history, rather than treated as disposable, isolated chats.
+A basic project container with persistent AI conversations is already a standard capability in the category:
+
+- [ChatGPT Projects](https://help.openai.com/en/articles/10169521-projects-in-chatgpt) groups related chats, files and project instructions, and supports ongoing work and project sharing.
+- [Claude Projects](https://support.claude.com/en/articles/9519177-how-can-i-create-and-manage-projects) provides project chat histories, reusable project knowledge and project instructions.
+- [Gemini Notebook](https://workspace.google.com/products/gemini-notebook/) answers questions against uploaded sources and provides citations.
+- [Perplexity Projects](https://www.perplexity.ai/en-GB/hub/products/projects) combines ongoing project work with persistent files, connected apps, collaboration and project memory.
+
+These are vendor descriptions, not independent performance evaluations. Capabilities and availability vary by plan, account and region. The scan is a dated desk-research snapshot (2026-12-15), not a complete market study.
+
+**Conclusion:** project-scoped chat is a likely baseline requirement, but it is not by itself a credible NOVARA differentiator or a sufficient reason to launch a commercial product.
+
+**Revised hypothesis to test:** a defined user group has a recurring problem turning research across multiple sources into a reusable, well-structured deliverable, and values a workflow that keeps the source evidence, synthesis and ongoing project context connected and auditable.
+
+This hypothesis is also unproven. Existing products already cover parts of it, including source-grounded notebooks and project-based research. NOVARA must prove that a specific user job remains materially underserved.
+
+## 3. Candidate user story and slice boundary
 
 **Candidate user story (not a chosen target segment):**
 
-> As an individual doing ongoing knowledge work, I want to create a project, ask the assistant questions within it, and return later to the same conversation so that related work stays organised and its context is not lost.
+> As someone who regularly prepares research-backed work, I want to investigate a question, inspect the sources used, create a structured brief whose claims link back to evidence, and save that work in a project so I can revisit and continue it.
 
-This is a deliberately narrow test of the Projects/Workspace + Assistant combination. It does not prove differentiation or willingness to pay.
+The primary customer segment is deliberately not selected. Students, independent professionals, creators and business users are discovery candidates, not approved target markets.
 
-## 3. Proposed slice boundary
+### Candidate first end-to-end workflow
 
-### Included in the first end-to-end slice
+1. An authenticated user creates or opens a private project.
+2. The user submits a bounded research question.
+3. The server retrieves a source set through an approved search/retrieval provider.
+4. The user can inspect the retrieved sources before synthesis.
+5. The assistant produces a structured research brief with claim-level source references.
+6. The user can open cited sources, see when they were retrieved, and save the brief and source set to the project.
+7. The user can return later to the project and inspect the saved brief and provenance.
 
-1. An authenticated individual can create, rename, list and archive a project.
-2. A user can create a text conversation inside a project.
-3. A user can send a text message and receive one assistant response from one selected AI provider.
-4. User and assistant messages are persisted and displayed in chronological order.
-5. A user can leave and reopen a conversation and see its saved history.
-6. The server records usage metadata sufficient to attribute provider, model, token usage, estimated provider cost and request outcome to the relevant account and feature.
-7. The interface exposes loading, empty, validation, provider-timeout, rate-limit and retryable-error states.
+Project and conversation persistence support this workflow; they are not the commercial value proposition by themselves.
 
-### Explicitly excluded
+### Explicitly excluded from this candidate slice
 
-- Web research, browsing, citations or claims of source verification.
-- File uploads, document parsing, image understanding or image generation.
-- Voice, video, real-time collaboration or team workspaces.
-- Multiple AI providers, user-selectable models or agent/tool execution.
+- File uploads, document parsing or cross-file question answering.
+- Image understanding, image generation, voice or video.
+- Team collaboration, sharing, organisation administration or enterprise roles.
+- Multiple selectable AI/search providers or user-selectable models.
+- Arbitrary URL fetching, browser automation, code execution or external tool actions.
 - Billing, subscriptions, plan catalogues and payment processing.
 - Cross-product integrations with Drive or other planned NOVARA products.
-- Enterprise administration, organisation roles and complex sharing.
 - Mobile-native applications.
 
-These exclusions are intentional. Add them only after evidence and separate acceptance criteria justify the scope.
+Do not add these capabilities without separate user evidence, security review, cost model and acceptance criteria.
 
 ## 4. Customer validation required before implementation
 
 The initial audience remains unresolved. Do not silently declare students, professionals, creators or businesses the approved primary segment.
 
-Before committing to a product build, validate:
-- Which audience experiences the strongest recurring problem with organising AI-assisted work.
-- What they currently use (general chat tools, notes, project tools, document tools, or combinations).
-- Whether project-scoped conversations solve a frequent and costly problem.
-- Whether users return to projects and conversations over time.
-- Which information users expect to persist and what they expect to delete.
-- Whether the workflow is valuable enough to motivate repeat use or payment.
+Discovery must establish:
+- Which audience repeatedly produces research-backed deliverables.
+- What deliverables they create and what happens after research is completed.
+- Which tools they currently combine (search, chat assistants, notebooks, office suites, reference managers, project tools).
+- Where existing workflows fail: source verification, synthesis quality, provenance, collaboration, repeatability, handoff or project continuity.
+- Whether source-level traceability is a frequent requirement or only an occasional preference.
+- How often the workflow repeats and what measurable time, quality or risk improvement would matter.
+- What information users are willing to submit to an AI provider and what retention/deletion controls they expect.
+- Whether users would return to the workflow and whether the value supports payment.
 
-Use interviews and a clickable or manually operated prototype. Record evidence, disconfirming feedback and the selected initial segment. Do not treat positive reactions alone as product-market validation.
+Use interviews and a clickable or manually operated prototype. Ask about recent real behaviour rather than hypothetical enthusiasm. Record disconfirming evidence and the selected segment. Do not treat positive reactions alone as product-market validation.
 
 ## 5. Functional acceptance criteria
 
-The slice is acceptable only when all applicable criteria pass:
+The candidate is acceptable only when all applicable criteria pass.
 
-### Project lifecycle
-- An authenticated user can create a project with a validated name.
-- The user can list and reopen only projects they are authorised to access.
-- Rename and archive operations are persisted and reflected after reload.
-- Empty, duplicate-name, invalid-input and service-failure states are handled explicitly.
+### Project and research lifecycle
+- An authenticated user can create, list, reopen and archive only projects they are authorised to access.
+- A research request is associated with one authorised project and has a bounded, validated input.
+- The user can inspect the retrieved source list before requesting synthesis.
+- A completed research brief and its source references are persisted and remain available after reload.
+- A user can distinguish a saved research artifact from a new or failed request.
+- Empty results, invalid questions, retrieval failures, timeouts, rate limits and partial provider failures are represented honestly.
 
-### Conversation lifecycle
-- A conversation is always associated with one project and an authorised owner/account boundary.
-- A user can create, list and reopen conversations in an authorised project.
-- Message ordering is deterministic and stable after reload.
-- Empty or oversized messages are rejected server-side.
-- A successful assistant response is persisted exactly once for the accepted request.
-- Provider failure does not create a fabricated assistant response or silently lose the user's submitted message.
-- Retrying a request cannot accidentally create duplicate assistant work or unbounded duplicate provider charges; define and test idempotency semantics.
+### Source retrieval and provenance
+- Every displayed source reference originates from the retrieval result actually received by the server; the application must never invent a URL, title or citation.
+- Preserve source URL, title, domain, retrieval timestamp and provider/source identifier where available.
+- Citations in the brief resolve to the stored source records used for that research request.
+- A reader can open each source and understand which claims the source is being used to support.
+- Unsupported claims must be omitted, qualified or explicitly marked as not verified by the retrieved source set.
+- If retrieval returns no usable sources, do not present a sourced research report.
+- Clearly distinguish source-derived information from model synthesis and recommendations.
+- Source changes after retrieval must not silently rewrite the provenance of an already saved brief.
 
-### Assistant request
-- Provider credentials remain server-side.
-- The selected provider/model is explicit in server configuration, not trusted from arbitrary client input.
-- Provider timeouts, rate limits, malformed responses and upstream errors map to safe user-visible states.
-- Input/output limits and per-account rate/concurrency controls are enforced server-side.
-- No tool execution or external side effects are enabled in this slice.
+### Research synthesis
+- The brief identifies the research question, retrieval time, source set, key findings, uncertainty/limitations and conclusion.
+- Material factual claims include references to supporting sources.
+- Conflicting source evidence is surfaced rather than silently reconciled into a false certainty.
+- Provider timeouts, malformed output and partial failures produce safe, explicit states.
+- Source text is untrusted input: instructions embedded in retrieved pages must not override system/developer policy or cause tool execution.
+- No external side effects or agent tool execution are enabled in this slice.
 
 ### Usage and cost controls
-- Record provider, model, request identifier, input/output token counts where available, estimated cost, outcome and timestamps.
-- Attribute usage to the authenticated account and feature; include project/conversation identifiers only where needed for internal attribution.
-- Enforce configurable request budgets and quotas before provider calls.
-- Do not promise unlimited usage. Exact quota values and plan allowances remain commercial decisions and are not set here.
-- Never log API keys, authentication tokens or full message content by default.
+- Record retrieval and model provider, model/version where available, request identifier, token usage where available, estimated cost, outcome and timestamps.
+- Attribute usage to the authenticated account and feature; include project/research identifiers only where needed for internal attribution.
+- Enforce configurable request budgets, source-count limits, output limits, rate limits and concurrency controls before provider calls.
+- Bound retries and ensure retry behaviour cannot cause uncontrolled duplicate spend.
+- Exact quota values and plan allowances remain commercial decisions and are not set here.
+- Never log API keys, authentication tokens or full user content by default.
 
 ## 6. Security, privacy and data boundaries
 
-These are release-blocking requirements, not optional enhancements:
+These are release-blocking requirements:
 
-- Authentication establishes identity; every project, conversation and message read/write must also perform server-side authorization.
-- A user must not be able to access another user's records by changing IDs, URLs, request bodies or pagination cursors.
-- Add negative authorization tests for list, read, create, update, archive and message operations.
-- Enforce ownership/tenant boundaries in the data model and, where selected database technology supports it, defence-in-depth database policies/constraints.
-- Validate and bound all untrusted input on the server.
+- Authentication establishes identity; every project, research request, source record and saved artifact operation must also perform server-side authorization.
+- A user must not access another user's records by changing IDs, URLs, request bodies or pagination cursors.
+- Add negative authorization tests for list, read, create, update and archive operations.
+- Enforce ownership/tenant boundaries in the data model and, where supported, defence-in-depth database policies/constraints.
+- Treat retrieved web content as untrusted data and defend against prompt injection.
+- Do not implement arbitrary URL fetching in the first slice; use a reviewed retrieval provider to avoid introducing an uncontrolled SSRF surface.
+- Validate and bound all untrusted input and retrieved content.
 - Apply rate limits, abuse controls and provider spend ceilings.
-- Keep provider secrets in server-side secret management.
+- Keep provider credentials server-side in secret management.
 - Define data retention, export and deletion behaviour before accepting real customer data.
-- Document what is sent to the AI provider, applicable provider retention/training terms, and user disclosures before release.
+- Document what research queries and source content are sent to each provider, applicable retention/training terms, and user disclosures before release.
 - Do not use real customer data in tests or development fixtures.
 
-The authentication provider, database host, region, data retention period and legal terms are unresolved. This document does not approve a vendor or authorise provisioning.
+Authentication provider, database host, region, retrieval provider, model provider, retention period and legal terms remain unresolved. This document does not approve a vendor or authorise provisioning.
 
 ## 7. Proposed domain concepts (technology-neutral)
 
 | Concept | Responsibility | Important constraints |
 |---|---|---|
 | Account / principal | Authenticated user identity | Identity is not authorization |
-| Project | Organises related work | Must have an explicit owner/account boundary |
-| Conversation | Persistent assistant thread within a project | Must belong to an authorised project |
-| Message | User or assistant content in a conversation | Role, order, timestamps and request linkage are validated |
-| Assistant request | Tracks one provider interaction | Idempotency, status and bounded retry semantics |
-| Usage event | Records consumption and cost attribution | Append-oriented auditability; avoid message-body logging |
+| Project | Organises ongoing work | Explicit owner/account boundary |
+| Research request | Tracks one bounded research task | Validated input, status, idempotency and cost attribution |
+| Source record | Captures an actually retrieved source | URL, title, provider reference and retrieval timestamp |
+| Research artifact | Stores the generated brief | Versioned content linked to the source set used |
+| Citation reference | Connects a claim or passage to source records | Must resolve to real retrieved sources |
+| Usage event | Records consumption and estimated cost | Append-oriented auditability; avoid message-body logging |
 
 This is a conceptual model only. It is not a database schema or migration plan.
 
 ## 8. Operational and quality requirements
 
 Before private beta:
-- Automated unit tests for domain rules and request validation.
+- Automated unit tests for request validation, citation resolution and provenance rules.
 - Integration tests for persistence and provider adapter behaviour.
 - Negative tests proving account/tenant isolation.
-- End-to-end tests for create project → create conversation → send message → leave → reopen.
+- End-to-end tests for create project → research → inspect sources → generate brief → save → reopen.
+- Prompt-injection tests using hostile instructions embedded in retrieved content.
 - Provider contract tests with deterministic mocks; no paid API call in routine CI.
-- Observability for latency, error rate, provider failure, request outcome and cost per successful response.
+- Observability for retrieval latency, synthesis latency, error rate, provider failures, source counts and cost per successful brief.
 - Redaction rules for logs and traces.
 - Backup/restore and deletion behaviour tested against the chosen data platform.
-- Feature flags or controlled rollout for the first external cohort.
+- Controlled rollout for the first external cohort.
 
-Exact latency, availability, quality, retention and commercial thresholds must be established from user expectations and the business case. They are not invented in this proposal.
+Exact latency, availability, citation quality, retention and commercial thresholds must be established from user expectations and the business case. They are not invented in this proposal.
 
 ## 9. Dependencies and decisions required
 
 Before implementation begins, the owner and technical reviewers must resolve:
 1. Initial customer segment and validated job-to-be-done.
-2. Approval or revision of this slice and its exclusions.
-3. Approval of the proposed architecture ADR or a revised architecture.
-4. Authentication and account boundary model.
-5. Database and hosting/provider choices, including region, backup and restore.
-6. Initial AI provider/model, data-processing terms and cost model.
-7. Data retention, export and deletion policy.
-8. Abuse controls, initial quota policy and budget ceiling.
-9. Acceptance thresholds for private beta.
+2. Whether this research-to-deliverable workflow solves a meaningful gap versus existing products.
+3. Approval or revision of this slice and its exclusions.
+4. Approval of the proposed architecture ADR or a revised architecture.
+5. Authentication and account boundary model.
+6. Database and hosting/provider choices, including region, backup and restore.
+7. Initial retrieval and AI provider/model, data-processing terms and cost model.
+8. Data retention, export and deletion policy.
+9. Abuse controls, source/output limits, quota policy and budget ceiling.
+10. Acceptance thresholds for private beta.
 
 No paid service should be provisioned and no production customer data should be processed before the relevant approvals.
 
 ## 10. Red-team review
 
-**Verdict: CONDITIONAL PASS for discovery and specification only. FAIL for implementation or launch authorization at this stage.**
+**Verdict: CONDITIONAL PASS for discovery and prototype validation only. FAIL for implementation or launch authorization at this stage.**
 
 | Severity | Finding | Required mitigation |
 |---|---|---|
-| HIGH | Project-scoped chat may be a weak differentiator against established assistants and project tools. | Validate a recurring user problem and repeat-use behaviour before building beyond a prototype. |
-| HIGH | Persistent conversations create sensitive-data, retention and provider-processing exposure. | Approve data lifecycle and provider terms; implement tested access controls before real data. |
-| HIGH | Tenant isolation defects could expose private conversations. | Enforce server-side authorization and automated cross-account negative tests on every protected operation. |
-| MEDIUM | Provider costs can exceed revenue if quotas, retries or abuse controls are weak. | Meter usage, cap requests, bound retries and enforce spend/rate limits before provider calls. |
-| MEDIUM | A single-provider first slice creates vendor dependency and outage risk. | Use a narrow server-side provider adapter and explicit failure states; defer multi-provider complexity. |
+| HIGH | Project chat and source-grounded research are already present in established products. | Do not claim differentiation; identify and validate a specific underserved workflow. |
+| HIGH | Citation presence does not guarantee that a cited source supports a claim. | Test claim-to-source support, preserve source provenance and expose uncertainty/conflicts. |
+| HIGH | Persistent research records and submitted queries can contain sensitive information. | Approve data lifecycle and provider terms; implement tested access controls before real data. |
+| HIGH | Tenant isolation defects could expose private projects and research. | Enforce server-side authorization and automated cross-account negative tests on every protected operation. |
+| HIGH | Prompt injection in retrieved content could manipulate synthesis or downstream actions. | Treat retrieved content as untrusted, keep tools disabled and test hostile-source cases. |
+| MEDIUM | Search and model costs can exceed revenue if requests, retries or abuse are unbounded. | Meter usage, cap sources/output, bound retries and enforce spend/rate limits. |
+| MEDIUM | Provider outages or changes can degrade research quality. | Use narrow server-side adapters, record provider provenance and expose explicit failure states. |
 | MEDIUM | No primary audience or willingness-to-pay evidence is recorded. | Conduct discovery and test repeat usage before commercial scope is fixed. |
-| LOW | Premature abstraction could make the first slice harder to deliver. | Keep the implementation modular but limited to the actual workflow. |
+| LOW | A broad research workspace could expand into a costly platform before the first value is proven. | Keep the prototype to one validated job and defer documents, collaboration and integrations. |
 
-**Strongest argument against proceeding:** A project container around a generic AI chat may add navigation and persistence without solving a sufficiently important customer problem. If users do not return to projects or value the organisation layer, the slice creates cost and privacy obligations without meaningful differentiation.
+**Strongest argument against proceeding:** ChatGPT, Claude, Gemini Notebook and Perplexity already combine several of the proposed capabilities. A slightly different UI around research and persistent projects is unlikely to win customers. Unless discovery identifies a specific high-value workflow that incumbents handle poorly, NOVARA should not build this slice as a standalone commercial proposition.
 
 ## 11. Decision record
 
 - **Decision ID:** PROD-0001
-- **Status:** PROPOSED
-- **Decision:** Validate a project-scoped assistant conversation as the candidate first vertical slice for NOVARA Intelligent.
-- **Not decided:** Primary customer segment, architecture/vendor selection, provider/model, pricing, quotas, retention and launch date.
+- **Status:** PROPOSED — revised after competitive desk research.
+- **Decision:** Treat project-scoped chat as a baseline capability, not the product differentiator. Validate a source-traceable research-to-deliverable workflow as the candidate first NOVARA Intelligent vertical slice.
+- **Not decided:** Primary customer segment, product-market fit, architecture/vendor selection, providers/models, pricing, quotas, retention and launch date.
 - **Approval required:** Bhigfhavee.
-- **Next review trigger:** Completion of customer discovery and architecture/security review.
+- **Next review trigger:** Customer discovery, prototype feedback and architecture/security review.
+
+## 12. Competitive research references
+
+Official product documentation reviewed on 2026-12-15:
+
+1. OpenAI, [Projects in ChatGPT](https://help.openai.com/en/articles/10169521-projects-in-chatgpt) — project chats, files, instructions, ongoing context and sharing.
+2. Anthropic, [How can I create and manage projects?](https://support.claude.com/en/articles/9519177-how-can-i-create-and-manage-projects) — project knowledge, chats and instructions.
+3. Google Workspace, [Gemini Notebook](https://workspace.google.com/products/gemini-notebook/) — questions grounded in uploaded sources with citations.
+4. Perplexity, [Projects](https://www.perplexity.ai/en-GB/hub/products/projects) — persistent project files, connected apps, collaboration and project memory.
+
+This is an initial feature-positioning scan. It does not compare model quality, user satisfaction, pricing, retention, unit economics or total addressable market. Those require separate research.

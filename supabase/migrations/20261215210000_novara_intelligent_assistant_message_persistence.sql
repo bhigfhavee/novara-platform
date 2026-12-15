@@ -143,3 +143,50 @@ revoke all on function public.append_intelligent_assistant_message(uuid, text)
   from public, anon, authenticated, service_role;
 grant execute on function public.append_intelligent_assistant_message(uuid, text)
   to service_role;
+
+create or replace function public.finalize_intelligent_response(
+  p_reservation_id uuid,
+  p_provider_id text,
+  p_model text,
+  p_input_tokens bigint,
+  p_output_tokens bigint,
+  p_content text
+)
+returns table (usage_event_id uuid, message_id uuid, replayed boolean)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_usage_event_id uuid;
+  v_commit_replayed boolean;
+  v_message_id uuid;
+  v_message_replayed boolean;
+begin
+  if (select auth.role()) is distinct from 'service_role' then
+    raise exception 'service_role_required' using errcode = '42501';
+  end if;
+
+  -- Both operations run in this transaction. If message persistence fails,
+  -- the usage commit is rolled back as well; callers retry with the same key.
+  select c.usage_event_id, c.replayed
+    into v_usage_event_id, v_commit_replayed
+  from public.commit_intelligent_usage(
+    p_reservation_id, p_provider_id, p_model, p_input_tokens, p_output_tokens
+  ) c;
+
+  select m.message_id, m.replayed
+    into v_message_id, v_message_replayed
+  from public.append_intelligent_assistant_message(p_reservation_id, p_content) m;
+
+  return query select
+    v_usage_event_id,
+    v_message_id,
+    (v_commit_replayed and v_message_replayed);
+end;
+$$;
+
+revoke all on function public.finalize_intelligent_response(uuid, text, text, bigint, bigint, text)
+  from public, anon, authenticated, service_role;
+grant execute on function public.finalize_intelligent_response(uuid, text, text, bigint, bigint, text)
+  to service_role;

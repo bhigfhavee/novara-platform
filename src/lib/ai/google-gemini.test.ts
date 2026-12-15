@@ -112,6 +112,29 @@ describe("Google Gemini adapter", () => {
 });
 
 describe("Google Gemini token usage metadata", () => {
+  it("omits zero token counts so generation uses conservative reservation fallbacks", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({
+        candidates: [{ content: { parts: [{ text: "A response." }] } }],
+        usageMetadata: {
+          promptTokenCount: 0,
+          candidatesTokenCount: 0,
+          totalTokenCount: 0,
+        },
+      }), { status: 200 }),
+    );
+
+    const result = await generateWithGoogleAI(
+      { prompt: "Hello" },
+      {
+        config: { apiKey: "test-secret", model: "test-model" },
+        fetcher,
+      },
+    );
+
+    expect(result.usage).toBeUndefined();
+  });
+
   it("omits usage when the provider does not return valid token counts", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(JSON.stringify({

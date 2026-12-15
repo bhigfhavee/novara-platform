@@ -2,28 +2,29 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import HomePage from "./page";
 
-describe("NOVARA landing page", () => {
-  it("communicates the platform purpose and current foundation status", () => {
+describe("NOVARA public landing page", () => {
+  it("communicates the platform purpose and foundation status", () => {
     const markup = renderToStaticMarkup(<HomePage />);
     expect(markup).toContain("Useful technology.");
     expect(markup).toContain("Connected by design.");
-    expect(markup).toContain("Engineering foundation in progress");
-    expect(markup).toContain("These are product directions, not claims of currently available services.");
+    expect(markup).toContain("Platform foundation in progress");
+    expect(markup).toContain("A product for every kind of work.");
+    expect(markup).toContain("planned product portfolio.");
   });
 
-  it("provides account entry points without presenting planned services as available", () => {
+  it("lists all eight planned products without implying that they are available", () => {
     const markup = renderToStaticMarkup(<HomePage />);
-    expect(markup).toContain("NOVARA Intelligent");
-    expect(markup).toContain("NOVARA Drive");
-    expect(markup).toContain("NOVARA Business");
+    for (const product of [
+      "NOVARA Intelligent", "NOVARA Drive", "NOVARA Business",
+      "NOVARA Image Studio", "NOVARA Website Studio", "NOVARA Video Studio",
+      "NOVARA Education", "NOVARA Market",
+    ]) expect(markup).toContain(product);
+
     expect(markup).toContain("Create your account");
     expect(markup).toContain("Sign in");
-    expect(markup).toContain("NOVARA Image Studio");
-    expect(markup).toContain("NOVARA Website Studio");
-    expect(markup).toContain("NOVARA Video Studio");
-    expect(markup).toContain("NOVARA Education");
-    expect(markup).toContain("NOVARA Market");
-    expect(markup.match(/class="product-card"/g)).toHaveLength(8);
-    expect(markup.match(/class="product-status"/g)).toHaveLength(8);
+    expect(markup.match(/class="product-card product-card-featured"/g)).toHaveLength(1);
+    expect(markup.match(/class="product-card"/g)).toHaveLength(7);
+    expect(markup).not.toContain('href="/login?next=');
+    expect(markup).not.toContain('href="/app/intelligent"');
   });
 });

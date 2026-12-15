@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(37);
+select plan(41);
 
 -- All fixtures are transaction-scoped and rolled back after the suite.
 insert into auth.users (id, email) values
@@ -51,6 +51,23 @@ select ok(
 select ok(
   has_function_privilege('authenticated', 'private.is_workspace_creator(uuid)', 'EXECUTE'),
   'authenticated can execute the narrow workspace creator helper'
+);
+
+select ok(
+  not has_table_privilege('anon', 'public.workspaces', 'SELECT'),
+  'anon has no access to workspace records'
+);
+select ok(
+  not has_column_privilege('authenticated', 'public.workspaces', 'created_by', 'UPDATE'),
+  'authenticated cannot change workspace ownership'
+);
+select ok(
+  not has_column_privilege('authenticated', 'public.projects', 'workspace_id', 'UPDATE'),
+  'authenticated cannot move projects between workspaces'
+);
+select ok(
+  not has_table_privilege('authenticated', 'public.workspace_members', 'UPDATE'),
+  'authenticated cannot mutate membership records directly'
 );
 
 -- Workspace A owner.

@@ -91,10 +91,16 @@ create policy "Owners can read their Intelligent messages"
     )
   );
 
-create policy "Owners can add messages to their Intelligent conversations"
+-- Authenticated clients may submit only user-authored prompts. Assistant
+-- messages and provider usage metadata must come from a trusted server path.
+create policy "Owners can add user messages to their Intelligent conversations"
   on public.intelligent_messages for insert to authenticated
   with check (
     owner_id = (select auth.uid())
+    and role = 'user'
+    and model is null
+    and input_tokens is null
+    and output_tokens is null
     and exists (
       select 1 from public.intelligent_conversations c
       where c.id = intelligent_messages.conversation_id

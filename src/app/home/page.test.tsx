@@ -25,6 +25,8 @@ describe("NOVARA authenticated home dashboard", () => {
     expect(markup).toContain("Welcome back, jay.");
     expect(markup).toContain("Product Lab");
     expect(markup).toContain("NOVARA Intelligent");
+    expect(markup).toContain("PRIVATE DEVELOPMENT PREVIEW");
+    expect(markup).toContain("not yet an operational AI assistant");
     expect(markup).toContain('href="/app/workspaces"');
     expect(markup).toContain('href="/app/applications"');
     expect(markup).toContain('href="/app/workspaces/123"');

@@ -16,6 +16,11 @@ describe("Google Gemini adapter", () => {
           candidates: [
             { content: { parts: [{ text: "Hello " }, { text: "from Gemini." }] } },
           ],
+          usageMetadata: {
+            promptTokenCount: 8,
+            candidatesTokenCount: 12,
+            totalTokenCount: 20,
+          },
         }),
         { status: 200, headers: { "Content-Type": "application/json" } },
       ),
@@ -29,6 +34,7 @@ describe("Google Gemini adapter", () => {
     expect(result).toEqual({
       text: "Hello \nfrom Gemini.",
       model: "test-model",
+      usage: { inputTokens: 8, outputTokens: 12, totalTokens: 20 },
     });
     expect(fetcher).toHaveBeenCalledOnce();
 
@@ -102,5 +108,30 @@ describe("Google Gemini adapter", () => {
         },
       ),
     ).rejects.toMatchObject({ code: "empty_response" });
+  });
+});
+
+describe("Google Gemini token usage metadata", () => {
+  it("omits usage when the provider does not return valid token counts", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({
+        candidates: [{ content: { parts: [{ text: "A response." }] } }],
+        usageMetadata: {
+          promptTokenCount: "unknown",
+          candidatesTokenCount: -1,
+          totalTokenCount: null,
+        },
+      }), { status: 200 }),
+    );
+
+    const result = await generateWithGoogleAI(
+      { prompt: "Hello" },
+      {
+        config: { apiKey: "test-secret", model: "test-model" },
+        fetcher,
+      },
+    );
+
+    expect(result).toEqual({ text: "A response.", model: "test-model", usage: undefined });
   });
 });

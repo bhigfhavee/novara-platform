@@ -126,6 +126,10 @@ select throws_ok(
   'the in-flight concurrency ceiling rejects an additional request'
 );
 
+-- The trusted role claim remains set; reset SQL role to inspect the private
+-- ledger as the migration owner while exercising the same service-role guard.
+reset role;
+
 select is(
   (select replayed from private.commit_intelligent_usage(
     (select id from public.intelligent_usage_reservations where idempotency_key = 'usage-key-0001'),
@@ -150,6 +154,8 @@ select is(
   140::bigint,
   'the ledger stores provider-reported input plus output tokens'
 );
+
+set local role service_role;
 
 select throws_ok(
   $$

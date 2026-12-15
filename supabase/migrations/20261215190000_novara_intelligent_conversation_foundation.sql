@@ -110,3 +110,23 @@ create policy "Owners can delete their Intelligent messages"
 revoke truncate, references, trigger, maintain
   on public.intelligent_conversations, public.intelligent_messages
   from service_role;
+
+-- Keep the conversation list ordered by recent activity without granting
+-- authenticated users direct message-update privileges.
+create or replace function public.touch_intelligent_conversation_on_message()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  update public.intelligent_conversations
+  set updated_at = now()
+  where id = new.conversation_id
+    and owner_id = new.owner_id;
+  return new;
+end;
+$$;
+
+create trigger intelligent_messages_touch_conversation
+after insert on public.intelligent_messages
+for each row execute function public.touch_intelligent_conversation_on_message();

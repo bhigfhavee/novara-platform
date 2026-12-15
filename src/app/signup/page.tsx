@@ -18,6 +18,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
     "invalid-email": "Enter a valid email address.",
     "invalid-password": "Password must contain between 8 and 128 characters.",
     signup: "We could not create your account. Check the details or try again later.",
+    "rate-limit": "A confirmation email was sent recently. Wait a minute before trying again.",
   };
 
   return (
@@ -26,7 +27,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
         <Link className="wordmark" href="/">NOVARA<span>.</span></Link>
         <p className="eyebrow">A BETTER WAY TO WORK</p>
         <h1 id="signup-title">Create your account.</h1>
-        <p className="auth-copy">Start with your personal NOVARA workspace.</p>
+        <p className="auth-copy">Start with your personal NOVARA workspace. You will need to confirm your email address before signing in.</p>
         {params.error && errorMessages[params.error] ? <p className="form-message form-error" role="alert">{errorMessages[params.error]}</p> : null}
         <form action={signUp} className="auth-form">
           <label htmlFor="email">Email address</label>

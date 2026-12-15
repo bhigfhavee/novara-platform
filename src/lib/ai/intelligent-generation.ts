@@ -103,16 +103,19 @@ function definiteProviderRejection(error: unknown): boolean {
 async function releaseOrMarkUncertain(
   dependencies: IntelligentGenerationDependencies,
   reservationId: string,
-): Promise<void> {
+): Promise<boolean> {
   try {
     const released = await dependencies.release(reservationId);
-    if (!released) await dependencies.markUncertain(reservationId);
+    if (released) return true;
+    await dependencies.markUncertain(reservationId);
+    return false;
   } catch {
     try {
       await dependencies.markUncertain(reservationId);
     } catch {
       // Preserve the original failure. The reservation remains fail-closed in the ledger.
     }
+    return false;
   }
 }
 
@@ -211,8 +214,10 @@ export async function runIntelligentGeneration(
   try {
     userMessage = await dependencies.insertUserMessage(input.prompt);
   } catch {
-    await releaseOrMarkUncertain(dependencies, reservation.reservation_id);
-    return { status: 503, body: { error: "message_storage_unavailable" } };
+    const released = await releaseOrMarkUncertain(dependencies, reservation.reservation_id);
+    return released
+      ? { status: 503, body: { error: "message_storage_unavailable" } }
+      : { status: 503, body: { error: "provider_outcome_uncertain" } };
   }
 
   let generated: TextGenerationResponse;

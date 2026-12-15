@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ApplicationDirectory } from "@/app/app/application-directory";
 import { createWorkspace } from "@/app/app/actions";
 import { createClient } from "@/lib/supabase/server";
 
@@ -12,16 +13,17 @@ export default async function HubOverviewPage({ searchParams }: HubOverviewProps
 
   return (
     <div className="dashboard-content">
-      <header className="page-heading">
+      <header className="page-heading" aria-labelledby="hub-title">
         <div>
           <p className="eyebrow">NOVARA HUB</p>
-          <h1>Your workspace</h1>
-          <p className="page-description">A central place to organise your work across NOVARA.</p>
+          <h1 id="hub-title">Your platform</h1>
+          <p className="page-description">One place to organise your work and access NOVARA applications.</p>
         </div>
       </header>
-      <section className="workspace-section" aria-labelledby="workspace-title">
+      <section className="workspace-section" id="workspaces" aria-labelledby="workspace-title">
         <div className="section-heading">
           <div><p className="eyebrow">YOUR ORGANISATION</p><h2 id="workspace-title">Workspaces</h2></div>
+          <p className="section-copy">Keep projects and shared work organised in one place.</p>
         </div>
         <form action={createWorkspace} className="workspace-create-form">
           <label className="visually-hidden" htmlFor="workspace-name">Workspace name</label>
@@ -44,6 +46,7 @@ export default async function HubOverviewPage({ searchParams }: HubOverviewProps
           ))}
         </div>
       </section>
+      <ApplicationDirectory />
     </div>
   );
 }

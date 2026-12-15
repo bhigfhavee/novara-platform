@@ -15,16 +15,18 @@ export default async function PlatformLayout({ children }: Readonly<{ children: 
     <div className="platform-shell">
       <aside className="platform-sidebar">
         <Link className="wordmark" href="/">NOVARA<span>.</span></Link>
-        <p className="sidebar-label">WORKSPACE</p>
+        <p className="sidebar-label">PLATFORM</p>
         <nav aria-label="Main navigation" className="platform-nav">
-          <Link className="nav-link nav-link-active" href="/app">Overview</Link>
+          <Link className="nav-link nav-link-active" href="/app#overview">Overview</Link>
+          <Link className="nav-link" href="/app#workspaces">Workspaces</Link>
+          <Link className="nav-link" href="/app#applications">Applications</Link>
         </nav>
         <div className="sidebar-account">
           <span className="account-email">{email}</span>
           <form action={signOut}><button className="text-button" type="submit">Sign out</button></form>
         </div>
       </aside>
-      <main className="platform-main">{children}</main>
+      <main className="platform-main" id="overview">{children}</main>
     </div>
   );
 }

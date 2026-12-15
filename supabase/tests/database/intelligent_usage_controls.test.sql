@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(20);
+select plan(24);
 
 insert into auth.users (id, email) values
   ('51111111-1111-4111-8111-111111111111', 'usage-owner@novara-test.invalid'),
@@ -115,15 +115,27 @@ select is(
 );
 
 select throws_ok(
-  $$
+  $
     select * from private.reserve_intelligent_usage(
       '51111111-1111-4111-8111-111111111111', null,
       'eeeeeeee-1111-4111-8111-eeeeeeeeeeee', 'usage-key-0002',
       100, 100, 100, 120
     )
-  $$,
+  $,
   'P0001', null::text,
   'the in-flight concurrency ceiling rejects an additional request'
+);
+
+select throws_ok(
+  $
+    select * from private.reserve_intelligent_usage(
+      '51111111-1111-4111-8111-111111111111', null,
+      'eeeeeeee-1111-4111-8111-eeeeeeeeeeee', 'usage-key-0001',
+      101, 100, 100, 120
+    )
+  $,
+  'P0001', null::text,
+  'reusing an idempotency key with different request parameters is rejected'
 );
 
 -- The trusted role claim remains set; reset SQL role to inspect the private
@@ -153,6 +165,33 @@ select is(
    where reservation_id = (select id from public.intelligent_usage_reservations where idempotency_key = 'usage-key-0001')),
   140::bigint,
   'the ledger stores provider-reported input plus output tokens'
+);
+
+select lives_ok(
+  $
+    select * from private.reserve_intelligent_usage(
+      '51111111-1111-4111-8111-111111111111', null,
+      'eeeeeeee-1111-4111-8111-eeeeeeeeeeee', 'usage-key-release',
+      100, 100, 100, 120
+    )
+  $,
+  'a subsequent request can reserve capacity after the prior request commits'
+);
+
+select is(
+  private.release_intelligent_usage(
+    (select id from public.intelligent_usage_reservations where idempotency_key = 'usage-key-release')
+  ),
+  true,
+  'failed provider work can release an active reservation'
+);
+
+select is(
+  private.release_intelligent_usage(
+    (select id from public.intelligent_usage_reservations where idempotency_key = 'usage-key-release')
+  ),
+  false,
+  'releasing an already completed reservation is idempotent'
 );
 
 set local role service_role;

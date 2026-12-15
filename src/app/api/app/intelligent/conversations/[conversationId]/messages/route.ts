@@ -133,7 +133,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     .update(prompt)
     .digest("hex");
 
-  let ledger;
+  let ledger: Awaited<ReturnType<typeof getIntelligentUsageLedger>>;
   try {
     ledger = await getIntelligentUsageLedger();
   } catch {

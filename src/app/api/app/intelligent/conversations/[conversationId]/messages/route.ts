@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { generateWithGoogleAI } from "@/lib/ai/google-gemini";
+import { generateWithOpenAI } from "@/lib/ai/openai";
 import {
   buildIntelligentProviderPrompt,
   runIntelligentGeneration,
@@ -132,8 +132,9 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     return json({ error: "generation_not_enabled" }, 503);
   }
 
-  const model = process.env.GOOGLE_AI_MODEL;
-  if (!process.env.GOOGLE_AI_API_KEY || !model) {
+  const providerId = process.env.NOVARA_AI_PROVIDER ?? "openai";
+  const model = process.env.OPENAI_MODEL;
+  if (providerId !== "openai" || !process.env.OPENAI_API_KEY || !model) {
     return json({ error: "provider_not_configured" }, 503);
   }
 
@@ -183,6 +184,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
       providerPrompt,
       systemInstruction: SYSTEM_INSTRUCTION,
       model,
+      providerId,
       maxOutputTokens,
     },
     {
@@ -212,7 +214,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
         if (error) throw new Error("assistant_message_lookup_failed");
         return data;
       },
-      generate: (input) => generateWithGoogleAI(input),
+      generate: (input) => generateWithOpenAI(input),
       finalize: (input) => ledger.finalize(input),
       release: (reservationId) => ledger.release(reservationId),
       markUncertain: (reservationId) => ledger.markUncertain(reservationId),

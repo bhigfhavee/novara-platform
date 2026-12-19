@@ -26,6 +26,7 @@ export type ReserveIntelligentUsageInput = {
   promptCharacters: number;
   reservedInputTokens: number;
   requestedOutputTokens: number;
+  requestFingerprint: string;
   ttlSeconds?: number;
 };
 
@@ -73,13 +74,18 @@ export class IntelligentUsageLedgerError extends Error {
 }
 
 function mapFailure(message: string, code?: string): IntelligentUsageFailure {
-  if (message.includes("usage_policy_unavailable") || message.includes("workspace_usage_policy_unavailable")) {
+  if (
+    message.includes("usage_policy_unavailable")
+    || message.includes("workspace_usage_policy_unavailable")
+    || message.includes("provider_budget_unavailable")
+  ) {
     return "policy-unavailable";
   }
   if (
     message.includes("usage_limit_exceeded")
     || message.includes("request_limit_exceeded")
     || message.includes("workspace_request_limit_exceeded")
+    || message.includes("provider_budget_limit_exceeded")
   ) {
     return "quota-exceeded";
   }
@@ -91,7 +97,7 @@ function mapFailure(message: string, code?: string): IntelligentUsageFailure {
   ) {
     return "authorization-failed";
   }
-  if (message.includes("idempotency_key_conflict")) {
+  if (message.includes("idempotency_key_conflict") || message.includes("usage_request_fingerprint_missing")) {
     return "idempotency-conflict";
   }
   if (message.includes("usage_reservation_not_active") || message.includes("usage_reservation_not_found")) {
@@ -126,7 +132,7 @@ function throwRpcError(
 export function createIntelligentUsageLedger(client: UsageRpcClient) {
   return {
     async reserve(input: ReserveIntelligentUsageInput): Promise<ReservationResult> {
-      const { data, error } = await client.rpc("reserve_intelligent_usage", {
+      const { data, error } = await client.rpc("reserve_intelligent_usage_v2", {
         p_owner_id: input.ownerId,
         p_workspace_id: input.workspaceId,
         p_conversation_id: input.conversationId,
@@ -136,6 +142,7 @@ export function createIntelligentUsageLedger(client: UsageRpcClient) {
         p_prompt_characters: input.promptCharacters,
         p_reserved_input_tokens: input.reservedInputTokens,
         p_requested_output_tokens: input.requestedOutputTokens,
+        p_request_fingerprint: input.requestFingerprint,
         p_ttl_seconds: input.ttlSeconds ?? 120,
       });
 

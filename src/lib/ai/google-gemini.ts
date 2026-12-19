@@ -116,13 +116,13 @@ function extractUsage(payload: unknown): TextGenerationResponse["usage"] {
   if (!metadata || typeof metadata !== "object") return undefined;
 
   const usage: NonNullable<TextGenerationResponse["usage"]> = {};
-  if (Number.isSafeInteger(metadata.promptTokenCount) && (metadata.promptTokenCount as number) >= 0) {
+  if (Number.isSafeInteger(metadata.promptTokenCount) && (metadata.promptTokenCount as number) > 0) {
     usage.inputTokens = metadata.promptTokenCount as number;
   }
-  if (Number.isSafeInteger(metadata.candidatesTokenCount) && (metadata.candidatesTokenCount as number) >= 0) {
+  if (Number.isSafeInteger(metadata.candidatesTokenCount) && (metadata.candidatesTokenCount as number) > 0) {
     usage.outputTokens = metadata.candidatesTokenCount as number;
   }
-  if (Number.isSafeInteger(metadata.totalTokenCount) && (metadata.totalTokenCount as number) >= 0) {
+  if (Number.isSafeInteger(metadata.totalTokenCount) && (metadata.totalTokenCount as number) > 0) {
     usage.totalTokens = metadata.totalTokenCount as number;
   }
   return Object.keys(usage).length ? usage : undefined;

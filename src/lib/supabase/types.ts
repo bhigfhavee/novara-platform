@@ -69,6 +69,23 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      intelligent_usage_request_fingerprints: {
+        Row: { reservation_id: string; owner_id: string; request_fingerprint: string; created_at: string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      intelligent_provider_budgets: {
+        Row: {
+          provider_id: string; model: string; budget_version: string; approved_by: string;
+          approved_at: string; window_seconds: number; max_requests: number;
+          max_input_tokens: number; max_output_tokens: number; max_concurrent_requests: number;
+          enabled: boolean; effective_at: string; expires_at: string | null; created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -79,6 +96,15 @@ export type Database = {
           p_provider_id: string; p_model: string; p_idempotency_key: string;
           p_prompt_characters: number; p_reserved_input_tokens: number;
           p_requested_output_tokens: number; p_ttl_seconds?: number;
+        };
+        Returns: { reservation_id: string; reservation_status: string; replayed: boolean }[];
+      };
+      reserve_intelligent_usage_v2: {
+        Args: {
+          p_owner_id: string; p_workspace_id: string | null; p_conversation_id: string;
+          p_provider_id: string; p_model: string; p_idempotency_key: string;
+          p_prompt_characters: number; p_reserved_input_tokens: number;
+          p_requested_output_tokens: number; p_request_fingerprint: string; p_ttl_seconds?: number;
         };
         Returns: { reservation_id: string; reservation_status: string; replayed: boolean }[];
       };

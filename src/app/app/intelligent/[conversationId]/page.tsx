@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { IntelligentMessageComposer } from "./message-composer";
 
 type PageProps = {
   params: Promise<{ conversationId: string }>;
@@ -39,6 +40,9 @@ export default async function IntelligentConversationPage({ params }: PageProps)
     );
   }
 
+  const generationEnabled = process.env.NOVARA_INTELLIGENT_GENERATION_ENABLED === "true"
+    && Boolean(process.env.GOOGLE_AI_API_KEY && process.env.GOOGLE_AI_MODEL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+
   return (
     <div className="dashboard-content intelligent-page">
       <div className="breadcrumb">
@@ -65,17 +69,11 @@ export default async function IntelligentConversationPage({ params }: PageProps)
             <p>{message.content}</p>
           </article>
         )) : (
-          <p className="intelligent-empty">This conversation is empty. Message generation is not enabled yet.</p>
+          <p className="intelligent-empty">This conversation is empty. Start a message when generation is enabled.</p>
         )}
       </section>
 
-      <section className="intelligent-generation-notice" aria-label="Generation status">
-        <p className="eyebrow">GENERATION DISABLED</p>
-        <p>
-          Sending prompts is unavailable until enforceable quotas, rate limits, spend controls,
-          and provider privacy review are complete.
-        </p>
-      </section>
+      <IntelligentMessageComposer conversationId={conversationId} enabled={generationEnabled} />
     </div>
   );
 }

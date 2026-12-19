@@ -76,34 +76,38 @@ An active or reconciliation-required reservation is never used to start a second
 - No provider diagnostics, raw database messages, prompt contents, or secrets are written to logs or returned in error payloads.
 - The endpoint is Node.js-only because it uses the server-side Gemini adapter and cryptographic hashing.
 
-## Google Gemini provider suitability — CRITICAL
+## Provider suitability and approved audience — CRITICAL
 
-The current [Gemini API Additional Terms of Service](https://ai.google.dev/gemini-api/terms), effective March 23, 2026, impose material restrictions:
+**Owner-approved policy:** NOVARA retains its intended broad audience. The provider must be selected to support that audience; the product must not be narrowed to 18+ merely to accommodate a provider. This owner decision supersedes the earlier 18+ suggestion recorded by a development participant.
 
-- The API user must be at least 18, and the Services must not be used as part of an API Client directed towards or likely to be accessed by people under 18. Jay has stated an 18+ access requirement for NOVARA; this remains a product requirement to be confirmed by Fhave and enforced in the application, not merely stated in marketing copy.
-- Google AI Studio and Gemini API are described as being for developers building for professional or business purposes, not consumer use. An 18+ audience does not remove this separate restriction. NOVARA's intended B2C positioning therefore still requires written Google clarification or a provider suitability decision before customer-facing use.
-- For unpaid quota, Google may use prompts and responses to improve products and may have human reviewers process them. Sensitive, confidential, or personal information must not be submitted.
-- When making API Clients available to users in the EEA, Switzerland, or UK, only Paid Services may be used. Gemini API access counts as Paid Services only through a Cloud project with an active billing account.
+The current Gemini API terms at [Google AI Studio / Gemini API Terms](https://ai.google.dev/gemini-api/terms) create two material suitability concerns:
 
-Implications for NOVARA:
+- The terms impose an 18+ API-user requirement and prohibit API Clients directed towards or likely to be accessed by people under 18. That is incompatible with NOVARA's approved broad audience unless Google provides written clarification establishing a compliant product boundary.
+- The terms describe the services as intended for developers building for professional or business purposes, not consumer use. NOVARA's B2C direction therefore also requires written clarification or a different provider.
 
-- Do not use unpaid Gemini quota for customer traffic or real customer data.
-- Jay has specified 18+ access. Fhave must approve that audience policy, and the application must enforce it; this has not yet been implemented or verified. A simple age checkbox must not be assumed to satisfy Google's "likely to be accessed" restriction.
-- Adult-only internal testing with synthetic, non-sensitive data is the only proposed initial use, pending owner approval.
-- The separate professional/business-purpose versus consumer-use wording remains unresolved for NOVARA's B2C positioning.
-- Paid quota improves data-use terms but does not remove the under-18 restriction.
-- Obtain written Google clarification for the intended NOVARA audience and product boundary, or select a provider whose terms support NOVARA's intended B2C/Education audiences.
-- Do not assume that changing to another Google AI product automatically removes equivalent age restrictions; review that product's own contract.
+Additional data-use and regional considerations:
 
-This is a provider-selection and product-eligibility blocker, not merely a configuration task. No live provider call is approved by this implementation.
+- Unpaid quota may permit Google to use prompts and responses to improve products and may involve human review. Do not submit sensitive, confidential, or personal information under unpaid terms.
+- API Clients available to users in the EEA, Switzerland, or UK must use Paid Services; paid quota does not remove the age or consumer-use restrictions.
+
+Decision and implementation consequence:
+
+- Do not launch Gemini as NOVARA's customer-facing provider under the current unresolved terms.
+- Do not add an 18+ gate to NOVARA to work around provider restrictions.
+- Select and validate a provider whose contractual terms support NOVARA's approved broad B2C/B2B and Education audience, including age eligibility, data handling, regional availability, and commercial use.
+- The Gemini adapter may remain as an isolated, fail-closed adapter for technical tests, but it is not an approved production provider.
+- No live provider call is approved by this implementation.
+
+This is a provider-selection and product-eligibility blocker, not a configuration task.
 
 ## Not yet approved or verified
 
 - No connected Supabase migration has been applied.
 - No Gemini API request has been made by this implementation.
 - No production or Vercel deployment has been performed.
-- The Gemini API key being available does not establish that it is configured in the server environment.
-- Google's current API terms and the connected Supabase project's ownership, billing, backups, and data terms still require owner review.
-- Until those reviews are complete, use only adult internal testing with synthetic, non-sensitive data if/when the owner explicitly enables the API.
+- The Vercel environment audit found a `GEMINI_API_KEY` entry with no usable configured value; the code currently expects `GOOGLE_AI_API_KEY` and `GOOGLE_AI_MODEL`. No verified provider credentials are configured for this route.
+- The connected Supabase project has not received this PR's migration; its migration history currently contains only the three earlier foundation migrations.
+- The connected Vercel project has an active deployment, but its project metadata reports `live: false`; this is not evidence that NOVARA is publicly launched.
+- Do not enable Gemini for customer traffic until the provider suitability blocker is resolved. Do not add an 18+ restriction to NOVARA to accommodate Gemini.
 - No monetary spend cap or verified cost-per-request model exists yet.
 - No operator-facing workflow exists to reconcile ambiguous provider outcomes; this must be implemented before public usage.

@@ -254,7 +254,7 @@ export async function runIntelligentGeneration(
   try {
     const finalized = await dependencies.finalize({
       reservationId: reservation.reservation_id,
-      providerId: "google-gemini",
+      providerId: input.providerId,
       model: input.model,
       inputTokens,
       outputTokens,

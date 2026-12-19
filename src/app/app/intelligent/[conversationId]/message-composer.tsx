@@ -94,7 +94,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
       <section className="intelligent-generation-notice" aria-label="Generation status">
         <p className="eyebrow">GENERATION NOT ENABLED</p>
         <p>
-          The OpenAI generation adapter is implemented, but generation remains disabled until provider eligibility, server-side credentials, and owner-approved usage budgets are verified.
+          The OpenAI generation adapter is implemented, but generation remains disabled until provider eligibility, server-side credentials, and owner-approved user, workspace, and provider-wide usage budgets are verified.
         </p>
       </section>
     );

@@ -94,8 +94,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
       <section className="intelligent-generation-notice" aria-label="Generation status">
         <p className="eyebrow">GENERATION NOT ENABLED</p>
         <p>
-          The Gemini adapter is connected in the application code, but requests remain blocked until
-          the owner-approved user, workspace, and provider-wide usage budgets are configured.
+          Generation is currently unavailable while NOVARA validates a provider whose terms support its approved broad audience. Requests remain blocked until provider suitability, credentials, and owner-approved usage budgets are verified.
         </p>
       </section>
     );

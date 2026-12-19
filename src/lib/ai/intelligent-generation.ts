@@ -1,5 +1,4 @@
 import { Buffer } from "node:buffer";
-import { GoogleAIError } from "@/lib/ai/google-gemini";
 import type { TextGenerationResponse } from "@/lib/ai/provider";
 import {
   IntelligentUsageLedgerError,
@@ -56,6 +55,7 @@ export type IntelligentGenerationInput = {
   providerPrompt: string;
   systemInstruction: string;
   model: string;
+  providerId: string;
   maxOutputTokens: number;
 };
 
@@ -91,13 +91,14 @@ export function estimateReservedInputTokens(prompt: string, systemInstruction: s
 }
 
 function definiteProviderRejection(error: unknown): boolean {
-  if (!(error instanceof GoogleAIError)) return false;
-  if (error.code === "not_configured" || error.code === "invalid_request") return true;
-  return error.code === "provider_request_failed"
-    && typeof error.status === "number"
-    && error.status >= 400
-    && error.status < 500
-    && error.status !== 408;
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { code?: unknown; status?: unknown };
+  if (candidate.code === "not_configured" || candidate.code === "invalid_request") return true;
+  return candidate.code === "provider_request_failed"
+    && typeof candidate.status === "number"
+    && candidate.status >= 400
+    && candidate.status < 500
+    && candidate.status !== 408;
 }
 
 async function releaseOrMarkUncertain(
@@ -160,7 +161,7 @@ export async function runIntelligentGeneration(
       ownerId: input.ownerId,
       workspaceId: input.workspaceId,
       conversationId: input.conversationId,
-      providerId: "google-gemini",
+      providerId: input.providerId,
       model: input.model,
       idempotencyKey: input.idempotencyKey,
       promptCharacters: input.prompt.length,

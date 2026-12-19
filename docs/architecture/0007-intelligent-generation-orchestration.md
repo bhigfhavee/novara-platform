@@ -12,7 +12,7 @@ Authenticated request
   -> reserve user/workspace usage and verify request fingerprint
   -> enforce provider/model-wide token budget
   -> persist the user prompt
-  -> call Google Gemini
+  -> call OpenAI Responses API
   -> atomically commit usage + assistant response
   -> return the persisted response
 ```
@@ -36,7 +36,7 @@ Body:
 A provider request is not made unless all of these conditions hold:
 
 1. `NOVARA_INTELLIGENT_GENERATION_ENABLED=true`.
-2. `GOOGLE_AI_API_KEY` and `GOOGLE_AI_MODEL` exist as server-side environment variables.
+2. `OPENAI_API_KEY` and `OPENAI_MODEL` exist as server-side environment variables.
 3. A valid user usage policy exists.
 4. If the conversation is workspace-associated, a valid workspace policy exists.
 5. An enabled provider/model-wide budget exists in `intelligent_provider_budgets`.
@@ -74,13 +74,13 @@ An active or reconciliation-required reservation is never used to start a second
 - The request-fingerprint and provider-budget tables have RLS enabled and no direct grants to client roles or service_role; only the narrow SECURITY DEFINER reservation RPC can use them.
 - The route checks the browser Origin when present, validates the idempotency header, bounds prompt/output size, and disables response caching.
 - No provider diagnostics, raw database messages, prompt contents, or secrets are written to logs or returned in error payloads.
-- The endpoint is Node.js-only because it uses the server-side Gemini adapter and cryptographic hashing.
+- The endpoint is Node.js-only because it uses the server-side OpenAI Responses API adapter and cryptographic hashing.
 
 ## Provider suitability and approved audience — CRITICAL
 
 **Owner-approved policy:** NOVARA retains its intended broad audience. The provider must be selected to support that audience; the product must not be narrowed to 18+ merely to accommodate a provider. This owner decision supersedes the earlier 18+ suggestion recorded by a development participant.
 
-The current Gemini API terms at [Google AI Studio / Gemini API Terms](https://ai.google.dev/gemini-api/terms) create two material suitability concerns:
+The previously reviewed Gemini API terms at [Google AI Studio / Gemini API Terms](https://ai.google.dev/gemini-api/terms) create two material suitability concerns:
 
 - The terms impose an 18+ API-user requirement and prohibit API Clients directed towards or likely to be accessed by people under 18. That is incompatible with NOVARA's approved broad audience unless Google provides written clarification establishing a compliant product boundary.
 - The terms describe the services as intended for developers building for professional or business purposes, not consumer use. NOVARA's B2C direction therefore also requires written clarification or a different provider.
@@ -95,17 +95,17 @@ Decision and implementation consequence:
 - Do not launch Gemini as NOVARA's customer-facing provider under the current unresolved terms.
 - Do not add an 18+ gate to NOVARA to work around provider restrictions.
 - Select and validate a provider whose contractual terms support NOVARA's approved broad B2C/B2B and Education audience, including age eligibility, data handling, regional availability, and commercial use.
-- The Gemini adapter remains isolated and is not approved for production. A server-side OpenAI Responses API adapter has now been implemented behind the same provider-neutral contract. OpenAI is the initial production-provider candidate, not yet a fully approved launch configuration: NOVARA must still validate applicable age-related obligations, privacy/data-processing terms, regional availability, model suitability, moderation/safety controls, and commercial pricing before enabling customer traffic.
-- No live provider call is approved by this implementation.
+- The Gemini adapter remains isolated and is not approved for production. The route uses the server-side OpenAI Responses API adapter behind the provider-neutral contract. OpenAI is the initial production-provider candidate, not yet a fully approved launch configuration: NOVARA must still validate applicable age-related obligations, privacy/data-processing terms, regional availability, model suitability, moderation/safety controls, and commercial pricing before enabling customer traffic.
+- No live provider call is approved by this implementation. The route remains disabled unless `NOVARA_INTELLIGENT_GENERATION_ENABLED=true` is set.
 
 This is a provider-selection and product-eligibility blocker, not a configuration task.
 
 ## Not yet approved or verified
 
 - No connected Supabase migration has been applied.
-- No Gemini API request has been made by this implementation.
+- No live OpenAI API request has been made by this implementation.
 - No production or Vercel deployment has been performed.
-- The Vercel environment audit found a `GEMINI_API_KEY` entry with no usable configured value; the code currently expects `GOOGLE_AI_API_KEY` and `GOOGLE_AI_MODEL`. No verified provider credentials are configured for this route.
+- The Vercel environment audit found a `GEMINI_API_KEY` entry with no usable configured value; the code currently expects `OPENAI_API_KEY` and `OPENAI_MODEL`. No verified provider credentials are configured for this route.
 - The connected Supabase project has not received this PR's migration; its migration history currently contains only the three earlier foundation migrations.
 - The connected Vercel project has an active deployment, but its project metadata reports `live: false`; this is not evidence that NOVARA is publicly launched.
 - Do not enable Gemini for customer traffic until the provider suitability blocker is resolved. Do not add an 18+ restriction to NOVARA to accommodate Gemini.

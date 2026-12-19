@@ -95,7 +95,7 @@ Decision and implementation consequence:
 - Do not launch Gemini as NOVARA's customer-facing provider under the current unresolved terms.
 - Do not add an 18+ gate to NOVARA to work around provider restrictions.
 - Select and validate a provider whose contractual terms support NOVARA's approved broad B2C/B2B and Education audience, including age eligibility, data handling, regional availability, and commercial use.
-- The Gemini adapter may remain as an isolated, fail-closed adapter for technical tests, but it is not an approved production provider.
+- The Gemini adapter remains isolated and is not approved for production. A server-side OpenAI Responses API adapter has now been implemented behind the same provider-neutral contract. OpenAI is the initial production-provider candidate, not yet a fully approved launch configuration: NOVARA must still validate applicable age-related obligations, privacy/data-processing terms, regional availability, model suitability, moderation/safety controls, and commercial pricing before enabling customer traffic.
 - No live provider call is approved by this implementation.
 
 This is a provider-selection and product-eligibility blocker, not a configuration task.

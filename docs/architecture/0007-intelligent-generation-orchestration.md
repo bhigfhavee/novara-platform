@@ -111,3 +111,11 @@ This is a provider-selection and product-eligibility blocker, not a configuratio
 - Do not enable Gemini for customer traffic until the provider suitability blocker is resolved. Do not add an 18+ restriction to NOVARA to accommodate Gemini.
 - No monetary spend cap or verified cost-per-request model exists yet.
 - No operator-facing workflow exists to reconcile ambiguous provider outcomes; this must be implemented before public usage.
+
+
+## Final audit corrections — 19 December 2026
+- Corrected response finalization to pass the selected provider ID from the request through to the usage ledger. This prevents OpenAI usage from being recorded under the legacy Gemini provider identifier.
+- Corrected workspace creation using a narrowly scoped SECURITY DEFINER RPC. It checks `auth.uid()`, validates the workspace name, creates the workspace and initial owner membership in one transaction, and grants EXECUTE only to `authenticated`. Supabase's security advisor flags authenticated SECURITY DEFINER RPCs as a warning; this function is intentional and must remain narrowly scoped and reviewed.
+- The five Intelligent internal ledger tables with RLS enabled but no policies are intentionally inaccessible to browser roles; trusted server-side service-role RPCs own usage-ledger operations. Confirm browser roles have no direct table grants.
+- Leaked-password protection remains disabled in Supabase Auth and must be enabled before public launch.
+- Automated CI and isolated pgTAP checks are running against the latest pull-request commit; their final results must be recorded before merge.

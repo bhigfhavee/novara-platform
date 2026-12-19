@@ -17,7 +17,8 @@ const baseInput: IntelligentGenerationInput = {
   requestFingerprint: "a".repeat(64),
   providerPrompt: "USER:\nExplain database transactions.",
   systemInstruction: "Be precise.",
-  model: "gemini-test",
+  model: "openai-test",
+  providerId: "openai",
   maxOutputTokens: 256,
 };
 
@@ -34,7 +35,7 @@ function makeDependencies(
     getAssistantMessage: vi.fn().mockResolvedValue(null),
     generate: vi.fn().mockResolvedValue({
       text: "A database transaction groups operations atomically.",
-      model: "gemini-test",
+      model: "openai-test",
       usage: { inputTokens: 18, outputTokens: 12 },
     }),
     finalize: vi.fn().mockResolvedValue({
@@ -80,8 +81,8 @@ describe("Intelligent generation orchestration", () => {
 
     expect(result.status).toBe(200);
     expect(dependencies.reserve).toHaveBeenCalledWith(expect.objectContaining({
-      providerId: "google-gemini",
-      model: "gemini-test",
+      providerId: "openai",
+      model: "openai-test",
       idempotencyKey: "request-key-0001",
       requestFingerprint: "a".repeat(64),
       promptCharacters: baseInput.prompt.length,
@@ -89,8 +90,8 @@ describe("Intelligent generation orchestration", () => {
     expect(dependencies.insertUserMessage).toHaveBeenCalledWith(baseInput.prompt);
     expect(dependencies.generate).toHaveBeenCalledOnce();
     expect(dependencies.finalize).toHaveBeenCalledWith(expect.objectContaining({
-      providerId: "google-gemini",
-      model: "gemini-test",
+      providerId: "openai",
+      model: "openai-test",
       inputTokens: 18,
       outputTokens: 12,
       content: "A database transaction groups operations atomically.",
@@ -110,7 +111,7 @@ describe("Intelligent generation orchestration", () => {
         id: "66666666-6666-4666-8666-666666666666",
         content: "Previously completed response.",
         created_at: "2026-12-15T20:00:00.000Z",
-        model: "gemini-test",
+        model: "openai-test",
       }),
     });
 
@@ -208,7 +209,7 @@ describe("Intelligent generation orchestration", () => {
     const dependencies = makeDependencies({
       generate: vi.fn().mockResolvedValue({
         text: "Response without usage metadata.",
-        model: "gemini-test",
+        model: "openai-test",
       }),
     });
 

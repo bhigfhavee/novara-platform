@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { GoogleAIError } from "@/lib/ai/google-gemini";
+import { OpenAIProviderError } from "@/lib/ai/openai";
 import {
   buildIntelligentProviderPrompt,
   estimateReservedInputTokens,
@@ -178,7 +178,7 @@ describe("Intelligent generation orchestration", () => {
   it("releases a reservation when the provider definitively rejects the request", async () => {
     const dependencies = makeDependencies({
       generate: vi.fn().mockRejectedValue(
-        new GoogleAIError("provider_request_failed", "Rejected", 429),
+        new OpenAIProviderError("provider_request_failed", "Rejected", 429),
       ),
     });
 
@@ -193,7 +193,7 @@ describe("Intelligent generation orchestration", () => {
   it("marks a timeout as uncertain and never releases or retries it", async () => {
     const dependencies = makeDependencies({
       generate: vi.fn().mockRejectedValue(
-        new GoogleAIError("request_timeout", "Timed out"),
+        new OpenAIProviderError("request_timeout", "Timed out"),
       ),
     });
 

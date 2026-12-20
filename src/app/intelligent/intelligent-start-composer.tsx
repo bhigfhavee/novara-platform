@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createIntelligentConversationForPrompt } from "@/app/app/intelligent/actions";
-import { IntelligentFilePicker } from "./intelligent-file-picker";
+import { IntelligentFilePicker, type IntelligentImageAttachment } from "./intelligent-file-picker";
 
 export function IntelligentStartComposer() {
   const router = useRouter();
@@ -11,13 +11,13 @@ export function IntelligentStartComposer() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [attachmentContent, setAttachmentContent] = useState("");
-  const [attachmentNames, setAttachmentNames] = useState<string[]>([]);
+  const [attachmentNames, setAttachmentNames] = useState<string[]>([]);\n  const [images, setImages] = useState<IntelligentImageAttachment[]>([]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = prompt.trim();
     const fullPrompt = [value, attachmentContent].filter(Boolean).join("\n\n");
-    if (!fullPrompt || sending) return;
+    if ((!fullPrompt && images.length === 0) || sending) return;
     if (fullPrompt.length > 12_000) { setError("Your message and attachments must stay under 12,000 characters combined."); return; }
     setSending(true);
     setError("");
@@ -29,7 +29,7 @@ export function IntelligentStartComposer() {
           "Content-Type": "application/json",
           "Idempotency-Key": crypto.randomUUID(),
         },
-        body: JSON.stringify({ prompt: fullPrompt }),
+        body: JSON.stringify({ prompt: fullPrompt, images }),
       });
       const body = await response.json().catch(() => ({})) as { error?: string };
       if (!response.ok) {
@@ -40,7 +40,7 @@ export function IntelligentStartComposer() {
       }
       setPrompt("");
       setAttachmentContent("");
-      setAttachmentNames([]);
+      setAttachmentNames([]);\n      setImages([]);
       router.push(`/intelligent/${id}`);
       router.refresh();
     } catch (cause) {
@@ -65,10 +65,10 @@ export function IntelligentStartComposer() {
           placeholder="What's on your mind?"
           disabled={sending}
         />
-        <IntelligentFilePicker disabled={sending} onChange={(content, names) => { setAttachmentContent(content); setAttachmentNames(names); }} />
+        <IntelligentFilePicker disabled={sending} onChange={(content, names, selectedImages) => { setAttachmentContent(content); setAttachmentNames(names); setImages(selectedImages ?? []); }} />
         <div className="intelligent-composer-footer">
           <p>Usage limits are checked before every provider request.</p>
-          <button className="primary-button" type="submit" disabled={sending || (!prompt.trim() && !attachmentContent)}>
+          <button className="primary-button" type="submit" disabled={sending || (!prompt.trim() && !attachmentContent && images.length === 0)}>
             {sending ? "Starting..." : "Send message"}
           </button>
         </div>

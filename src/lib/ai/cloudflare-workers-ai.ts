@@ -28,7 +28,7 @@ const API_BASE = "https://api.cloudflare.com/client/v4/accounts";
 function readConfig(): CloudflareConfig {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const apiToken = process.env.CLOUDFLARE_API_TOKEN;
-  const model = process.env.CLOUDFLARE_AI_MODEL ?? "@cf/meta/llama-3.1-8b-instruct";
+  const model = process.env.CLOUDFLARE_AI_MODEL ?? "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
   if (!accountId || !apiToken || !model) {
     throw new CloudflareWorkersAIError(
       "not_configured",

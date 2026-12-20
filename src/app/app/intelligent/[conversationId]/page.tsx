@@ -113,23 +113,8 @@ export default async function IntelligentConversationPage({ params }: PageProps)
     && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
 
   return (
-    <div className="dashboard-content intelligent-page">
-      <div className="breadcrumb">
-        <Link href="/app/intelligent">NOVARA Intelligent</Link>
-        <span aria-hidden="true"> / </span>
-        <span>Conversation</span>
-      </div>
-      <header className="page-heading intelligent-heading">
-        <div>
-          <p className="eyebrow">PRIVATE CONVERSATION</p>
-          <h1>{conversation.title}</h1>
-          <p className="page-description">
-            Created {new Date(conversation.created_at).toLocaleDateString()}.
-            Conversation history is visible only to its owner.
-          </p>
-        </div>
-        <Link className="secondary-button" href="/app/intelligent">All conversations</Link>
-      </header>
+    <div className="ni-chat">
+      <h1 className="ni-chat-title">{conversation.title}</h1>
 
       <section className="intelligent-thread" aria-label="Conversation history">
         {messages?.length ? messages.map((message) => (
@@ -138,7 +123,7 @@ export default async function IntelligentConversationPage({ params }: PageProps)
             <div className="intelligent-message-content">{renderMessageMarkdown(message.content)}</div>
           </article>
         )) : (
-          <p className="intelligent-empty">This conversation is empty. Start a message when generation is enabled.</p>
+          <p className="intelligent-empty">How can I help you today?</p>
         )}
       </section>
 

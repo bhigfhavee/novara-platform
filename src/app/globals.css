@@ -938,3 +938,14 @@ body {
   .intelligent-composer-footer { align-items: stretch; flex-direction: column; }
   .intelligent-composer .primary-button { width: 100%; }
 }
+
+.application-open-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  font-size: .72rem;
+  font-weight: 750;
+}
+.application-open-link:hover,
+.application-open-link:focus-visible { text-decoration: underline; }

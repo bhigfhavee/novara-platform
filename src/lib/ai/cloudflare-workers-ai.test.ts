@@ -33,7 +33,8 @@ describe("Cloudflare Workers AI adapter", () => {
     const [url, init] = fetcher.mock.calls[0];
     expect(url).toBe("https://api.cloudflare.com/client/v4/accounts/account-123/ai/run/@cf/meta/llama-3.3-70b-instruct-fp8-fast");
     expect(init?.headers).toMatchObject({ Authorization: "Bearer test-secret" });
-    expect(init?.body).toContain("SYSTEM INSTRUCTIONS");
+    expect(init?.body).toContain('"role":"system"');
+    expect(init?.body).toContain('"content":"Be concise"');
     expect(init?.body).toContain('"max_tokens":128');
     expect(url).not.toContain("test-secret");
   });

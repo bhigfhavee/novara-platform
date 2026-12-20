@@ -44,7 +44,7 @@ export default async function IntelligentConversationPage({ params }: PageProps)
   const providerConfigured = providerId === "openai"
     ? Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_MODEL)
     : providerId === "cloudflare-workers-ai"
-      ? Boolean(process.env.CLOUDFLARE_API_TOKEN && process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_AI_MODEL)
+      ? Boolean(process.env.CLOUDFLARE_API_TOKEN && process.env.CLOUDFLARE_ACCOUNT_ID)
       : false;
   const generationEnabled = process.env.NOVARA_INTELLIGENT_GENERATION_ENABLED === "true"
     && providerConfigured

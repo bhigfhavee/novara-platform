@@ -21,8 +21,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   generation_temporarily_unavailable: "Generation is temporarily unavailable. No new provider request was started.",
   image_provider_unavailable: "Image understanding is not enabled for the configured AI provider.",
   invalid_images: "One of the selected images is invalid. Please choose a JPG, PNG or WebP image.",
-  image_too_large: "Each compressed image must be 2 MB or smaller.",
-  images_too_large: "The combined image attachments exceed the 4 MB limit.",
+  image_too_large: "Each compressed image must be 1.4 MB or smaller.",
+  images_too_large: "The combined image attachments exceed the 2.8 MB limit.",
 };
 
 export function IntelligentMessageComposer({ conversationId, enabled }: Props) {

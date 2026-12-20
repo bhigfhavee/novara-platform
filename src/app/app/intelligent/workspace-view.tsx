@@ -17,9 +17,7 @@ export function IntelligentWorkspace({ conversations, storageReady, error }: Pro
   return (
     <div className="dashboard-content intelligent-page">
       <div className="breadcrumb">
-        <Link href="/app">NOVARA Hub</Link>
-        <span aria-hidden="true"> / </span>
-        <span>NOVARA Intelligent</span>
+        <span>NOVARA INTELLIGENT</span>
       </div>
 
       <header className="page-heading intelligent-heading">
@@ -60,7 +58,7 @@ export function IntelligentWorkspace({ conversations, storageReady, error }: Pro
         <div className="section-heading">
           <div>
             <p className="eyebrow">YOUR WORKSPACE</p>
-            <h2 id="conversations-title">Recent conversations</h2>
+            <h2 id="conversations-title">Recent chats</h2>
           </div>
           <span className="section-copy">{conversations.length} saved</span>
         </div>
@@ -68,7 +66,7 @@ export function IntelligentWorkspace({ conversations, storageReady, error }: Pro
         {storageReady ? (
           <>
             <form action={createIntelligentConversation} className="intelligent-create-form">
-              <label htmlFor="conversation-title">Start a conversation</label>
+              <label htmlFor="conversation-title">Start a new chat</label>
               <div className="intelligent-create-row">
                 <input id="conversation-title" name="title" maxLength={120} placeholder="Give this conversation a title" />
                 <button className="primary-button" type="submit">Create conversation</button>
@@ -78,7 +76,7 @@ export function IntelligentWorkspace({ conversations, storageReady, error }: Pro
               <ul className="intelligent-conversation-list">
                 {conversations.map((conversation) => (
                   <li key={conversation.id}>
-                    <Link href={`/app/intelligent/${conversation.id}`}>
+                    <Link href={`/intelligent/${conversation.id}`}>
                       <span>{conversation.title}</span>
                       <time dateTime={conversation.updated_at}>
                         {new Date(conversation.updated_at).toLocaleDateString()}

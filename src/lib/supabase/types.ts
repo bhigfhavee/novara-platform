@@ -3,6 +3,12 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      social_profiles: {
+        Row: { user_id: string; username: string; display_name: string; bio: string; created_at: string };
+        Insert: { username: string; display_name: string; bio?: string };
+        Update: { display_name?: string; bio?: string };
+        Relationships: [];
+      };
       workspaces: {
         Row: { id: string; name: string; created_by: string; created_at: string; updated_at: string };
         Insert: { id?: string; name: string; created_by?: string; created_at?: string; updated_at?: string };

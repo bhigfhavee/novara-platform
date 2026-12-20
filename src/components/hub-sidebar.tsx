@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { socialProfilesEnabled } from "@/lib/social/profile";
 import { signOut } from "@/app/auth/actions";
 import { ThemeControl } from "@/components/theme-control";
 
@@ -17,6 +18,7 @@ export function HubSidebar({ email, active }: { email: string; active?: "home" |
       <Link className="hub-brand" href="/home" aria-label="NOVARA Hub home">NOVARA<span>.</span></Link>
       <nav className="hub-navigation" aria-label="Hub navigation">
         {destinations.map(item => <Link key={item.id} aria-current={active === item.id ? "page" : undefined} href={item.href}>{item.label}</Link>)}
+        {socialProfilesEnabled() ? <Link href="/app/profile">Profile</Link> : null}
       </nav>
       <details className="hub-account">
         <summary>Account menu</summary>

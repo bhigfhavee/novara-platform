@@ -20,3 +20,11 @@ No social release without server-side authorization, tenant isolation, privacy s
 ## Progress
 
 First copy/navigation changes committed in b418f46. Compact composer and presentation changes are under review. Social functionality is not yet implemented. No change to final commercial pricing or reserve assumptions.
+
+## Social profile implementation — 2026-12-20
+
+- Private-by-default, explicit opt-in profile creation. Separate from account authentication metadata; no email copied into social profiles.
+- Lowercase ASCII handles, database unique constraint, official names and NOVARA prefix reserved. Initial usernames are immutable; deletion releases the handle. Display name is untrusted and never establishes official status.
+- Initial authorization is owner-only for create/read/update/delete. No anonymous reads, no public discovery, no user-generated official badges. No automatic social enrollment.
+- Deployment feature flag NOVARA_SOCIAL_PROFILES_ENABLED must remain off until the migration and RLS tests pass on a dedicated test environment. Schema candidate in supabase/drafts/social_profiles.sql, not applied to the live project. CI generates the migration filename and tests the candidate locally.
+- Release blockers: moderation, reporting, bidirectional blocking, handle abuse/rate limits, account lifecycle and public discovery policies. Following and posts deliberately deferred until these controls are implemented. No claim of production readiness.

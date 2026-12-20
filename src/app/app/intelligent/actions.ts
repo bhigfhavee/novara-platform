@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function createIntelligentConversation(formData: FormData) {
   const title = String(formData.get("title") ?? "New conversation").trim();
-  if (title.length > 120) redirect("/app/intelligent?error=title");
+  if (title.length > 120) redirect("/intelligent?error=title");
 
   const supabase = await createClient();
   const user = await getAuthenticatedUser(supabase);
@@ -19,7 +19,7 @@ export async function createIntelligentConversation(formData: FormData) {
     .select("id")
     .single();
 
-  if (error || !data) redirect("/app/intelligent?error=storage");
-  revalidatePath("/app/intelligent");
-  redirect(`/app/intelligent/${data.id}`);
+  if (error || !data) redirect("/intelligent?error=storage");
+  revalidatePath("/intelligent");
+  redirect(`/intelligent/${data.id}`);
 }

@@ -8,6 +8,8 @@ import {
 const MAX_PROVIDER_PROMPT_CHARACTERS = 12_000;
 const MAX_ASSISTANT_MESSAGE_CHARACTERS = 64_000;
 
+export type IntelligentImageInput = { name: string; mimeType: string; dataUrl: string };
+
 export type IntelligentHistoryMessage = {
   role: "user" | "assistant";
   content: string;
@@ -32,6 +34,8 @@ export type IntelligentGenerationDependencies = {
     prompt: string;
     systemInstruction: string;
     maxOutputTokens: number;
+    model: string;
+    images?: IntelligentImageInput[];
   }): Promise<TextGenerationResponse>;
   finalize(input: {
     reservationId: string;
@@ -57,6 +61,8 @@ export type IntelligentGenerationInput = {
   model: string;
   providerId: string;
   maxOutputTokens: number;
+  images?: IntelligentImageInput[];
+  persistedPrompt?: string;
 };
 
 export type IntelligentGenerationResult = {
@@ -84,10 +90,10 @@ export function buildIntelligentProviderPrompt(
   return historyText ? `${historyText}\n\n${current}` : currentPrompt;
 }
 
-export function estimateReservedInputTokens(prompt: string, systemInstruction: string): number {
+export function estimateReservedInputTokens(prompt: string, systemInstruction: string, imageCount = 0): number {
   // UTF-8 byte count is a conservative tokenizer-independent upper bound:
   // byte-fallback tokenizers cannot emit more tokens than input bytes.
-  return Math.max(1, Buffer.byteLength(prompt, "utf8") + Buffer.byteLength(systemInstruction, "utf8"));
+  return Math.max(1, Buffer.byteLength(prompt, "utf8") + Buffer.byteLength(systemInstruction, "utf8") + imageCount * 8_192);
 }
 
 function definiteProviderRejection(error: unknown): boolean {
@@ -153,6 +159,7 @@ export async function runIntelligentGeneration(
   const reservedInputTokens = estimateReservedInputTokens(
     input.providerPrompt,
     input.systemInstruction,
+    input.images?.length ?? 0,
   );
 
   let reservation: Awaited<ReturnType<IntelligentGenerationDependencies["reserve"]>>;
@@ -213,7 +220,7 @@ export async function runIntelligentGeneration(
 
   let userMessage: { id: string };
   try {
-    userMessage = await dependencies.insertUserMessage(input.prompt);
+    userMessage = await dependencies.insertUserMessage(input.persistedPrompt ?? input.prompt);
   } catch {
     const released = await releaseOrMarkUncertain(dependencies, reservation.reservation_id);
     return released
@@ -227,6 +234,8 @@ export async function runIntelligentGeneration(
       prompt: input.providerPrompt,
       systemInstruction: input.systemInstruction,
       maxOutputTokens: input.maxOutputTokens,
+      model: input.model,
+      ...(input.images?.length ? { images: input.images } : {}),
     });
   } catch (error) {
     if (definiteProviderRejection(error)) {

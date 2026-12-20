@@ -43,7 +43,7 @@ export function IntelligentWorkspace({ conversations, storageReady, error, searc
         <p className="form-message" role="alert">Conversation titles must be 120 characters or fewer.</p>
       )}
 
-      <section className="intelligent-start" aria-labelledby="intelligent-start-title">
+      <section className="intelligent-start" id="intelligent-start" aria-labelledby="intelligent-start-title">
         <p className="eyebrow">YOUR AI WORKSPACE</p>
         <h1 id="intelligent-start-title">What's on your mind?</h1>
         <p className="page-description">Ask a question, explore an idea, or get help with a task.</p>
@@ -52,7 +52,7 @@ export function IntelligentWorkspace({ conversations, storageReady, error, searc
         )}
       </section>
 
-      <section className="intelligent-conversations" aria-labelledby="conversations-title">
+      <section className="intelligent-conversations" id="chat-history" aria-labelledby="conversations-title">
         <div className="section-heading">
           <div>
             <p className="eyebrow">YOUR WORKSPACE</p>

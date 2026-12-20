@@ -11,5 +11,18 @@ export default async function IntelligentLayout({ children }: Readonly<{ childre
   const user = await getAuthenticatedUser(supabase);
   if (!user) redirect("/login?error=session&next=%2Fintelligent");
 
-  return <IntelligentProductShell accountLabel={user.email ?? "Signed-in account"}>{children}</IntelligentProductShell>;
+  const { data } = await supabase
+    .from("intelligent_conversations")
+    .select("id, title, updated_at")
+    .order("updated_at", { ascending: false })
+    .limit(30);
+
+  return (
+    <IntelligentProductShell
+      accountLabel={user.email ?? "Signed-in account"}
+      conversations={data ?? []}
+    >
+      {children}
+    </IntelligentProductShell>
+  );
 }

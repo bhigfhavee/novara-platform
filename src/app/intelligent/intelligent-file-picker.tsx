@@ -93,7 +93,7 @@ export function IntelligentFilePicker({ onChange, disabled = false }: Props) {
             return;
           }
           const dataUrl = await readAsDataUrl(blob);
-          const dataUrlMime = dataUrl.match(/^data:(image\\/(?:jpeg|png|webp));base64,/i)?.[1]?.toLowerCase();
+          const dataUrlMime = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,/i)?.[1]?.toLowerCase();
           if (!dataUrlMime || dataUrlMime !== blob.type.toLowerCase()) {
             setError("The selected picture could not be prepared correctly. Try saving it as JPG or PNG and attach it again.");
             return;

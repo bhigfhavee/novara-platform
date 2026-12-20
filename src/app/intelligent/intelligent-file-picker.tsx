@@ -8,7 +8,8 @@ type Props = {
 };
 
 const MAX_FILES = 3;
-const MAX_FILE_BYTES = 10 * 1024;
+const MAX_FILE_BYTES = 8 * 1024;
+const MAX_TOTAL_BYTES = 8 * 1024;
 const ALLOWED_EXTENSIONS = new Set(["txt", "md", "csv", "json", "log"]);
 
 export function IntelligentFilePicker({ onChange, disabled = false }: Props) {
@@ -39,8 +40,8 @@ export function IntelligentFilePicker({ onChange, disabled = false }: Props) {
         return;
       }
       total += file.size;
-      if (total > 10 * MAX_FILE_BYTES) {
-        setError("The combined attachment size is too large.");
+      if (total > MAX_TOTAL_BYTES) {
+        setError("Keep combined attachments under 8 KB for this preview.");
         return;
       }
       parts.push(`[Attached document: ${file.name}]\n${await file.text()}`);

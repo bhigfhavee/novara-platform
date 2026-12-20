@@ -18,6 +18,7 @@ export function IntelligentStartComposer() {
     const value = prompt.trim();
     const fullPrompt = [value, attachmentContent].filter(Boolean).join("\n\n");
     if (!fullPrompt || sending) return;
+    if (fullPrompt.length > 12_000) { setError("Your message and attachments must stay under 12,000 characters combined."); return; }
     setSending(true);
     setError("");
     try {

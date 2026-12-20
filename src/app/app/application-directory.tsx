@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { hubApplications } from "../../lib/hub-applications";
 
 export function ApplicationDirectory() {
@@ -32,13 +33,17 @@ export function ApplicationDirectory() {
             </div>
             <div className="application-card-footer">
               <span className="application-audience">{application.audience}</span>
-              <span className="application-sequence">0{index + 1}</span>
+              {application.featured ? (
+                <Link className="application-open-link" href="/intelligent">Open product <span aria-hidden="true">→</span></Link>
+              ) : (
+                <span className="application-sequence">0{index + 1}</span>
+              )}
             </div>
           </article>
         ))}
       </div>
       <p className="application-footnote">
-        Product descriptions communicate intended direction. Planned products are not currently available for use.
+        NOVARA Intelligent is available in private preview. Other product descriptions communicate intended direction and are not yet available for use.
       </p>
     </section>
   );

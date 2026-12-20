@@ -46,9 +46,10 @@ export default async function IntelligentConversationPage({ params }: PageProps)
     : providerId === "cloudflare-workers-ai"
       ? Boolean(process.env.CLOUDFLARE_API_TOKEN && process.env.CLOUDFLARE_ACCOUNT_ID)
       : false;
+  // The service-role key is an internal API dependency, not a browser-composer
+  // eligibility signal. The API route performs the authoritative ledger check.
   const generationEnabled = process.env.NOVARA_INTELLIGENT_GENERATION_ENABLED === "true"
-    && providerConfigured
-    && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+    && providerConfigured;
 
   return (
     <div className="dashboard-content intelligent-page">

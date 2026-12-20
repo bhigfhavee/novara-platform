@@ -37,7 +37,7 @@ describe("NOVARA account settings", () => {
     expect(markup).toContain("Your account");
     expect(markup).toContain('value="Jay Jay"');
     expect(markup).toContain('value="member@example.com"');
-    expect(markup).toContain("Used for display only");
+    expect(markup).not.toContain("Used for display only");
     expect(markup).toContain('href="/forgot-password"');
     expect(markup).toContain("December 1, 2026");
     expect(mocks.redirect).not.toHaveBeenCalled();

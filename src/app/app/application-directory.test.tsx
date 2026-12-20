@@ -6,14 +6,14 @@ describe("NOVARA Hub application directory", () => {
   it("lists the planned ecosystem without presenting unavailable products as launchable", () => {
     const markup = renderToStaticMarkup(<ApplicationDirectory />);
 
-    expect(markup).toContain("One platform. Purpose-built products.");
+    expect(markup).toContain("Explore applications");
     for (const product of [
       "NOVARA Intelligent", "NOVARA Drive", "NOVARA Business",
       "NOVARA Image Studio", "NOVARA Website Studio", "NOVARA Video Studio",
       "NOVARA Education", "NOVARA Market",
     ]) expect(markup).toContain(product);
-    expect(markup).toContain("First planned launch");
-    expect(markup).toContain("Planned products are not currently available for use.");
+    expect(markup).toContain("Available");
+    expect(markup).toContain("Coming soon");
     expect(markup.match(/class="application-card(?: application-card-featured)?"/g)).toHaveLength(8);
     expect(markup).not.toContain('id="applications"');
   });
@@ -21,7 +21,8 @@ describe("NOVARA Hub application directory", () => {
   it("keeps planned applications informational rather than using non-functional links", () => {
     const markup = renderToStaticMarkup(<ApplicationDirectory />);
 
-    expect(markup).not.toContain("<a ");
+    expect(markup.match(/<a /g)).toHaveLength(1);
+    expect(markup).toContain('href="/app/intelligent"');
     expect(markup).not.toContain("<button");
     expect(markup.match(/class="application-status"/g)).toHaveLength(7);
     expect(markup).toContain('class="application-status application-status-featured"');

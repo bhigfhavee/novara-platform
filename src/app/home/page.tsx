@@ -32,18 +32,17 @@ export default async function HomePage() {
     <div className={styles.content}>
       <header className={styles.heading}>
         <div>
-          <p className={styles.eyebrow}>NOVARA HUB / OVERVIEW</p>
+          <p className={styles.eyebrow}>NOVARA HUB</p>
           <h1>Welcome back, {displayName}.</h1>
-          <p>Your connected NOVARA workspace starts here.</p>
+          <p>What would you like to do today?</p>
         </div>
-        <Link className={styles.primaryAction} href="/app/applications">Explore products</Link>
+        <Link className={styles.primaryAction} href="/app/applications">Explore applications</Link>
       </header>
       <section className={styles.featured} aria-labelledby="featured-title">
         <div className={styles.featuredCopy}>
-          <p className={styles.eyebrow}>PRIVATE DEVELOPMENT PREVIEW</p>
           <h2 id="featured-title">NOVARA Intelligent</h2>
-          <p>The first product being prepared for the NOVARA ecosystem. The current preview is not yet an operational AI assistant.</p>
-          <Link className={styles.textAction} href="/app/intelligent">View development preview <span aria-hidden="true">→</span></Link>
+          <p>Explore ideas, write, learn and solve problems.</p>
+          <Link className={styles.textAction} href="/app/intelligent">Open assistant <span aria-hidden="true">→</span></Link>
         </div>
         <span className={styles.featureMark} aria-hidden="true">NI</span>
       </section>
@@ -55,7 +54,7 @@ export default async function HomePage() {
         {error ? (
           <div className={styles.statePanel} role="status"><h3>Workspace information is unavailable</h3><p>We couldn&apos;t load your workspaces. Refresh the page to try again.</p></div>
         ) : workspaceCount === 0 ? (
-          <div className={styles.statePanel}><h3>Your workspace starts here</h3><p>Create a workspace to organise projects and future NOVARA services.</p><Link className={styles.primaryAction} href="/app/workspaces">Create a workspace</Link></div>
+          <div className={styles.statePanel}><h3>No workspaces yet</h3><p>Organise your projects in a workspace.</p><Link className={styles.primaryAction} href="/app/workspaces">Create a workspace</Link></div>
         ) : (
           <div className={styles.workspaceGrid}>
             {workspaces?.map((workspace) => (
@@ -72,11 +71,10 @@ export default async function HomePage() {
       </section>
       <section className={styles.productsSection} aria-labelledby="products-title">
         <div className={styles.sectionHeading}>
-          <div><p className={styles.eyebrow}>THE ECOSYSTEM</p><h2 id="products-title">Your products</h2></div>
+          <div><p className={styles.eyebrow}>THE ECOSYSTEM</p><h2 id="products-title">Your applications</h2></div>
           <Link className={styles.textAction} href="/app/applications">View product directory <span aria-hidden="true">→</span></Link>
         </div>
-        <div className={styles.productSummary}><div><strong>NOVARA Intelligent</strong><span>Private development preview</span></div><span className={styles.previewStatus}>Preview</span></div>
-        <p className={styles.note}>Other NOVARA products remain planned and are not currently available. We will show access here as products are released.</p>
+        <div className={styles.productSummary}><div><strong>NOVARA Intelligent</strong></div><Link className={styles.textAction} href="/app/intelligent">Open</Link></div>
       </section>
     </div>
   );

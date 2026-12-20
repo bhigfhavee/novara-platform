@@ -4,7 +4,7 @@ export type HubApplication = {
   category: string;
   audience: string;
   description: string;
-  stage: "First planned launch" | "Planned";
+  stage: "Available" | "Coming soon";
   featured?: boolean;
 };
 
@@ -12,10 +12,10 @@ export const hubApplications: readonly HubApplication[] = [
   {
     name: "NOVARA Intelligent",
     mark: "NI",
-    category: "AI workspace",
+    category: "AI assistant",
     audience: "Individuals and professionals",
-    description: "A focused workspace for research, reasoning, writing, analysis, and everyday problem solving.",
-    stage: "First planned launch",
+    description: "Explore ideas, write, learn and solve problems.",
+    stage: "Available",
     featured: true,
   },
   {
@@ -24,7 +24,7 @@ export const hubApplications: readonly HubApplication[] = [
     category: "Cloud storage",
     audience: "Individuals and teams",
     description: "A secure place to organise files, documents, and shared work across your NOVARA workspace.",
-    stage: "Planned",
+    stage: "Coming soon",
   },
   {
     name: "NOVARA Business",
@@ -32,7 +32,7 @@ export const hubApplications: readonly HubApplication[] = [
     category: "Business operations",
     audience: "Businesses and teams",
     description: "Connected tools for coordinating people, projects, and everyday business operations.",
-    stage: "Planned",
+    stage: "Coming soon",
   },
   {
     name: "NOVARA Image Studio",
@@ -40,7 +40,7 @@ export const hubApplications: readonly HubApplication[] = [
     category: "Image creation",
     audience: "Creators and businesses",
     description: "Tools for creating, refining, and editing visual content for personal and professional use.",
-    stage: "Planned",
+    stage: "Coming soon",
   },
   {
     name: "NOVARA Website Studio",
@@ -48,7 +48,7 @@ export const hubApplications: readonly HubApplication[] = [
     category: "Website creation",
     audience: "Creators and businesses",
     description: "A guided way to design, build, and publish websites without a complicated workflow.",
-    stage: "Planned",
+    stage: "Coming soon",
   },
   {
     name: "NOVARA Video Studio",
@@ -56,7 +56,7 @@ export const hubApplications: readonly HubApplication[] = [
     category: "Video creation",
     audience: "Creators and teams",
     description: "A future workspace for producing and editing video content in one connected workflow.",
-    stage: "Planned",
+    stage: "Coming soon",
   },
   {
     name: "NOVARA Education",
@@ -64,7 +64,7 @@ export const hubApplications: readonly HubApplication[] = [
     category: "Learning",
     audience: "Students and educators",
     description: "Digital learning services designed to support students, educators, and institutions.",
-    stage: "Planned",
+    stage: "Coming soon",
   },
   {
     name: "NOVARA Market",
@@ -72,6 +72,6 @@ export const hubApplications: readonly HubApplication[] = [
     category: "Marketplace",
     audience: "Customers and providers",
     description: "A planned destination to discover and access useful digital products and services.",
-    stage: "Planned",
+    stage: "Coming soon",
   },
 ];

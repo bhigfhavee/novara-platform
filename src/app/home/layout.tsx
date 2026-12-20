@@ -18,13 +18,13 @@ export default async function HomeLayout({ children }: Readonly<{ children: Reac
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
         <Link className={styles.brand} href="/home" aria-label="NOVARA Hub home">NOVARA<span>.</span></Link>
-        <p className={styles.sidebarLabel}>YOUR PLATFORM</p>
+        <p className={styles.sidebarLabel}>NOVARA HUB</p>
         <nav className={styles.navigation} aria-label="Hub navigation">
-          <Link className={styles.activeLink} href="/home" aria-current="page">Overview</Link>
-          <Link href="/app/applications">Products</Link>
-          <Link href="/app/workspaces">Workspaces</Link>
-          <Link href="/app/intelligent">Intelligent preview</Link>
-          <Link href="/account">Account settings</Link>
+          <Link className={styles.activeLink} href="/home" aria-current="page">Home</Link>
+          <Link href="/app/applications">Applications</Link>
+          <Link href="/app/intelligent">NOVARA Intelligent</Link>
+          <Link href="/account">Account</Link>
+          <Link href="/app/settings">Settings</Link>
         </nav>
         <ThemeControl />
         <div className={styles.account}>

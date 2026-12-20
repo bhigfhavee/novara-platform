@@ -28,8 +28,9 @@ describe("NOVARA authenticated home dashboard", () => {
     expect(markup).toContain("Welcome back, jay.");
     expect(markup).toContain("Product Lab");
     expect(markup).toContain("NOVARA Intelligent");
-    expect(markup).toContain("PRIVATE DEVELOPMENT PREVIEW");
-    expect(markup).toContain("not yet an operational AI assistant");
+    expect(markup).not.toContain("PRIVATE DEVELOPMENT PREVIEW");
+    expect(markup).not.toContain("not yet an operational AI assistant");
+    expect(markup).toContain('href="/app/intelligent"');
     expect(markup).toContain('href="/app/workspaces"');
     expect(markup).toContain('href="/app/applications"');
     expect(markup).toContain('href="/app/workspaces/123"');
@@ -46,7 +47,7 @@ describe("NOVARA authenticated home dashboard", () => {
   it("shows a useful empty state when there are no workspaces", async () => {
     mockSupabase([]);
     const markup = renderToStaticMarkup(await HomePage());
-    expect(markup).toContain("Your workspace starts here");
+    expect(markup).toContain("No workspaces yet");
     expect(markup).toContain("Create a workspace");
     expect(markup).toContain('href="/app/workspaces"');
   });

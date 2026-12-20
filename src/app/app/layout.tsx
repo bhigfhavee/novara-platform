@@ -15,11 +15,10 @@ export default async function PlatformLayout({ children }: Readonly<{ children: 
   return (
     <PlatformShell sidebar={(
       <aside className="platform-sidebar">
-        <Link className="wordmark" href="/">NOVARA<span>.</span></Link>
+        <Link className="wordmark" href="/home">NOVARA<span>.</span></Link>
         <p className="sidebar-label">PLATFORM</p>
         <nav aria-label="Main navigation" className="platform-nav">
-          <Link className="nav-link" href="/home">Overview</Link>
-          <Link className="nav-link" href="/app/workspaces">Workspaces</Link>
+          <Link className="nav-link" href="/home">Home</Link>
           <Link className="nav-link" href="/app/applications">Applications</Link>
           <Link className="nav-link" href="/app/intelligent">NOVARA Intelligent</Link>
           <Link className="nav-link" href="/app/settings">Settings</Link>

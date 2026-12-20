@@ -35,7 +35,6 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
       <div className="breadcrumb"><Link href="/home">NOVARA Hub</Link><span aria-hidden="true"> / </span><span>Account</span></div>
       <header className="page-heading">
         <div>
-          <p className="eyebrow">PERSONAL SETTINGS</p>
           <h1>Your account</h1>
           <p className="page-description">Manage your profile details and account access.</p>
         </div>
@@ -54,18 +53,15 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
       <section className="account-panel" aria-labelledby="profile-title">
         <div className="section-heading">
           <div><p className="eyebrow">PROFILE</p><h2 id="profile-title">Personal information</h2></div>
-          <p className="section-copy">Your display name appears in your NOVARA experience.</p>
         </div>
         <form action={updateDisplayName} className="account-form">
           <div className="account-field">
             <label htmlFor="displayName">Display name</label>
             <input id="displayName" name="displayName" type="text" defaultValue={displayName} minLength={2} maxLength={48} autoComplete="nickname" required />
-            <p>Used for display only. It does not grant permissions or change account access.</p>
           </div>
           <div className="account-field">
             <label htmlFor="accountEmail">Email address</label>
             <input id="accountEmail" type="email" value={user.email ?? ""} readOnly />
-            <p>Your sign-in email is managed by the authentication service.</p>
           </div>
           <button className="primary-button" type="submit">Save profile</button>
         </form>

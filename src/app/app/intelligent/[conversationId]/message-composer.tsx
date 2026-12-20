@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { IntelligentFilePicker } from "@/app/intelligent/intelligent-file-picker";
 
 type Props = {
   conversationId: string;
@@ -27,6 +28,8 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
   const [submittedPrompt, setSubmittedPrompt] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState("");
+  const [attachmentContent, setAttachmentContent] = useState("");
+  const [attachmentNames, setAttachmentNames] = useState<string[]>([]);
 
   function updatePrompt(value: string) {
     setPrompt(value);
@@ -39,7 +42,8 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const currentPrompt = prompt.trim();
+    const typedPrompt = prompt.trim();
+    const currentPrompt = [typedPrompt, attachmentContent].filter(Boolean).join("\n\n");
     if (!enabled || sending || !currentPrompt) return;
 
     const key = requestKey ?? crypto.randomUUID();
@@ -64,6 +68,8 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
 
       if (response.ok && response.status === 200) {
         setPrompt("");
+        setAttachmentContent("");
+        setAttachmentNames([]);
         setRequestKey(null);
         setSubmittedPrompt(null);
         setMessage("");
@@ -113,9 +119,10 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
           placeholder="Write a message to NOVARA Intelligent..."
           disabled={sending}
         />
+        <IntelligentFilePicker disabled={sending} onChange={(content, names) => { setAttachmentContent(content); setAttachmentNames(names); }} />
         <div className="intelligent-composer-footer">
           <p>Usage limits are checked before every provider request.</p>
-          <button className="primary-button" type="submit" disabled={sending || !prompt.trim()}>
+          <button className="primary-button" type="submit" disabled={sending || (!prompt.trim() && !attachmentContent)}>
             {sending ? "Sending..." : requestKey ? "Retry same request" : "Send message"}
           </button>
         </div>

@@ -46,6 +46,12 @@ export default async function HomePage() {
         </div>
         <span className={styles.featureMark} aria-hidden="true">NI</span>
       </section>
+      <section className="hub-welcome-note" aria-labelledby="welcome-title">
+        <p className={styles.eyebrow}>NOVARA · OFFICIAL</p>
+        <h2 id="welcome-title">Make NOVARA your own</h2>
+        <p>Start a conversation, personalise your account, or organise your next project.</p>
+        <Link className={styles.textAction} href="/app/welcome">Explore NOVARA <span aria-hidden="true">→</span></Link>
+      </section>
       <section className={styles.workspaceSection} aria-labelledby="workspace-title">
         <div className={styles.sectionHeading}>
           <div><p className={styles.eyebrow}>YOUR WORK</p><h2 id="workspace-title">Workspaces{workspaceCount === null ? "" : ` · ${workspaceCount}`}</h2></div>

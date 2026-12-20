@@ -955,3 +955,22 @@ body {
 .ni-chat .intelligent-message {min-width:0;overflow-wrap:anywhere;}
 .ni-chat .intelligent-message-assistant {padding-inline:4px;}
 @media(max-width:700px){.ni-top {padding:8px 12px}.ni-content {padding:12px}.ni-nav {top:61px}.ni-chat {min-height:calc(100dvh - 90px)}.ni-chat .intelligent-composer {bottom:env(safe-area-inset-bottom,0px)}}
+
+/* Shared Hub navigation. Native disclosure keeps account actions keyboard accessible. */
+.hub-sidebar {display:flex;flex-direction:column;gap:20px;position:sticky;top:0;height:100dvh;padding:24px 18px;background:var(--surface);border-right:1px solid var(--line);min-width:0;overflow:auto;}
+.hub-brand {font-size:1.15rem;font-weight:800;letter-spacing:.14em;width:fit-content;}
+.hub-brand span {color:var(--accent);}
+.hub-navigation {display:grid;gap:4px;}
+.hub-navigation a {display:flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:9px;color:var(--muted);font-size:.88rem;}
+.hub-navigation a[aria-current=page],.hub-navigation a:hover {background:var(--accent-soft);color:var(--accent-strong);}
+.hub-account {margin-top:auto;border-top:1px solid var(--line);padding-top:12px;}
+.hub-account summary {cursor:pointer;padding:10px 0;min-height:44px;color:var(--text);}
+.hub-account-email {overflow-wrap:anywhere;color:var(--muted);font-size:.78rem;}
+.hub-account a,.hub-account button {display:inline-flex;align-items:center;min-height:44px;color:var(--accent);}
+.hub-account form {margin:0;}
+.hub-welcome-note {padding:20px;border:1px solid var(--line);background:var(--surface);border-radius:14px;}
+.hub-welcome-note h2 {margin:8px 0;font-size:1.25rem;}
+.hub-welcome-note p {color:var(--muted);line-height:1.6;}
+@media(max-width:700px){.hub-sidebar {position:static;height:auto;gap:8px;padding:12px 16px;border-right:0;border-bottom:1px solid var(--line);overflow:visible;}.hub-navigation {grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;}.hub-navigation a {padding:6px 8px;}.hub-account {margin:0;padding:0;border:0;}.hub-account summary {min-height:44px;}}
+
+.ni-recent {width:min(100%,420px);text-align:left;}.ni-recent h2{font-size:1rem;margin-bottom:12px;}

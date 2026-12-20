@@ -95,7 +95,7 @@ export default async function IntelligentConversationPage({ params }: PageProps)
   if (messagesError) {
     return (
       <div className="dashboard-content intelligent-page">
-        <p className="breadcrumb"><Link href="/app/intelligent">NOVARA Intelligent</Link></p>
+        <p className="breadcrumb"><Link href="/intelligent">NOVARA Intelligent</Link></p>
         <h1>Conversation temporarily unavailable</h1>
         <p className="page-description">The conversation history could not be loaded. Please try again later.</p>
       </div>
@@ -115,7 +115,7 @@ export default async function IntelligentConversationPage({ params }: PageProps)
   return (
     <div className="dashboard-content intelligent-page">
       <div className="breadcrumb">
-        <Link href="/app/intelligent">NOVARA Intelligent</Link>
+        <Link href="/intelligent">NOVARA Intelligent</Link>
         <span aria-hidden="true"> / </span>
         <span>Conversation</span>
       </div>
@@ -128,7 +128,7 @@ export default async function IntelligentConversationPage({ params }: PageProps)
             Conversation history is visible only to its owner.
           </p>
         </div>
-        <Link className="secondary-button" href="/app/intelligent">All conversations</Link>
+        <Link className="secondary-button" href="/intelligent">All conversations</Link>
       </header>
 
       <section className="intelligent-thread" aria-label="Conversation history">

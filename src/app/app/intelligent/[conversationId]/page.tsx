@@ -9,7 +9,7 @@ type PageProps = {
 };
 
 function renderInlineMarkdown(value: string): ReactNode[] {
-  const tokenPattern = /(\\*\\*[^*]+\\*\\*|(?<!\\*)\\*[^*\\n]+\\*(?!\\*)|`[^`\\n]+`)/g;
+  const tokenPattern = /(\*\*[^*]+\*\*|(?<!\*)\*[^*\n]+\*(?!\*))/g;
   return value.split(tokenPattern).filter(Boolean).map((token, index) => {
     if (token.startsWith("**") && token.endsWith("**")) {
       return <strong key={index}>{token.slice(2, -2)}</strong>;
@@ -17,15 +17,12 @@ function renderInlineMarkdown(value: string): ReactNode[] {
     if (token.startsWith("*") && token.endsWith("*")) {
       return <em key={index}>{token.slice(1, -1)}</em>;
     }
-    if (token.startsWith("`") && token.endsWith("`")) {
-      return <code key={index}>{token.slice(1, -1)}</code>;
-    }
     return <Fragment key={index}>{token}</Fragment>;
   });
 }
 
 function renderMessageMarkdown(content: string): ReactNode {
-  const lines = content.replace(/\\r\\n?/g, "\\n").split("\\n");
+  const lines = content.replace(/\r\n?/g, "\n").split("\n");
   const blocks: ReactNode[] = [];
   let paragraph: string[] = [];
   let ordered: string[] = [];
@@ -33,24 +30,24 @@ function renderMessageMarkdown(content: string): ReactNode {
 
   const flushParagraph = () => {
     if (paragraph.length) {
-      blocks.push(<p key={`p-${blocks.length}`}>{paragraph.map((line, index) => <Fragment key={index}>{index > 0 && <br />}{renderInlineMarkdown(line)}</Fragment>)}</p>);
+      blocks.push(<p key={"p" + blocks.length}>{paragraph.map((line, index) => <Fragment key={index}>{index > 0 && <br />}{renderInlineMarkdown(line)}</Fragment>)}</p>);
       paragraph = [];
     }
   };
   const flushLists = () => {
     if (ordered.length) {
-      blocks.push(<ol key={`ol-${blocks.length}`}>{ordered.map((item, index) => <li key={index}>{renderInlineMarkdown(item)}</li>)}</ol>);
+      blocks.push(<ol key={"ol" + blocks.length}>{ordered.map((item, index) => <li key={index}>{renderInlineMarkdown(item)}</li>)}</ol>);
       ordered = [];
     }
     if (unordered.length) {
-      blocks.push(<ul key={`ul-${blocks.length}`}>{unordered.map((item, index) => <li key={index}>{renderInlineMarkdown(item)}</li>)}</ul>);
+      blocks.push(<ul key={"ul" + blocks.length}>{unordered.map((item, index) => <li key={index}>{renderInlineMarkdown(item)}</li>)}</ul>);
       unordered = [];
     }
   };
 
   for (const line of lines) {
-    const numbered = line.match(/^\\s*\\d+[.)]\\s+(.+)$/);
-    const bulleted = line.match(/^\\s*[-*+]\\s+(.+)$/);
+    const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+    const bulleted = line.match(/^\s*[-*+]\s+(.+)$/);
     if (numbered) {
       flushParagraph();
       if (unordered.length) flushLists();

@@ -119,3 +119,12 @@ This is a provider-selection and product-eligibility blocker, not a configuratio
 - The five Intelligent internal ledger tables with RLS enabled but no policies are intentionally inaccessible to browser roles; trusted server-side service-role RPCs own usage-ledger operations. Confirm browser roles have no direct table grants.
 - Leaked-password protection remains disabled in Supabase Auth and must be enabled before public launch.
 - Automated CI and isolated pgTAP checks are running against the latest pull-request commit; their final results must be recorded before merge.
+
+
+## Optional no-charge inference candidate — Cloudflare Workers AI
+
+A provider-neutral Cloudflare Workers AI adapter is available behind `NOVARA_AI_PROVIDER=cloudflare-workers-ai`. It uses the account-scoped Workers AI REST API and defaults to `@cf/meta/llama-3.1-8b-instruct`. Required server-only settings are `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`; `CLOUDFLARE_AI_MODEL` may override the default.
+
+Cloudflare currently documents a 10,000-Neuron daily free allocation on Workers Free; when the free allocation is exceeded, requests fail unless the account is on a paid plan. This is not an unlimited or guaranteed service. Before enabling this provider for NOVARA customers, verify the current Cloudflare account terms, account age eligibility, the selected third-party model licence and acceptable-use terms, regional availability, and the applicable age/safety requirements for NOVARA's broad audience. The adapter is implemented, not approved for live customer traffic.
+
+The conversation page now evaluates provider readiness using the selected provider's actual environment variables rather than stale Gemini-only variable names. This is a UI readiness check only; the API route still enforces generation enablement, credentials, Supabase service-role access, and database usage policies.

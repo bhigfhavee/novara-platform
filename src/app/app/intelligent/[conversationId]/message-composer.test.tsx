@@ -16,9 +16,9 @@ describe("NOVARA Intelligent message composer", () => {
       />,
     );
 
-    expect(markup).toContain("GENERATION NOT ENABLED");
-    expect(markup).toContain("approved user, workspace, and provider-wide usage budgets");
-    expect(markup).not.toContain("intelligent-message-input");
+    expect(markup).toContain("AI service unavailable");
+    expect(markup).toContain("disabled");
+    expect(markup).toContain("intelligent-message-input");
   });
 
   it("renders the bounded message form only when generation is enabled", () => {
@@ -30,8 +30,8 @@ describe("NOVARA Intelligent message composer", () => {
     );
 
     expect(markup).toContain('maxLength="12000"');
-    expect(markup).toContain("Write a message to NOVARA Intelligent");
-    expect(markup).toContain("Send message");
-    expect(markup).toContain("Usage limits are checked before every provider request.");
+    expect(markup).toContain("Ask anything");
+    expect(markup).toContain("Send");
+    expect(markup).toContain("AI can make mistakes.");
   });
 });

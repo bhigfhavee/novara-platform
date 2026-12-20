@@ -153,3 +153,9 @@
 @media (prefers-reduced-motion: reduce) {
   .navigation a, .workspaceCard { transition: none; }
 }
+
+/* Compact Hub presentation, preserving appearance tokens. */
+.content {gap:28px;}
+.featured {min-height:148px;}
+.workspaceCard {min-height:120px;}
+@media(max-width:700px){.sidebarLabel{display:none}.sidebar{padding:12px 16px}.navigation{margin-top:8px}.main{padding:20px 16px 36px}.heading h1{font-size:1.8rem}.featured{min-height:0;padding:20px}.content{gap:24px}.sidebar .account{display:none}.sidebar :global(.theme-control){display:none}}

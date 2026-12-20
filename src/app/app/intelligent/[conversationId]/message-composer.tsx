@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 type Props = {
@@ -27,6 +27,14 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
   const [submittedPrompt, setSubmittedPrompt] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState("");
+
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    input.style.height = "auto";
+    input.style.height = `${Math.min(input.scrollHeight, 160)}px`;
+  }, [prompt]);
 
   function updatePrompt(value: string) {
     setPrompt(value);
@@ -93,21 +101,22 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
     <section className="intelligent-composer" aria-label="Send a message">
       <form onSubmit={submit}>
         <label className="visually-hidden" htmlFor="intelligent-message-input">Write a message</label>
+        <div className="composer-input-row">
         <textarea
+          ref={inputRef}
           id="intelligent-message-input"
           value={prompt}
           onChange={(event) => updatePrompt(event.target.value)}
           maxLength={12_000}
-          rows={2}
-          placeholder="Write a message to NOVARA Intelligent..."
+          rows={1}
+          placeholder="Ask anything..."
           disabled={sending}
         />
-        <div className="intelligent-composer-footer">
-          <p>{enabled ? "AI can make mistakes." : "AI service unavailable. Your message has not been sent."}</p>
           <button className="primary-button" type="submit" disabled={!enabled || sending || !prompt.trim()}>
-            {sending ? "Sending..." : requestKey ? "Retry same request" : "Send"}
+            {sending ? "Sending..." : requestKey ? "Retry" : "Send"}
           </button>
         </div>
+        <p className="composer-disclaimer">{enabled ? "AI can make mistakes." : "AI service unavailable. Your message has not been sent."}</p>
       </form>
       {message && <p className="intelligent-composer-message" role="status">{message}</p>}
     </section>

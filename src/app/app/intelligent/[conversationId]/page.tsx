@@ -119,7 +119,7 @@ export default async function IntelligentConversationPage({ params }: PageProps)
       <section className="intelligent-thread" aria-label="Conversation history">
         {messages?.length ? messages.map((message) => (
           <article className={`intelligent-message intelligent-message-${message.role}`} key={message.id}>
-            <p className="eyebrow">{message.role === "user" ? "YOU" : "NOVARA INTELLIGENT"}</p>
+            <span className="visually-hidden">{message.role === "user" ? "You" : "Assistant"}</span>
             <div className="intelligent-message-content">{renderMessageMarkdown(message.content)}</div>
           </article>
         )) : (

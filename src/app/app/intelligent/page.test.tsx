@@ -3,30 +3,23 @@ import { describe, expect, it } from "vitest";
 import { IntelligentWorkspace } from "./workspace-view";
 
 describe("NOVARA Intelligent workspace", () => {
-  it("communicates the private workspace and keeps generation disabled", () => {
+  it("renders the standalone product prompt and chat history", () => {
+    const markup = renderToStaticMarkup(
+      <IntelligentWorkspace conversations={[]} storageReady />,
+    );
+    expect(markup).toContain("What's on your mind?");
+    expect(markup).toContain("Chat history");
+    expect(markup).toContain("Message NOVARA Intelligent");
+    expect(markup).toContain("Search your chats");
+  });
+
+  it("does not render the composer when conversation storage is unavailable", () => {
     const markup = renderToStaticMarkup(
       <IntelligentWorkspace conversations={[]} storageReady={false} />,
     );
-
-    expect(markup).toContain("NOVARA Intelligent");
     expect(markup).toContain("Storage setup pending");
-    expect(markup).toContain("A private place to develop your thinking.");
-    expect(markup).toContain("AI generation remains disabled");
-    expect(markup).toContain("Not enabled yet");
-  });
-
-  it("renders a conversation creation form only when storage is ready", () => {
-    const readyMarkup = renderToStaticMarkup(
-      <IntelligentWorkspace conversations={[]} storageReady />,
-    );
-    const pendingMarkup = renderToStaticMarkup(
-      <IntelligentWorkspace conversations={[]} storageReady={false} />,
-    );
-
-    expect(readyMarkup).toContain('name="title"');
-    expect(readyMarkup).toContain("Create conversation");
-    expect(pendingMarkup).not.toContain('name="title"');
-    expect(pendingMarkup).toContain("awaiting database review");
+    expect(markup).toContain("Conversation storage is not available");
+    expect(markup).not.toContain("Message NOVARA Intelligent");
   });
 
   it("renders saved conversations with standalone routes", () => {
@@ -40,9 +33,8 @@ describe("NOVARA Intelligent workspace", () => {
         }]}
       />,
     );
-
     expect(markup).toContain("Product research");
-    expect(markup).toContain('href="/app/intelligent/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"');
+    expect(markup).toContain('href="/intelligent/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"');
   });
 
   it("shows storage and title validation errors", () => {
@@ -52,8 +44,14 @@ describe("NOVARA Intelligent workspace", () => {
     const titleMarkup = renderToStaticMarkup(
       <IntelligentWorkspace conversations={[]} storageReady error="title" />,
     );
-
     expect(storageMarkup).toContain("database migration must be reviewed");
     expect(titleMarkup).toContain("120 characters or fewer");
+  });
+
+  it("reports when a chat search has no matching results", () => {
+    const markup = renderToStaticMarkup(
+      <IntelligentWorkspace conversations={[]} storageReady searchQuery="missing" />,
+    );
+    expect(markup).toContain("No chats match that search.");
   });
 });

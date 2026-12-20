@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import styles from "./intelligent.module.css";
 
 type Props = {
-  children: React.ReactNode;
+  children: ReactNode;
   accountLabel: string;
 };
 
@@ -41,20 +41,22 @@ export function IntelligentProductShell({ children, accountLabel }: Props) {
         <button className={styles.scrim} type="button" aria-label="Close navigation menu" onClick={() => setMenuOpen(false)} />
       ) : null}
 
-      <aside id="intelligent-navigation" className={menuOpen ? styles.drawerOpen : styles.drawer} aria-hidden={!menuOpen}>
-        <div className={styles.drawerHeading}>
-          <span className={styles.drawerBrand}>NOVARA INTELLIGENT</span>
-          <button type="button" className={styles.closeButton} onClick={() => setMenuOpen(false)} aria-label="Close menu">×</button>
-        </div>
-        <nav className={styles.navigation} aria-label="NOVARA Intelligent navigation">
-          <Link href="/intelligent" onClick={() => setMenuOpen(false)}><span aria-hidden="true">＋</span> Conversations</Link>
-          <Link href="/home" onClick={() => setMenuOpen(false)}><span aria-hidden="true">↗</span> Back to NOVARA Hub</Link>
-        </nav>
-        <div className={styles.drawerAccount}>
-          <span>ACCOUNT</span>
-          <p>{accountLabel}</p>
-        </div>
-      </aside>
+      {menuOpen ? (
+        <aside id="intelligent-navigation" className={styles.drawerOpen}>
+          <div className={styles.drawerHeading}>
+            <span className={styles.drawerBrand}>NOVARA INTELLIGENT</span>
+            <button type="button" className={styles.closeButton} onClick={() => setMenuOpen(false)} aria-label="Close menu">×</button>
+          </div>
+          <nav className={styles.navigation} aria-label="NOVARA Intelligent navigation">
+            <Link href="/intelligent" onClick={() => setMenuOpen(false)}><span aria-hidden="true">＋</span> Conversations</Link>
+            <Link href="/home" onClick={() => setMenuOpen(false)}><span aria-hidden="true">↗</span> Back to NOVARA Hub</Link>
+          </nav>
+          <div className={styles.drawerAccount}>
+            <span>ACCOUNT</span>
+            <p>{accountLabel}</p>
+          </div>
+        </aside>
+      ) : null}
 
       <main className={styles.main}>{children}</main>
     </div>

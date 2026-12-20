@@ -216,3 +216,14 @@
 .drawerEmpty { margin: 8px 12px; color: var(--muted); font-size: .76rem; }
 .navigation .drawerHistory .allHistoryLink { min-height: 36px; color: #aebaff; font-size: .76rem; }
 @media (max-width: 520px) { .drawer, .drawerOpen { width: min(350px, 88vw); } }
+
+.main :global(.intelligent-attachments) {
+  display: flex; min-height: 40px; align-items: center; flex-wrap: wrap; gap: 10px; margin: 8px 0;
+}
+.main :global(.intelligent-attach-button) {
+  display: inline-grid; width: 38px; height: 38px; place-items: center; border: 1px solid var(--line);
+  border-radius: 50%; background: #202633; color: var(--text); font-size: 1.4rem; cursor: pointer;
+}
+.main :global(.intelligent-attach-button:disabled) { cursor: not-allowed; opacity: .55; }
+.main :global(.intelligent-attachment-names) { color: var(--muted); font-size: .75rem; overflow-wrap: anywhere; }
+.main :global(.intelligent-attachments .intelligent-composer-message) { flex-basis: 100%; margin: 0; }

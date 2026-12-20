@@ -34,7 +34,7 @@ async function readBoundedJson(request: Request): Promise<{ ok: true; value: unk
       const { done, value } = await reader.read();
       if (done) break;
       totalBytes += value.byteLength;
-      if (totalBytes > 6_000_000) {
+      if (totalBytes > 4_200_000) {
         await reader.cancel();
         return { ok: false, status: 413 };
       }
@@ -127,13 +127,13 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
       return json({ error: "invalid_images" }, 400);
     }
     const match = candidate.dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
-    if (!match || match[1] !== candidate.mimeType || candidate.dataUrl.length > 2_800_000) {
+    if (!match || match[1] !== candidate.mimeType || candidate.dataUrl.length > 1_900_000) {
       return json({ error: "invalid_images" }, 400);
     }
     const bytes = Math.floor(match[2].length * 3 / 4);
-    if (bytes > 2_000_000) return json({ error: "image_too_large" }, 413);
+    if (bytes > 1_400_000) return json({ error: "image_too_large" }, 413);
     imageBytes += bytes;
-    if (imageBytes > 4_000_000) return json({ error: "images_too_large" }, 413);
+    if (imageBytes > 2_800_000) return json({ error: "images_too_large" }, 413);
     images.push({
       name: candidate.name.replace(/[\\/\\r\n]/g, "_").slice(0, 120),
       mimeType: candidate.mimeType,

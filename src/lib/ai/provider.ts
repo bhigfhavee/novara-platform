@@ -9,6 +9,8 @@ export type TextGenerationRequest = {
   prompt: string;
   systemInstruction?: string;
   maxOutputTokens?: number;
+  model?: string;
+  images?: Array<{ name: string; mimeType: string; dataUrl: string }>;
 };
 
 export type TextGenerationResponse = {

@@ -69,7 +69,8 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
 
       if (response.ok && response.status === 200) {
         setPrompt("");
-        setAttachmentContent("");\n        setImages([]);
+        setAttachmentContent("");
+        setImages([]);
 
         setRequestKey(null);
         setSubmittedPrompt(null);

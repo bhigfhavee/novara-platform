@@ -3,12 +3,16 @@ name: Database tests
 on:
   pull_request:
     branches:
+      - develop
       - feature/engineering-foundation
       - main
   push:
     branches:
+      - develop
       - feature/engineering-foundation
       - main
+      - feature/intelligent-history-and-integration
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -19,13 +23,15 @@ concurrency:
 
 jobs:
   workspace-rls:
-    name: Workspace Row Level Security (pgTAP)
+    name: Full database regression (pgTAP)
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v3
@@ -34,13 +40,6 @@ jobs:
 
       - name: Start isolated local Supabase stack
         run: supabase start
-
-      - name: Apply the reviewed schema snapshot
-        shell: bash
-        run: |
-          set -euo pipefail
-          eval "$(supabase status -o env)"
-          psql "$DB_URL" --set ON_ERROR_STOP=1 --file supabase/schema.sql
 
       - name: Run pgTAP database tests
         run: supabase test db

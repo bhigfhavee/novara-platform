@@ -123,7 +123,7 @@ This is a provider-selection and product-eligibility blocker, not a configuratio
 
 ## Optional no-charge inference candidate — Cloudflare Workers AI
 
-A provider-neutral Cloudflare Workers AI adapter is available behind `NOVARA_AI_PROVIDER=cloudflare-workers-ai`. It uses the account-scoped Workers AI REST API and defaults to `@cf/meta/llama-3.1-8b-instruct`. Required server-only settings are `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`; `CLOUDFLARE_AI_MODEL` may override the default.
+A provider-neutral Cloudflare Workers AI adapter is available behind `NOVARA_AI_PROVIDER=cloudflare-workers-ai`. It uses the account-scoped Workers AI REST API and defaults to `@cf/meta/llama-3.3-70b-instruct-fp8-fast`. Required server-only settings are `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`; `CLOUDFLARE_AI_MODEL` may override the default.
 
 Cloudflare currently documents a 10,000-Neuron daily free allocation on Workers Free; when the free allocation is exceeded, requests fail unless the account is on a paid plan. This is not an unlimited or guaranteed service. Before enabling this provider for NOVARA customers, verify the current Cloudflare account terms, account age eligibility, the selected third-party model licence and acceptable-use terms, regional availability, and the applicable age/safety requirements for NOVARA's broad audience. The adapter is implemented, not approved for live customer traffic.
 

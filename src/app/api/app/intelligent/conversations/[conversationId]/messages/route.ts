@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { generateWithOpenAI } from "@/lib/ai/openai";
+import { generateWithCloudflareWorkersAI } from "@/lib/ai/cloudflare-workers-ai";
 import {
   buildIntelligentProviderPrompt,
   runIntelligentGeneration,
@@ -133,8 +134,17 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
   }
 
   const providerId = process.env.NOVARA_AI_PROVIDER ?? "openai";
-  const model = process.env.OPENAI_MODEL;
-  if (providerId !== "openai" || !process.env.OPENAI_API_KEY || !model) {
+  const model = providerId === "openai"
+    ? process.env.OPENAI_MODEL
+    : providerId === "cloudflare-workers-ai"
+      ? (process.env.CLOUDFLARE_AI_MODEL ?? "@cf/meta/llama-3.3-70b-instruct-fp8-fast")
+      : undefined;
+  const providerConfigured = providerId === "openai"
+    ? Boolean(process.env.OPENAI_API_KEY && model)
+    : providerId === "cloudflare-workers-ai"
+      ? Boolean(process.env.CLOUDFLARE_API_TOKEN && process.env.CLOUDFLARE_ACCOUNT_ID && model)
+      : false;
+  if (!providerConfigured || !model) {
     return json({ error: "provider_not_configured" }, 503);
   }
 
@@ -214,7 +224,9 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
         if (error) throw new Error("assistant_message_lookup_failed");
         return data;
       },
-      generate: (input) => generateWithOpenAI(input),
+      generate: (input) => providerId === "cloudflare-workers-ai"
+        ? generateWithCloudflareWorkersAI(input)
+        : generateWithOpenAI(input),
       finalize: (input) => ledger.finalize(input),
       release: (reservationId) => ledger.release(reservationId),
       markUncertain: (reservationId) => ledger.markUncertain(reservationId),

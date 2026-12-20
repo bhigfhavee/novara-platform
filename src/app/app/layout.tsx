@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PlatformShell } from "./platform-shell";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/auth/actions";
@@ -12,7 +13,7 @@ export default async function PlatformLayout({ children }: Readonly<{ children: 
   if (!user) redirect("/login?error=session&next=%2Fapp");
 
   return (
-    <div className="platform-shell">
+    <PlatformShell sidebar={(
       <aside className="platform-sidebar">
         <Link className="wordmark" href="/">NOVARA<span>.</span></Link>
         <p className="sidebar-label">PLATFORM</p>
@@ -29,7 +30,6 @@ export default async function PlatformLayout({ children }: Readonly<{ children: 
           <form action={signOut}><button className="text-button" type="submit">Sign out</button></form>
         </div>
       </aside>
-      <main className="platform-main">{children}</main>
-    </div>
+    )}>{children}</PlatformShell>
   );
 }

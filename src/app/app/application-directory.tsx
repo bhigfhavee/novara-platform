@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { hubApplications } from "../../lib/hub-applications";
 
 export function ApplicationDirectory() {
@@ -32,7 +33,7 @@ export function ApplicationDirectory() {
             </div>
             <div className="application-card-footer">
               <span className="application-audience">{application.audience}</span>
-              <span className="application-sequence">0{index + 1}</span>
+              {application.name === "NOVARA Intelligent" ? <Link className="secondary-button" href="/app/intelligent">Open Intelligent</Link> : <span className="application-sequence">0{index + 1}</span>}
             </div>
           </article>
         ))}

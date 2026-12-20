@@ -89,17 +89,6 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
     }
   }
 
-  if (!enabled) {
-    return (
-      <section className="intelligent-generation-notice" aria-label="Generation status">
-        <p className="eyebrow">GENERATION NOT ENABLED</p>
-        <p>
-          The OpenAI generation adapter is implemented, but generation remains disabled until provider eligibility, server-side credentials, and owner-approved user, workspace, and provider-wide usage budgets are verified.
-        </p>
-      </section>
-    );
-  }
-
   return (
     <section className="intelligent-composer" aria-label="Send a message">
       <form onSubmit={submit}>
@@ -109,14 +98,14 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
           value={prompt}
           onChange={(event) => updatePrompt(event.target.value)}
           maxLength={12_000}
-          rows={3}
+          rows={2}
           placeholder="Write a message to NOVARA Intelligent..."
           disabled={sending}
         />
         <div className="intelligent-composer-footer">
-          <p>Usage limits are checked before every provider request.</p>
-          <button className="primary-button" type="submit" disabled={sending || !prompt.trim()}>
-            {sending ? "Sending..." : requestKey ? "Retry same request" : "Send message"}
+          <p>{enabled ? "AI can make mistakes." : "AI service unavailable. Your message has not been sent."}</p>
+          <button className="primary-button" type="submit" disabled={!enabled || sending || !prompt.trim()}>
+            {sending ? "Sending..." : requestKey ? "Retry same request" : "Send"}
           </button>
         </div>
       </form>

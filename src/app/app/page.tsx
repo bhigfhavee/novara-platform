@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ApplicationDirectory } from "./application-directory";
 
 export default function HubOverviewPage() {
   return (
@@ -10,6 +11,7 @@ export default function HubOverviewPage() {
           <p className="page-description">Manage your workspaces and explore the NOVARA application ecosystem.</p>
         </div>
       </header>
+      <ApplicationDirectory />
       <div className="hub-destination-grid">
         <Link className="hub-destination-card" href="/app/workspaces">
           <span className="hub-destination-index">01 / ORGANISATION</span>

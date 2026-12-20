@@ -81,13 +81,17 @@ export async function generateWithCloudflareWorkersAI(
   }
 
   const config = options.config ?? readConfig();
-  validateModel(config.model);
+  const model = request.model ?? config.model;
+  validateModel(model);
+  if (request.images && (request.images.length < 1 || request.images.length > 2 || request.images.some((image) => !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(image.dataUrl)))) {
+    throw new CloudflareWorkersAIError("invalid_request", "Image attachments are invalid or exceed the supported count.");
+  }
   const fetcher = options.fetcher ?? fetch;
 
   let response: Response;
   try {
     response = await fetcher(
-      `${API_BASE}/${config.accountId}/ai/run/${config.model}`,
+      `${API_BASE}/${config.accountId}/ai/run/${model}`,
       {
         method: "POST",
         headers: {
@@ -100,7 +104,15 @@ export async function generateWithCloudflareWorkersAI(
               role: "system",
               content: request.systemInstruction ?? "You are NOVARA Intelligent, a precise and helpful general-purpose assistant.",
             },
-            { role: "user", content: request.prompt },
+            {
+              role: "user",
+              content: request.images?.length
+                ? [
+                    { type: "text", text: request.prompt },
+                    ...request.images.map((image) => ({ type: "image_url", image_url: { url: image.dataUrl } })),
+                  ]
+                : request.prompt,
+            },
           ],
           max_tokens: request.maxOutputTokens ?? 512,
         }),
@@ -132,7 +144,7 @@ export async function generateWithCloudflareWorkersAI(
 
   const text = extractText(payload);
   if (!text) throw new CloudflareWorkersAIError("empty_response", "Cloudflare Workers AI returned no text.", response.status);
-  return { text, model: config.model, usage: extractUsage(payload) };
+  return { text, model, usage: extractUsage(payload) };
 }
 
 export const cloudflareWorkersAIProvider: AITextProvider = {

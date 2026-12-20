@@ -98,14 +98,6 @@ export function IntelligentWorkspace({ conversations, storageReady, error }: Pro
         )}
       </section>
 
-      <section className="intelligent-next" aria-labelledby="next-title">
-        <p className="eyebrow">AI GENERATION STATUS</p>
-        <h2 id="next-title">Not enabled yet</h2>
-        <p>
-          The provider adapter exists, but live requests are intentionally unavailable until durable
-          quotas, rate limits, spend controls, and privacy terms are validated.
-        </p>
-      </section>
     </div>
   );
 }

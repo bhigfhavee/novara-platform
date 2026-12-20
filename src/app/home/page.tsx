@@ -42,8 +42,8 @@ export default async function HomePage() {
         <div className={styles.featuredCopy}>
           <p className={styles.eyebrow}>PRIVATE DEVELOPMENT PREVIEW</p>
           <h2 id="featured-title">NOVARA Intelligent</h2>
-          <p>The first product being prepared for the NOVARA ecosystem. The current preview is not yet an operational AI assistant.</p>
-          <Link className={styles.textAction} href="/app/intelligent">View development preview <span aria-hidden="true">→</span></Link>
+          <p>A standalone AI workspace for research, reasoning, writing, and everyday problem solving.</p>
+          <Link className={styles.textAction} href="/intelligent">Open NOVARA Intelligent <span aria-hidden="true">→</span></Link>
         </div>
         <span className={styles.featureMark} aria-hidden="true">NI</span>
       </section>

@@ -19,25 +19,24 @@ const ERROR_MESSAGES: Record<string, string> = {
   request_already_in_progress: "This request is already in progress. Refresh this conversation later.",
   request_no_longer_retriable: "This request cannot be retried safely. Edit the message to create a new request.",
   generation_temporarily_unavailable: "Generation is temporarily unavailable. No new provider request was started.",
+  image_provider_unavailable: "Image understanding is not enabled for the configured AI provider.",
+  invalid_images: "One of the selected images is invalid. Please choose a JPG, PNG or WebP image.",
+  image_too_large: "Each compressed image must be 2 MB or smaller.",
+  images_too_large: "The combined image attachments exceed the 4 MB limit.",
 };
 
 export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
   const router = useRouter();
   const [prompt, setPrompt] = useState("");
   const [requestKey, setRequestKey] = useState<string | null>(null);
-  const [submittedPrompt, setSubmittedPrompt] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState("");
-  const [attachmentContent, setAttachmentContent] = useState("");\n  const [images, setImages] = useState<IntelligentImageAttachment[]>([]);
+  const [attachmentContent, setAttachmentContent] = useState("");
+  const [images, setImages] = useState<IntelligentImageAttachment[]>([]);
 
-
-  function updatePrompt(value: string) {
-    setPrompt(value);
-    if (submittedPrompt !== null && value !== submittedPrompt) {
-      setRequestKey(null);
-      setSubmittedPrompt(null);
-      setMessage("");
-    }
+  function resetRetryState() {
+    setRequestKey(null);
+    setMessage("");
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -45,17 +44,19 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
     const typedPrompt = prompt.trim();
     const currentPrompt = [typedPrompt, attachmentContent].filter(Boolean).join("\n\n");
     if (!enabled || sending || (!currentPrompt && images.length === 0)) return;
-    if (currentPrompt.length > 12_000) { setMessage("Your message and attachments must stay under 12,000 characters combined."); return; }
+    if (currentPrompt.length > 12_000) {
+      setMessage("Your message and attachments must stay under 12,000 characters combined.");
+      return;
+    }
 
     const key = requestKey ?? crypto.randomUUID();
     setRequestKey(key);
-    setSubmittedPrompt(currentPrompt);
     setSending(true);
     setMessage("");
 
     try {
       const response = await fetch(
-        `/api/app/intelligent/conversations/${conversationId}/messages`,
+        "/api/app/intelligent/conversations/" + conversationId + "/messages",
         {
           method: "POST",
           headers: {
@@ -71,9 +72,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
         setPrompt("");
         setAttachmentContent("");
         setImages([]);
-
         setRequestKey(null);
-        setSubmittedPrompt(null);
         setMessage("");
         router.refresh();
         return;
@@ -81,14 +80,12 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
 
       if (body.error === "provider_rejected_request" || body.error === "message_storage_unavailable") {
         setRequestKey(null);
-        setSubmittedPrompt(null);
       }
-
       if (body.userMessageId) router.refresh();
 
       setMessage(
         ERROR_MESSAGES[body.error ?? body.status ?? ""] ??
-        "The request could not be completed. The same request key has been retained to prevent duplicate provider calls.",
+        "The request could not be completed. Retry without changing the message to reuse the same request key.",
       );
     } catch {
       setMessage("The connection was interrupted. Retry without changing the message to reuse the same request key.");
@@ -115,13 +112,23 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
         <textarea
           id="intelligent-message-input"
           value={prompt}
-          onChange={(event) => updatePrompt(event.target.value)}
+          onChange={(event) => {
+            setPrompt(event.target.value);
+            resetRetryState();
+          }}
           maxLength={12_000}
           rows={3}
           placeholder="Write a message to NOVARA Intelligent..."
           disabled={sending}
         />
-        <IntelligentFilePicker disabled={sending} onChange={(content, _names, selectedImages) => { setAttachmentContent(content); setImages(selectedImages ?? []); setRequestKey(null); setSubmittedPrompt(null); setMessage(""); }} />
+        <IntelligentFilePicker
+          disabled={sending}
+          onChange={(content, _names, selectedImages) => {
+            setAttachmentContent(content);
+            setImages(selectedImages ?? []);
+            resetRetryState();
+          }}
+        />
         <div className="intelligent-composer-footer">
           <p>Usage limits are checked before every provider request.</p>
           <button className="primary-button" type="submit" disabled={sending || (!prompt.trim() && !attachmentContent && images.length === 0)}>
@@ -129,7 +136,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
           </button>
         </div>
       </form>
-      {message && <p className="intelligent-composer-message" role="status">{message}</p>}
+      {message ? <p className="intelligent-composer-message" role="status">{message}</p> : null}
     </section>
   );
 }

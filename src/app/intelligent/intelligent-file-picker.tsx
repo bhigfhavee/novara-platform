@@ -2,19 +2,53 @@
 
 import { useRef, useState } from "react";
 
+export type IntelligentImageAttachment = {
+  name: string;
+  mimeType: string;
+  dataUrl: string;
+};
+
 type Props = {
-  onChange: (content: string, names: string[]) => void;
+  onChange: (content: string, names: string[], images?: IntelligentImageAttachment[]) => void;
   disabled?: boolean;
 };
 
 const MAX_FILES = 3;
-const MAX_FILE_BYTES = 8 * 1024;
-const MAX_TOTAL_BYTES = 8 * 1024;
+const MAX_DOCUMENT_BYTES = 8 * 1024;
+const MAX_IMAGE_BYTES = 2_000_000;
 const ALLOWED_EXTENSIONS = new Set(["txt", "md", "csv", "json", "log"]);
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+function readAsDataUrl(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("image_read_failed"));
+    reader.onerror = () => reject(new Error("image_read_failed"));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function compressImage(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("image_processing_unavailable");
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((value) => value ? resolve(value) : reject(new Error("image_processing_failed")), "image/jpeg", 0.82);
+  });
+  if (blob.size > MAX_IMAGE_BYTES) throw new Error("image_too_large");
+  return blob;
+}
 
 export function IntelligentFilePicker({ onChange, disabled = false }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [names, setNames] = useState<string[]>([]);
+  const [previews, setPreviews] = useState<IntelligentImageAttachment[]>([]);
   const [error, setError] = useState("");
 
   async function selectFiles(event: React.ChangeEvent<HTMLInputElement>) {
@@ -22,33 +56,67 @@ export function IntelligentFilePicker({ onChange, disabled = false }: Props) {
     event.target.value = "";
     setError("");
     if (files.length > MAX_FILES) {
-      setError("Attach up to three text documents at a time.");
+      setError("Attach up to three files at a time.");
       return;
     }
 
     const parts: string[] = [];
     const selectedNames: string[] = [];
-    let total = 0;
-    for (const file of files) {
-      const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-      if (!ALLOWED_EXTENSIONS.has(extension)) {
-        setError("This first release supports TXT, Markdown, CSV, JSON and LOG files. Image and PDF understanding is not enabled yet.");
-        return;
+    const images: IntelligentImageAttachment[] = [];
+    let documentBytes = 0;
+    let imageBytes = 0;
+
+    try {
+      for (const file of files) {
+        if (ALLOWED_IMAGE_TYPES.has(file.type)) {
+          if (images.length >= 2) {
+            setError("Attach up to two pictures per message.");
+            return;
+          }
+          const blob = await compressImage(file);
+          imageBytes += blob.size;
+          if (imageBytes > 4_000_000) {
+            setError("Keep combined pictures under 4 MB.");
+            return;
+          }
+          const dataUrl = await readAsDataUrl(blob);
+          images.push({ name: file.name.slice(0, 120), mimeType: "image/jpeg", dataUrl });
+          selectedNames.push(file.name);
+          continue;
+        }
+
+        const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+        if (!ALLOWED_EXTENSIONS.has(extension)) {
+          setError("Supported pictures: JPG, PNG and WebP. Supported documents: TXT, Markdown, CSV, JSON and LOG.");
+          return;
+        }
+        if (file.size > MAX_DOCUMENT_BYTES) {
+          setError("Each text document must be 8 KB or smaller in this preview.");
+          return;
+        }
+        documentBytes += file.size;
+        if (documentBytes > MAX_DOCUMENT_BYTES) {
+          setError("Keep combined text documents under 8 KB.");
+          return;
+        }
+        parts.push(`[Attached document: ${file.name}]\n${await file.text()}`);
+        selectedNames.push(file.name);
       }
-      if (file.size > MAX_FILE_BYTES) {
-        setError("Each document must be 10 KB or smaller in this preview.");
-        return;
-      }
-      total += file.size;
-      if (total > MAX_TOTAL_BYTES) {
-        setError("Keep combined attachments under 8 KB for this preview.");
-        return;
-      }
-      parts.push(`[Attached document: ${file.name}]\n${await file.text()}`);
-      selectedNames.push(file.name);
+    } catch {
+      setError("The selected picture could not be prepared. Try another JPG, PNG or WebP image.");
+      return;
     }
+
     setNames(selectedNames);
-    onChange(parts.join("\n\n"), selectedNames);
+    setPreviews(images);
+    onChange(parts.join("\n\n"), selectedNames, images);
+  }
+
+  function clearAttachments() {
+    setNames([]);
+    setPreviews([]);
+    setError("");
+    onChange("", [], []);
   }
 
   return (
@@ -58,7 +126,7 @@ export function IntelligentFilePicker({ onChange, disabled = false }: Props) {
         className="visually-hidden"
         type="file"
         multiple
-        accept=".txt,.md,.csv,.json,.log,text/plain,text/markdown,text/csv,application/json"
+        accept="image/jpeg,image/png,image/webp,.txt,.md,.csv,.json,.log,text/plain,text/markdown,text/csv,application/json"
         onChange={selectFiles}
         disabled={disabled}
       />
@@ -67,10 +135,14 @@ export function IntelligentFilePicker({ onChange, disabled = false }: Props) {
         className="intelligent-attach-button"
         onClick={() => inputRef.current?.click()}
         disabled={disabled}
-        aria-label="Attach text documents"
-        title="Attach text documents"
+        aria-label="Attach pictures or files"
+        title="Attach pictures or files"
       >＋</button>
+      {previews.map((image) => (
+        <img className="intelligent-image-preview" key={image.name} src={image.dataUrl} alt={image.name} />
+      ))}
       {names.length ? <span className="intelligent-attachment-names">{names.join(", ")}</span> : null}
+      {names.length ? <button type="button" className="intelligent-attachment-clear" onClick={clearAttachments} disabled={disabled}>Remove attachments</button> : null}
       {error ? <p className="intelligent-composer-message" role="alert">{error}</p> : null}
     </div>
   );

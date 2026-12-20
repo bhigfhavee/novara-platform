@@ -68,4 +68,46 @@ describe("Cloudflare Workers AI adapter", () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ result: {}, success: true }), { status: 200 }));
     await expect(generateWithCloudflareWorkersAI({ prompt: "Hello" }, { config, fetcher })).rejects.toMatchObject({ code: "empty_response" });
   });
+  it("routes image prompts to a vision model and sends the image as multimodal content", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      result: {
+        response: "The image shows a red car.",
+        usage: { input_tokens: 120, output_tokens: 9, total_tokens: 129 },
+      },
+      success: true,
+      errors: [],
+    }), { status: 200, headers: { "Content-Type": "application/json" } }));
+
+    const image = {
+      name: "car.jpg",
+      mimeType: "image/jpeg",
+      dataUrl: "data:image/jpeg;base64,aGVsbG8=",
+    };
+    const result = await generateWithCloudflareWorkersAI({
+      prompt: "Describe this picture.",
+      model: "@cf/qwen/qwen3.8-27b",
+      images: [image],
+      maxOutputTokens: 128,
+    }, { config, fetcher });
+
+    expect(result.model).toBe("@cf/qwen/qwen3.8-27b");
+    expect(result.text).toBe("The image shows a red car.");
+    const [url, init] = fetcher.mock.calls[0];
+    expect(url).toContain("/ai/run/@cf/qwen/qwen3.8-27b");
+    const body = JSON.parse(String(init?.body));
+    expect(body.messages[1].content).toEqual([
+      { type: "text", text: "Describe this picture." },
+      { type: "image_url", image_url: { url: image.dataUrl } },
+    ]);
+  });
+
+  it("rejects malformed image data before calling the provider", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    await expect(generateWithCloudflareWorkersAI({
+      prompt: "Describe this picture.",
+      images: [{ name: "bad.svg", mimeType: "image/svg+xml", dataUrl: "data:image/svg+xml;base64,PHN2Zz4=" }],
+    }, { config, fetcher })).rejects.toMatchObject({ code: "invalid_request" });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
 });

@@ -40,8 +40,15 @@ export default async function IntelligentConversationPage({ params }: PageProps)
     );
   }
 
+  const providerId = process.env.NOVARA_AI_PROVIDER ?? "openai";
+  const providerConfigured = providerId === "openai"
+    ? Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_MODEL)
+    : providerId === "cloudflare-workers-ai"
+      ? Boolean(process.env.CLOUDFLARE_API_TOKEN && process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_AI_MODEL)
+      : false;
   const generationEnabled = process.env.NOVARA_INTELLIGENT_GENERATION_ENABLED === "true"
-    && Boolean(process.env.GOOGLE_AI_API_KEY && process.env.GOOGLE_AI_MODEL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+    && providerConfigured
+    && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
 
   return (
     <div className="dashboard-content intelligent-page">

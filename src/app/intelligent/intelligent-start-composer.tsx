@@ -11,19 +11,24 @@ export function IntelligentStartComposer() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [attachmentContent, setAttachmentContent] = useState("");
-  const [attachmentNames, setAttachmentNames] = useState<string[]>([]);\n  const [images, setImages] = useState<IntelligentImageAttachment[]>([]);
+  const [attachmentNames, setAttachmentNames] = useState<string[]>([]);
+  const [images, setImages] = useState<IntelligentImageAttachment[]>([]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = prompt.trim();
     const fullPrompt = [value, attachmentContent].filter(Boolean).join("\n\n");
     if ((!fullPrompt && images.length === 0) || sending) return;
-    if (fullPrompt.length > 12_000) { setError("Your message and attachments must stay under 12,000 characters combined."); return; }
+    if (fullPrompt.length > 12_000) {
+      setError("Your message and attachments must stay under 12,000 characters combined.");
+      return;
+    }
     setSending(true);
     setError("");
     try {
-      const { id } = await createIntelligentConversationForPrompt((value || attachmentNames.join(", ")).slice(0, 72));
-      const response = await fetch(`/api/app/intelligent/conversations/${id}/messages`, {
+      const title = (value || attachmentNames.join(", ") || "Image analysis").slice(0, 72);
+      const { id } = await createIntelligentConversationForPrompt(title);
+      const response = await fetch("/api/app/intelligent/conversations/" + id + "/messages", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -33,7 +38,7 @@ export function IntelligentStartComposer() {
       });
       const body = await response.json().catch(() => ({})) as { error?: string };
       if (!response.ok) {
-        router.push(`/intelligent/${id}`);
+        router.push("/intelligent/" + id);
         router.refresh();
         setError(body.error ?? "The message could not be sent. You can retry in the conversation.");
         return;
@@ -42,7 +47,7 @@ export function IntelligentStartComposer() {
       setAttachmentContent("");
       setAttachmentNames([]);
       setImages([]);
-      router.push(`/intelligent/${id}`);
+      router.push("/intelligent/" + id);
       router.refresh();
     } catch (cause) {
       setError(cause instanceof Error && cause.message === "authentication_required"
@@ -66,7 +71,14 @@ export function IntelligentStartComposer() {
           placeholder="What's on your mind?"
           disabled={sending}
         />
-        <IntelligentFilePicker disabled={sending} onChange={(content, names, selectedImages) => { setAttachmentContent(content); setAttachmentNames(names); setImages(selectedImages ?? []); }} />
+        <IntelligentFilePicker
+          disabled={sending}
+          onChange={(content, names, selectedImages) => {
+            setAttachmentContent(content);
+            setAttachmentNames(names);
+            setImages(selectedImages ?? []);
+          }}
+        />
         <div className="intelligent-composer-footer">
           <p>Usage limits are checked before every provider request.</p>
           <button className="primary-button" type="submit" disabled={sending || (!prompt.trim() && !attachmentContent && images.length === 0)}>

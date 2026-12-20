@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { createIntelligentConversation } from "./actions";
+import { IntelligentStartComposer } from "@/app/intelligent/intelligent-start-composer";
 
 type Conversation = {
   id: string;
@@ -11,9 +11,10 @@ type Props = {
   conversations: Conversation[];
   storageReady: boolean;
   error?: string;
+  searchQuery?: string;
 };
 
-export function IntelligentWorkspace({ conversations, storageReady, error }: Props) {
+export function IntelligentWorkspace({ conversations, storageReady, error, searchQuery = "" }: Props) {
   return (
     <div className="dashboard-content intelligent-page">
       <div className="breadcrumb">
@@ -42,60 +43,45 @@ export function IntelligentWorkspace({ conversations, storageReady, error }: Pro
         <p className="form-message" role="alert">Conversation titles must be 120 characters or fewer.</p>
       )}
 
-      <section className="intelligent-connection" aria-labelledby="connection-title">
-        <div className="intelligent-connection-mark" aria-hidden="true">NI</div>
-        <div>
-          <p className="eyebrow">PRIVATE DEVELOPMENT</p>
-          <h2 id="connection-title">A private place to develop your thinking.</h2>
-          <p>
-            Conversations are designed to be private to your account. Use NOVARA Intelligent for research,
-            reasoning, writing, and practical problem solving.
-          </p>
-        </div>
+      <section className="intelligent-start" aria-labelledby="intelligent-start-title">
+        <p className="eyebrow">YOUR AI WORKSPACE</p>
+        <h1 id="intelligent-start-title">What's on your mind?</h1>
+        <p className="page-description">Ask a question, explore an idea, or get help with a task.</p>
+        {storageReady ? <IntelligentStartComposer /> : (
+          <p className="intelligent-empty">Conversation storage is not available. Please try again later.</p>
+        )}
       </section>
 
       <section className="intelligent-conversations" aria-labelledby="conversations-title">
         <div className="section-heading">
           <div>
             <p className="eyebrow">YOUR WORKSPACE</p>
-            <h2 id="conversations-title">Recent chats</h2>
+            <h2 id="conversations-title">Chat history</h2>
           </div>
           <span className="section-copy">{conversations.length} saved</span>
         </div>
-
-        {storageReady ? (
-          <>
-            <form action={createIntelligentConversation} className="intelligent-create-form">
-              <label htmlFor="conversation-title">Start a new chat</label>
-              <div className="intelligent-create-row">
-                <input id="conversation-title" name="title" maxLength={120} placeholder="Give this conversation a title" />
-                <button className="primary-button" type="submit">Create conversation</button>
-              </div>
-            </form>
-            {conversations.length ? (
-              <ul className="intelligent-conversation-list">
-                {conversations.map((conversation) => (
-                  <li key={conversation.id}>
-                    <Link href={`/intelligent/${conversation.id}`}>
-                      <span>{conversation.title}</span>
-                      <time dateTime={conversation.updated_at}>
-                        {new Date(conversation.updated_at).toLocaleDateString()}
-                      </time>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="intelligent-empty">Your conversations will appear here. Start with a new one above.</p>
-            )}
-          </>
+        <form action="/intelligent" method="get" className="intelligent-search-form">
+          <label className="visually-hidden" htmlFor="intelligent-chat-search">Search chat history</label>
+          <input id="intelligent-chat-search" type="search" name="search" defaultValue={searchQuery} placeholder="Search your chats..." />
+          <button className="secondary-button" type="submit">Search</button>
+        </form>
+        {conversations.length ? (
+          <ul className="intelligent-conversation-list">
+            {conversations.map((conversation) => (
+              <li key={conversation.id}>
+                <Link href={`/intelligent/${conversation.id}`}>
+                  <span>{conversation.title}</span>
+                  <time dateTime={conversation.updated_at}>
+                    {new Date(conversation.updated_at).toLocaleDateString()}
+                  </time>
+                </Link>
+              </li>
+            ))}
+          </ul>
         ) : (
-          <p className="intelligent-empty">
-            Conversation storage is awaiting database review and migration approval.
-          </p>
+          <p className="intelligent-empty">{searchQuery ? "No chats match that search." : "Your chat history will appear here."}</p>
         )}
       </section>
-
     </div>
   );
 }

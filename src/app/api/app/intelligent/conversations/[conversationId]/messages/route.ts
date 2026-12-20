@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { DEFAULT_CONVERSATION_TITLE, deriveConversationTitle } from "@/lib/ai/conversation-title";
 import { generateWithOpenAI } from "@/lib/ai/openai";
 import { generateWithCloudflareWorkersAI } from "@/lib/ai/cloudflare-workers-ai";
 import {
@@ -122,7 +123,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
 
   const { data: conversation, error: conversationError } = await supabase
     .from("intelligent_conversations")
-    .select("id, workspace_id")
+    .select("id, workspace_id, title")
     .eq("id", conversationId)
     .maybeSingle();
 
@@ -212,6 +213,14 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
           .single();
 
         if (error || !data) throw new Error("user_message_insert_failed");
+        // A descriptive title is a convenience, never a generation prerequisite.
+        if (conversation.title === DEFAULT_CONVERSATION_TITLE && recentHistory.length === 0) {
+          try {
+            await supabase.from("intelligent_conversations")
+              .update({ title: deriveConversationTitle(content) })
+              .eq("id", conversationId).eq("owner_id", user.id).eq("title", DEFAULT_CONVERSATION_TITLE);
+          } catch { /* Do not interfere with usage accounting or the saved prompt. */ }
+        }
         return data;
       },
       getAssistantMessage: async (reservationId) => {

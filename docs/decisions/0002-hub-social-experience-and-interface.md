@@ -26,5 +26,11 @@ First copy/navigation changes committed in b418f46. Compact composer and present
 - Private-by-default, explicit opt-in profile creation. Separate from account authentication metadata; no email copied into social profiles.
 - Lowercase ASCII handles, database unique constraint, official names and NOVARA prefix reserved. Initial usernames are immutable; deletion releases the handle. Display name is untrusted and never establishes official status.
 - Initial authorization is owner-only for create/read/update/delete. No anonymous reads, no public discovery, no user-generated official badges. No automatic social enrollment.
-- Deployment feature flag NOVARA_SOCIAL_PROFILES_ENABLED must remain off until the migration and RLS tests pass on a dedicated test environment. Schema candidate in supabase/drafts/social_profiles.sql, not applied to the live project. CI generates the migration filename and tests the candidate locally.
+- Deployment feature flag NOVARA_SOCIAL_PROFILES_ENABLED must remain off until the migration and RLS tests pass on a dedicated test environment. The CLI-generated migration is now committed as supabase/migrations/20261220205437_social_profiles.sql, not applied to the live project. The first isolated run applied the migration and passed 17 of 20 checks; three tests aborted due to invalid nested SQL syntax. Corrected tests and a full database regression run are required.
 - Release blockers: moderation, reporting, bidirectional blocking, handle abuse/rate limits, account lifecycle and public discovery policies. Following and posts deliberately deferred until these controls are implemented. No claim of production readiness.
+
+## Intelligent conversation refinements — 2026-12-20
+
+- Rename only the authenticated user's own chat. Copy response text locally, without provider calls. Show the newest 100 messages in chronological order; older history is retained and requires pagination in a later change.
+- Use the first successfully stored prompt as a deterministic title for default-titled conversations. No additional AI calls. Title updates are best-effort and must not change generation or usage outcomes.
+- Do not add a permanent delete control until deletion during generation and accounting reconciliation are reviewed. Regeneration and streaming remain separate changes requiring usage/idempotency review.

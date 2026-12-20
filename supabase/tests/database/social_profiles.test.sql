@@ -28,9 +28,12 @@ set local "request.jwt.claim.sub" = 'b2222222-2222-4222-8222-222222222222';
 select is((select count(*)::int from public.social_profiles),0,'private profile hidden from another member');
 select throws_ok($$ insert into public.social_profiles(username,display_name) values ('member_a','Impostor') $$,'23505',null::text,'username globally unique');
 select lives_ok($$ insert into public.social_profiles(username,display_name) values ('member_b','Member B') $$,'second member can opt in');
-select is((with changed as (update public.social_profiles set bio='Tampered' where username='member_a' returning 1) select count(*)::int from changed),0,'cross-user update denied');
-select is((with removed as (delete from public.social_profiles where username='member_a' returning 1) select count(*)::int from removed),0,'cross-user delete denied');
-select is((with removed as (delete from public.social_profiles where username='member_b' returning 1) select count(*)::int from removed),1,'owner can opt out');
+with changed as (update public.social_profiles set bio='Tampered' where username='member_a' returning 1)
+select is(count(*)::int,0,'cross-user update denied') from changed;
+with removed as (delete from public.social_profiles where username='member_a' returning 1)
+select is(count(*)::int,0,'cross-user delete denied') from removed;
+with removed as (delete from public.social_profiles where username='member_b' returning 1)
+select is(count(*)::int,1,'owner can opt out') from removed;
 reset role;
 select * from finish();
 rollback;

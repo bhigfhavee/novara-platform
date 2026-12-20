@@ -3,9 +3,12 @@ import { notFound } from "next/navigation";
 import { Fragment, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { IntelligentMessageComposer } from "./message-composer";
+import { CopyMessage } from "./copy-message";
+import { renameIntelligentConversation } from "../actions";
 
 type PageProps = {
   params: Promise<{ conversationId: string }>;
+  searchParams: Promise<{ error?: string }>;
 };
 
 function renderInlineMarkdown(value: string): ReactNode[] {
@@ -71,8 +74,8 @@ function renderMessageMarkdown(content: string): ReactNode {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export default async function IntelligentConversationPage({ params }: PageProps) {
-  const { conversationId } = await params;
+export default async function IntelligentConversationPage({ params, searchParams }: PageProps) {
+  const [{ conversationId }, query] = await Promise.all([params, searchParams]);
   if (!UUID_PATTERN.test(conversationId)) notFound();
 
   const supabase = await createClient();
@@ -89,8 +92,9 @@ export default async function IntelligentConversationPage({ params }: PageProps)
     .from("intelligent_messages")
     .select("id, role, content, created_at")
     .eq("conversation_id", conversationId)
-    .order("created_at", { ascending: true })
-    .limit(100);
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(101);
 
   if (messagesError) {
     return (
@@ -112,15 +116,19 @@ export default async function IntelligentConversationPage({ params }: PageProps)
     && providerConfigured
     && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
 
+  const recent = (messages ?? []).slice(0, 100).reverse();
   return (
     <div className="ni-chat">
-      <h1 className="ni-chat-title">{conversation.title}</h1>
+      <div className="ni-chat-heading"><h1 className="ni-chat-title">{conversation.title}</h1><details className="ni-chat-menu"><summary>Chat options</summary><form className="account-form" action={renameIntelligentConversation}><input type="hidden" name="conversationId" value={conversationId}/><label htmlFor="conversation-title">Rename chat</label><input id="conversation-title" name="title" defaultValue={conversation.title} maxLength={120} required/><button className="secondary-button" type="submit">Save name</button></form></details></div>
+      {query.error === "invalid-title" ? <p role="alert">Choose a title of 1–120 characters.</p> : query.error === "rename-failed" ? <p role="alert">Unable to rename this chat.</p> : null}
+      {(messages?.length ?? 0) > 100 ? <p className="section-copy">Showing the latest 100 messages. Older messages are still saved.</p> : null}
 
       <section className="intelligent-thread" aria-label="Conversation history">
-        {messages?.length ? messages.map((message) => (
+        {recent.length ? recent.map((message) => (
           <article className={`intelligent-message intelligent-message-${message.role}`} key={message.id}>
             <span className="visually-hidden">{message.role === "user" ? "You" : "Assistant"}</span>
             <div className="intelligent-message-content">{renderMessageMarkdown(message.content)}</div>
+            {message.role === "assistant" ? <CopyMessage content={message.content} /> : null}
           </article>
         )) : (
           <p className="intelligent-empty">How can I help you today?</p>

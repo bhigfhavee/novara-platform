@@ -137,7 +137,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
   const model = providerId === "openai"
     ? process.env.OPENAI_MODEL
     : providerId === "cloudflare-workers-ai"
-      ? (process.env.CLOUDFLARE_AI_MODEL ?? "@cf/meta/llama-3.1-8b-instruct")
+      ? (process.env.CLOUDFLARE_AI_MODEL ?? "@cf/meta/llama-3.3-70b-instruct-fp8-fast")
       : undefined;
   const providerConfigured = providerId === "openai"
     ? Boolean(process.env.OPENAI_API_KEY && model)

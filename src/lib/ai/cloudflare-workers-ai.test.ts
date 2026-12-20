@@ -7,7 +7,7 @@ describe("Cloudflare Workers AI adapter", () => {
   const config = {
     accountId: "account-123",
     apiToken: "test-secret",
-    model: "@cf/meta/llama-3.1-8b-instruct",
+    model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   };
 
   it("sends an authenticated account-scoped inference request and normalizes the response", async () => {
@@ -31,7 +31,7 @@ describe("Cloudflare Workers AI adapter", () => {
       usage: { inputTokens: 12, outputTokens: 8, totalTokens: 20 },
     });
     const [url, init] = fetcher.mock.calls[0];
-    expect(url).toBe("https://api.cloudflare.com/client/v4/accounts/account-123/ai/run/@cf/meta/llama-3.1-8b-instruct");
+    expect(url).toBe("https://api.cloudflare.com/client/v4/accounts/account-123/ai/run/@cf/meta/llama-3.3-70b-instruct-fp8-fast");
     expect(init?.headers).toMatchObject({ Authorization: "Bearer test-secret" });
     expect(init?.body).toContain("SYSTEM INSTRUCTIONS");
     expect(init?.body).toContain('"max_tokens":128');

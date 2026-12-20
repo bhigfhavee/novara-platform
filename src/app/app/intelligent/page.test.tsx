@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { IntelligentWorkspace } from "./workspace-view";
 
 describe("NOVARA Intelligent workspace", () => {
-  it("communicates the private workspace and keeps generation disabled", () => {
+  it("communicates the private workspace without a hardcoded generation status", () => {
     const markup = renderToStaticMarkup(
       <IntelligentWorkspace conversations={[]} storageReady={false} />,
     );
@@ -11,8 +11,8 @@ describe("NOVARA Intelligent workspace", () => {
     expect(markup).toContain("NOVARA Intelligent");
     expect(markup).toContain("Storage setup pending");
     expect(markup).toContain("A private place to develop your thinking.");
-    expect(markup).toContain("AI generation remains disabled");
-    expect(markup).toContain("Not enabled yet");
+    expect(markup).not.toContain("AI generation remains disabled");
+    expect(markup).not.toContain("Not enabled yet");
   });
 
   it("renders a conversation creation form only when storage is ready", () => {

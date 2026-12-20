@@ -18,6 +18,7 @@ const MAX_DOCUMENT_BYTES = 8 * 1024;
 const MAX_IMAGE_BYTES = 1_400_000;
 const ALLOWED_EXTENSIONS = new Set(["txt", "md", "csv", "json", "log"]);
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp", "heic", "heif"]);
 
 function readAsDataUrl(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -68,7 +69,12 @@ export function IntelligentFilePicker({ onChange, disabled = false }: Props) {
 
     try {
       for (const file of files) {
-        if (ALLOWED_IMAGE_TYPES.has(file.type)) {
+        const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+        // Mobile browsers sometimes report an empty or generic MIME type for
+        // camera/library images. Decode and re-encode known image extensions
+        // instead of rejecting them based on unreliable file.type metadata.
+        const isImage = ALLOWED_IMAGE_TYPES.has(file.type) || file.type.startsWith("image/") || IMAGE_EXTENSIONS.has(extension);
+        if (isImage) {
           if (images.length >= 2) {
             setError("Attach up to two pictures per message.");
             return;
@@ -79,13 +85,24 @@ export function IntelligentFilePicker({ onChange, disabled = false }: Props) {
             setError("Keep combined pictures under 2.8 MB.");
             return;
           }
+          // Canvas encoders may return a different MIME type (commonly PNG as a
+          // fallback) than the requested JPEG type. Always send the actual
+          // encoded MIME type so the API's strict MIME/data-URL check agrees.
+          if (!ALLOWED_IMAGE_TYPES.has(blob.type)) {
+            setError("This browser could not convert the selected picture to JPG, PNG or WebP.");
+            return;
+          }
           const dataUrl = await readAsDataUrl(blob);
-          images.push({ name: file.name.slice(0, 120), mimeType: "image/jpeg", dataUrl });
+          const dataUrlMime = dataUrl.match(/^data:(image\\/(?:jpeg|png|webp));base64,/i)?.[1]?.toLowerCase();
+          if (!dataUrlMime || dataUrlMime !== blob.type.toLowerCase()) {
+            setError("The selected picture could not be prepared correctly. Try saving it as JPG or PNG and attach it again.");
+            return;
+          }
+          images.push({ name: file.name.slice(0, 120), mimeType: dataUrlMime, dataUrl });
           selectedNames.push(file.name);
           continue;
         }
 
-        const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
         if (!ALLOWED_EXTENSIONS.has(extension)) {
           setError("Supported pictures: JPG, PNG and WebP. Supported documents: TXT, Markdown, CSV, JSON and LOG.");
           return;

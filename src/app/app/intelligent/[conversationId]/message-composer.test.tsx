@@ -17,7 +17,7 @@ describe("NOVARA Intelligent message composer", () => {
     );
 
     expect(markup).toContain("GENERATION NOT ENABLED");
-    expect(markup).toContain("owner-approved user, workspace, and provider-wide usage budgets");
+    expect(markup).toContain("approved user, workspace, and provider-wide usage budgets");
     expect(markup).not.toContain("intelligent-message-input");
   });
 

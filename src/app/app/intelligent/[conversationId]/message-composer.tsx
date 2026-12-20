@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { IntelligentFilePicker } from "@/app/intelligent/intelligent-file-picker";
+import { IntelligentFilePicker, type IntelligentImageAttachment } from "@/app/intelligent/intelligent-file-picker";
 
 type Props = {
   conversationId: string;
@@ -28,7 +28,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
   const [submittedPrompt, setSubmittedPrompt] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState("");
-  const [attachmentContent, setAttachmentContent] = useState("");
+  const [attachmentContent, setAttachmentContent] = useState("");\n  const [images, setImages] = useState<IntelligentImageAttachment[]>([]);
 
 
   function updatePrompt(value: string) {
@@ -44,7 +44,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
     event.preventDefault();
     const typedPrompt = prompt.trim();
     const currentPrompt = [typedPrompt, attachmentContent].filter(Boolean).join("\n\n");
-    if (!enabled || sending || !currentPrompt) return;
+    if (!enabled || sending || (!currentPrompt && images.length === 0)) return;
     if (currentPrompt.length > 12_000) { setMessage("Your message and attachments must stay under 12,000 characters combined."); return; }
 
     const key = requestKey ?? crypto.randomUUID();
@@ -62,14 +62,14 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
             "Content-Type": "application/json",
             "Idempotency-Key": key,
           },
-          body: JSON.stringify({ prompt: currentPrompt }),
+          body: JSON.stringify({ prompt: currentPrompt, images }),
         },
       );
       const body = await response.json().catch(() => ({})) as { error?: string; status?: string; userMessageId?: string };
 
       if (response.ok && response.status === 200) {
         setPrompt("");
-        setAttachmentContent("");
+        setAttachmentContent("");\n        setImages([]);
 
         setRequestKey(null);
         setSubmittedPrompt(null);
@@ -120,10 +120,10 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
           placeholder="Write a message to NOVARA Intelligent..."
           disabled={sending}
         />
-        <IntelligentFilePicker disabled={sending} onChange={(content) => { setAttachmentContent(content); setRequestKey(null); setSubmittedPrompt(null); setMessage(""); }} />
+        <IntelligentFilePicker disabled={sending} onChange={(content, _names, selectedImages) => { setAttachmentContent(content); setImages(selectedImages ?? []); setRequestKey(null); setSubmittedPrompt(null); setMessage(""); }} />
         <div className="intelligent-composer-footer">
           <p>Usage limits are checked before every provider request.</p>
-          <button className="primary-button" type="submit" disabled={sending || (!prompt.trim() && !attachmentContent)}>
+          <button className="primary-button" type="submit" disabled={sending || (!prompt.trim() && !attachmentContent && images.length === 0)}>
             {sending ? "Sending..." : requestKey ? "Retry same request" : "Send message"}
           </button>
         </div>

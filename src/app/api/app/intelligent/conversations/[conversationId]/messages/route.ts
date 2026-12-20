@@ -34,7 +34,7 @@ async function readBoundedJson(request: Request): Promise<{ ok: true; value: unk
       const { done, value } = await reader.read();
       if (done) break;
       totalBytes += value.byteLength;
-      if (totalBytes > 96_000) {
+      if (totalBytes > 6_000_000) {
         await reader.cancel();
         return { ok: false, status: 413 };
       }
@@ -111,14 +111,40 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
   }
 
   const promptValue = (payload as { prompt?: unknown }).prompt;
-  if (
-    typeof promptValue !== "string"
-    || promptValue.trim().length === 0
-    || promptValue.length > 12_000
-  ) {
+  const rawImages = (payload as { images?: unknown }).images;
+  if (promptValue !== undefined && (typeof promptValue !== "string" || promptValue.length > 12_000)) {
     return json({ error: "invalid_prompt" }, 400);
   }
-  const prompt = promptValue.trim();
+  if (rawImages !== undefined && (!Array.isArray(rawImages) || rawImages.length < 1 || rawImages.length > 2)) {
+    return json({ error: "invalid_images" }, 400);
+  }
+  const images: Array<{ name: string; mimeType: string; dataUrl: string }> = [];
+  let imageBytes = 0;
+  for (const raw of (rawImages ?? []) as unknown[]) {
+    if (!raw || typeof raw !== "object") return json({ error: "invalid_images" }, 400);
+    const candidate = raw as { name?: unknown; mimeType?: unknown; dataUrl?: unknown };
+    if (typeof candidate.name !== "string" || typeof candidate.mimeType !== "string" || typeof candidate.dataUrl !== "string") {
+      return json({ error: "invalid_images" }, 400);
+    }
+    const match = candidate.dataUrl.match(/^data:(image\\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
+    if (!match || match[1] !== candidate.mimeType || candidate.dataUrl.length > 2_800_000) {
+      return json({ error: "invalid_images" }, 400);
+    }
+    const bytes = Math.floor(match[2].length * 3 / 4);
+    if (bytes > 2_000_000) return json({ error: "image_too_large" }, 413);
+    imageBytes += bytes;
+    if (imageBytes > 4_000_000) return json({ error: "images_too_large" }, 413);
+    images.push({
+      name: candidate.name.replace(/[\\/\\r\\n]/g, "_").slice(0, 120),
+      mimeType: candidate.mimeType,
+      dataUrl: candidate.dataUrl,
+    });
+  }
+  const prompt = typeof promptValue === "string" ? promptValue.trim() : "";
+  if (!prompt && images.length === 0) return json({ error: "invalid_prompt" }, 400);
+  const userPrompt = prompt || "Please analyse the attached image(s).";
+  const persistedPrompt = [userPrompt, ...images.map((image) => "[Image attached: " + image.name + "]")].join("\\n\\n");
+  if (persistedPrompt.length > 12_000) return json({ error: "invalid_prompt" }, 400);
 
   const { data: conversation, error: conversationError } = await supabase
     .from("intelligent_conversations")
@@ -134,10 +160,15 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
   }
 
   const providerId = process.env.NOVARA_AI_PROVIDER ?? "openai";
+  if (images.length && providerId !== "cloudflare-workers-ai") {
+    return json({ error: "image_provider_unavailable" }, 503);
+  }
   const model = providerId === "openai"
     ? process.env.OPENAI_MODEL
     : providerId === "cloudflare-workers-ai"
-      ? (process.env.CLOUDFLARE_AI_MODEL ?? "@cf/meta/llama-3.3-70b-instruct-fp8-fast")
+      ? (images.length
+          ? (process.env.CLOUDFLARE_VISION_MODEL ?? "@cf/qwen/qwen3.8-27b")
+          : (process.env.CLOUDFLARE_AI_MODEL ?? "@cf/meta/llama-3.3-70b-instruct-fp8-fast"))
       : undefined;
   const providerConfigured = providerId === "openai"
     ? Boolean(process.env.OPENAI_API_KEY && model)
@@ -166,14 +197,15 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
   const lastMessage = recentHistory[recentHistory.length - 1];
   // A retry may see the user prompt persisted by its first attempt. Exclude
   // that trailing copy so the provider input reservation remains deterministic.
-  if (lastMessage?.role === "user" && lastMessage.content === prompt) {
+  if (lastMessage?.role === "user" && lastMessage.content === persistedPrompt) {
     recentHistory.pop();
   }
-  const providerPrompt = buildIntelligentProviderPrompt(recentHistory, prompt);
+  const providerPrompt = buildIntelligentProviderPrompt(recentHistory, persistedPrompt);
   const requestFingerprint = createHash("sha256")
     .update(conversationId)
     .update("\0")
-    .update(prompt)
+    .update(persistedPrompt)
+    .update(images.map((image) => image.dataUrl).join("\\0"))
     .digest("hex");
 
   let ledger: Awaited<ReturnType<typeof getIntelligentUsageLedger>>;
@@ -188,7 +220,9 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
       ownerId: user.id,
       workspaceId: conversation.workspace_id,
       conversationId,
-      prompt,
+      prompt: userPrompt,
+      persistedPrompt,
+      images,
       idempotencyKey,
       requestFingerprint,
       providerPrompt,
@@ -225,7 +259,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
         return data;
       },
       generate: (input) => providerId === "cloudflare-workers-ai"
-        ? generateWithCloudflareWorkersAI(input)
+        ? generateWithCloudflareWorkersAI({ ...input, model })
         : generateWithOpenAI(input),
       finalize: (input) => ledger.finalize(input),
       release: (reservationId) => ledger.release(reservationId),

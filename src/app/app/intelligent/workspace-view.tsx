@@ -50,8 +50,8 @@ export function IntelligentWorkspace({ conversations, storageReady, error }: Pro
           <p className="eyebrow">PRIVATE DEVELOPMENT</p>
           <h2 id="connection-title">A private place to develop your thinking.</h2>
           <p>
-            Conversations are designed to be private to your account. AI generation remains disabled
-            until provider configuration, privacy review, and enforceable usage safeguards are ready.
+            Conversations are designed to be private to your account. Use NOVARA Intelligent for research,
+            reasoning, writing, and practical problem solving.
           </p>
         </div>
       </section>

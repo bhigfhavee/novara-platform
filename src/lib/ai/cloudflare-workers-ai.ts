@@ -83,9 +83,6 @@ export async function generateWithCloudflareWorkersAI(
   const config = options.config ?? readConfig();
   validateModel(config.model);
   const fetcher = options.fetcher ?? fetch;
-  const prompt = request.systemInstruction
-    ? `SYSTEM INSTRUCTIONS:\n${request.systemInstruction}\n\nUSER AND CONVERSATION CONTEXT:\n${request.prompt}`
-    : request.prompt;
 
   let response: Response;
   try {
@@ -98,7 +95,13 @@ export async function generateWithCloudflareWorkersAI(
           Authorization: `Bearer ${config.apiToken}`,
         },
         body: JSON.stringify({
-          prompt,
+          messages: [
+            {
+              role: "system",
+              content: request.systemInstruction ?? "You are NOVARA Intelligent, a precise and helpful general-purpose assistant.",
+            },
+            { role: "user", content: request.prompt },
+          ],
           max_tokens: request.maxOutputTokens ?? 512,
         }),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),

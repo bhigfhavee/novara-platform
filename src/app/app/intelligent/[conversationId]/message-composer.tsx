@@ -45,6 +45,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
     const typedPrompt = prompt.trim();
     const currentPrompt = [typedPrompt, attachmentContent].filter(Boolean).join("\n\n");
     if (!enabled || sending || !currentPrompt) return;
+    if (currentPrompt.length > 12_000) { setMessage("Your message and attachments must stay under 12,000 characters combined."); return; }
 
     const key = requestKey ?? crypto.randomUUID();
     setRequestKey(key);

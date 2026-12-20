@@ -232,4 +232,31 @@ describe("Intelligent generation orchestration", () => {
     expect(dependencies.markUncertain).toHaveBeenCalledOnce();
     expect(dependencies.release).not.toHaveBeenCalled();
   });
+  it("reserves image input budget and forwards image attachments to the selected vision model", async () => {
+    const image = {
+      name: "receipt.jpg",
+      mimeType: "image/jpeg",
+      dataUrl: "data:image/jpeg;base64,aGVsbG8=",
+    };
+    const input: IntelligentGenerationInput = {
+      ...baseInput,
+      providerId: "cloudflare-workers-ai",
+      model: "@cf/qwen/qwen3.8-27b",
+      images: [image],
+      persistedPrompt: "Read this receipt.\\n\\n[Image attached: receipt.jpg]",
+    };
+    const dependencies = makeDependencies();
+    await runIntelligentGeneration(input, dependencies);
+
+    expect(dependencies.reserve).toHaveBeenCalledWith(expect.objectContaining({
+      model: "@cf/qwen/qwen3.8-27b",
+      reservedInputTokens: estimateReservedInputTokens(input.providerPrompt, input.systemInstruction, 1),
+    }));
+    expect(dependencies.insertUserMessage).toHaveBeenCalledWith(input.persistedPrompt);
+    expect(dependencies.generate).toHaveBeenCalledWith(expect.objectContaining({
+      model: "@cf/qwen/qwen3.8-27b",
+      images: [image],
+    }));
+  });
+
 });

@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - feature/engineering-foundation
+      - feature/ui-ux-revamp-v1
       - main
   workflow_dispatch:
 

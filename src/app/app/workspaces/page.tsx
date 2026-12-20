@@ -23,18 +23,17 @@ export default async function WorkspacesPage({ searchParams }: WorkspacesPagePro
     <div className="dashboard-content">
       <header className="page-heading">
         <div>
-          <p className="eyebrow">YOUR ORGANISATION</p>
           <h1>Workspaces</h1>
-          <p className="page-description">Create and manage the spaces where your projects and teams are organised.</p>
+          <p className="page-description">Organise your personal projects or team work.</p>
         </div>
       </header>
       <section className="workspace-section" aria-labelledby="workspace-list-title">
         <div className="section-heading">
-          <div><p className="eyebrow">WORKSPACE MANAGEMENT</p><h2 id="workspace-list-title">All workspaces</h2></div>
+          <h2 id="workspace-list-title">Your workspaces</h2>
           <p className="section-copy">
             {workspaceCount === null
               ? "Workspace information is temporarily unavailable."
-              : `${workspaceCount} ${workspaceCount === 1 ? "workspace" : "workspaces"} in your organisation.`}
+              : `${workspaceCount} ${workspaceCount === 1 ? "workspace" : "workspaces"}`}
           </p>
         </div>
         <form action={createWorkspace} className="workspace-create-form">
@@ -54,7 +53,7 @@ export default async function WorkspacesPage({ searchParams }: WorkspacesPagePro
         {!error && workspaceCount === 0 ? (
           <div className="empty-state">
             <h3>No workspaces yet</h3>
-            <p>Create a workspace to organise projects and future NOVARA services.</p>
+            <p>Create a workspace to keep related projects together.</p>
           </div>
         ) : null}
         {!error && workspaceCount !== 0 ? (

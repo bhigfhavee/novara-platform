@@ -19,7 +19,7 @@ describe("standalone NOVARA workspaces page", () => {
   it("lists real workspaces and links to their detail routes", async () => {
     mockSupabase([{ id: "123", name: "Product Lab", created_at: "2026-12-01T00:00:00.000Z" }]);
     const markup = renderToStaticMarkup(await WorkspacesPage({ searchParams: Promise.resolve({}) }));
-    expect(markup).toContain("All workspaces");
+    expect(markup).toContain("Your workspaces");
     expect(markup).toContain("Product Lab");
     expect(markup).toContain('href="/app/workspaces/123"');
     expect(markup).toContain("Create workspace");

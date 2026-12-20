@@ -15,7 +15,7 @@ type Props = {
 
 const MAX_FILES = 3;
 const MAX_DOCUMENT_BYTES = 8 * 1024;
-const MAX_IMAGE_BYTES = 2_000_000;
+const MAX_IMAGE_BYTES = 1_400_000;
 const ALLOWED_EXTENSIONS = new Set(["txt", "md", "csv", "json", "log"]);
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
@@ -75,8 +75,8 @@ export function IntelligentFilePicker({ onChange, disabled = false }: Props) {
           }
           const blob = await compressImage(file);
           imageBytes += blob.size;
-          if (imageBytes > 4_000_000) {
-            setError("Keep combined pictures under 4 MB.");
+          if (imageBytes > 2_800_000) {
+            setError("Keep combined pictures under 2.8 MB.");
             return;
           }
           const dataUrl = await readAsDataUrl(blob);

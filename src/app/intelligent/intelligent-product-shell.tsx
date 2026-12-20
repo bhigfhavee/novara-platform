@@ -31,9 +31,9 @@ export function IntelligentProductShell({ children, accountLabel }: Props) {
           <span className={styles.brandText}>NOVARA <strong>INTELLIGENT</strong></span>
         </Link>
 
-        <Link className={styles.newChat} href="/intelligent" aria-label="Open conversations">
+        <Link className={styles.newChat} href="/intelligent#intelligent-start-prompt" aria-label="Start a new chat">
           <span aria-hidden="true">＋</span>
-          <span>Chats</span>
+          <span>New chat</span>
         </Link>
       </header>
 
@@ -48,7 +48,7 @@ export function IntelligentProductShell({ children, accountLabel }: Props) {
             <button type="button" className={styles.closeButton} onClick={() => setMenuOpen(false)} aria-label="Close menu">×</button>
           </div>
           <nav className={styles.navigation} aria-label="NOVARA Intelligent navigation">
-            <Link href="/intelligent" onClick={() => setMenuOpen(false)}><span aria-hidden="true">＋</span> Conversations</Link>
+            <Link href="/intelligent#intelligent-start-prompt" onClick={() => setMenuOpen(false)}><span aria-hidden="true">＋</span> New chat</Link>\n            <Link href="/intelligent#intelligent-chat-search" onClick={() => setMenuOpen(false)}><span aria-hidden="true">⌕</span> Search chats</Link>\n            <Link href="/intelligent#chat-history" onClick={() => setMenuOpen(false)}><span aria-hidden="true">◷</span> Chat history</Link>
             <Link href="/home" onClick={() => setMenuOpen(false)}><span aria-hidden="true">↗</span> Back to NOVARA Hub</Link>
           </nav>
           <div className={styles.drawerAccount}>

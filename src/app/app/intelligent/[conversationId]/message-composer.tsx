@@ -29,7 +29,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState("");
   const [attachmentContent, setAttachmentContent] = useState("");
-  const [attachmentNames, setAttachmentNames] = useState<string[]>([]);
+
 
   function updatePrompt(value: string) {
     setPrompt(value);
@@ -69,7 +69,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
       if (response.ok && response.status === 200) {
         setPrompt("");
         setAttachmentContent("");
-        setAttachmentNames([]);
+
         setRequestKey(null);
         setSubmittedPrompt(null);
         setMessage("");
@@ -119,7 +119,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
           placeholder="Write a message to NOVARA Intelligent..."
           disabled={sending}
         />
-        <IntelligentFilePicker disabled={sending} onChange={(content, names) => { setAttachmentContent(content); setAttachmentNames(names); }} />
+        <IntelligentFilePicker disabled={sending} onChange={(content) => { setAttachmentContent(content); setRequestKey(null); setSubmittedPrompt(null); setMessage(""); }} />
         <div className="intelligent-composer-footer">
           <p>Usage limits are checked before every provider request.</p>
           <button className="primary-button" type="submit" disabled={sending || (!prompt.trim() && !attachmentContent)}>

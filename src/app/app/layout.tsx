@@ -20,7 +20,7 @@ export default async function PlatformLayout({ children }: Readonly<{ children: 
           <Link className="nav-link" href="/home">Overview</Link>
           <Link className="nav-link" href="/app/workspaces">Workspaces</Link>
           <Link className="nav-link" href="/app/applications">Applications</Link>
-          <Link className="nav-link" href="/app/intelligent">NOVARA Intelligent</Link>
+          <Link className="nav-link" href="/intelligent">NOVARA Intelligent</Link>
           <Link className="nav-link" href="/app/settings">Settings</Link>
           <Link className="nav-link" href="/account">Account</Link>
         </nav>

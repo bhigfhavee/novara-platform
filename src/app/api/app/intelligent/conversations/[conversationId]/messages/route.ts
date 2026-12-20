@@ -126,7 +126,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     if (typeof candidate.name !== "string" || typeof candidate.mimeType !== "string" || typeof candidate.dataUrl !== "string") {
       return json({ error: "invalid_images" }, 400);
     }
-    const match = candidate.dataUrl.match(/^data:(image\\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
+    const match = candidate.dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
     if (!match || match[1] !== candidate.mimeType || candidate.dataUrl.length > 2_800_000) {
       return json({ error: "invalid_images" }, 400);
     }
@@ -135,7 +135,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     imageBytes += bytes;
     if (imageBytes > 4_000_000) return json({ error: "images_too_large" }, 413);
     images.push({
-      name: candidate.name.replace(/[\\/\\r\\n]/g, "_").slice(0, 120),
+      name: candidate.name.replace(/[\\/\\r\n]/g, "_").slice(0, 120),
       mimeType: candidate.mimeType,
       dataUrl: candidate.dataUrl,
     });
@@ -143,7 +143,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
   const prompt = typeof promptValue === "string" ? promptValue.trim() : "";
   if (!prompt && images.length === 0) return json({ error: "invalid_prompt" }, 400);
   const userPrompt = prompt || "Please analyse the attached image(s).";
-  const persistedPrompt = [userPrompt, ...images.map((image) => "[Image attached: " + image.name + "]")].join("\\n\\n");
+  const persistedPrompt = [userPrompt, ...images.map((image) => "[Image attached: " + image.name + "]")].join("\n\n");
   if (persistedPrompt.length > 12_000) return json({ error: "invalid_prompt" }, 400);
 
   const { data: conversation, error: conversationError } = await supabase
@@ -205,7 +205,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     .update(conversationId)
     .update("\0")
     .update(persistedPrompt)
-    .update(images.map((image) => image.dataUrl).join("\\0"))
+    .update(images.map((image) => image.dataUrl).join("\0"))
     .digest("hex");
 
   let ledger: Awaited<ReturnType<typeof getIntelligentUsageLedger>>;

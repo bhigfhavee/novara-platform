@@ -40,7 +40,8 @@ export function IntelligentStartComposer() {
       }
       setPrompt("");
       setAttachmentContent("");
-      setAttachmentNames([]);\n      setImages([]);
+      setAttachmentNames([]);
+      setImages([]);
       router.push(`/intelligent/${id}`);
       router.refresh();
     } catch (cause) {

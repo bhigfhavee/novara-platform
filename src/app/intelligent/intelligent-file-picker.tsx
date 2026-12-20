@@ -143,7 +143,7 @@ export function IntelligentFilePicker({ onChange, disabled = false }: Props) {
         className="visually-hidden"
         type="file"
         multiple
-        accept="image/jpeg,image/png,image/webp,.txt,.md,.csv,.json,.log,text/plain,text/markdown,text/csv,application/json"
+        accept="image/*,.txt,.md,.csv,.json,.log,text/plain,text/markdown,text/csv,application/json"
         onChange={selectFiles}
         disabled={disabled}
       />

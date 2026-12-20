@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Fragment, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { IntelligentMessageComposer } from "./message-composer";
 
@@ -7,7 +8,7 @@ type PageProps = {
   params: Promise<{ conversationId: string }>;
 };
 
-function renderInlineMarkdown(value: string): React.ReactNode[] {
+function renderInlineMarkdown(value: string): ReactNode[] {
   const tokenPattern = /(\\*\\*[^*]+\\*\\*|(?<!\\*)\\*[^*\\n]+\\*(?!\\*)|`[^`\\n]+`)/g;
   return value.split(tokenPattern).filter(Boolean).map((token, index) => {
     if (token.startsWith("**") && token.endsWith("**")) {
@@ -19,20 +20,20 @@ function renderInlineMarkdown(value: string): React.ReactNode[] {
     if (token.startsWith("`") && token.endsWith("`")) {
       return <code key={index}>{token.slice(1, -1)}</code>;
     }
-    return <React.Fragment key={index}>{token}</React.Fragment>;
+    return <Fragment key={index}>{token}</Fragment>;
   });
 }
 
-function renderMessageMarkdown(content: string): React.ReactNode {
+function renderMessageMarkdown(content: string): ReactNode {
   const lines = content.replace(/\\r\\n?/g, "\\n").split("\\n");
-  const blocks: React.ReactNode[] = [];
+  const blocks: ReactNode[] = [];
   let paragraph: string[] = [];
   let ordered: string[] = [];
   let unordered: string[] = [];
 
   const flushParagraph = () => {
     if (paragraph.length) {
-      blocks.push(<p key={`p-${blocks.length}`}>{paragraph.map((line, index) => <React.Fragment key={index}>{index > 0 && <br />}{renderInlineMarkdown(line)}</React.Fragment>)}</p>);
+      blocks.push(<p key={`p-${blocks.length}`}>{paragraph.map((line, index) => <Fragment key={index}>{index > 0 && <br />}{renderInlineMarkdown(line)}</Fragment>)}</p>);
       paragraph = [];
     }
   };
@@ -70,9 +71,6 @@ function renderMessageMarkdown(content: string): React.ReactNode {
   flushLists();
   return blocks;
 }
-
-  params: Promise<{ conversationId: string }>;
-};
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 

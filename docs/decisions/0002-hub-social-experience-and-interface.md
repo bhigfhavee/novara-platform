@@ -34,3 +34,10 @@ First copy/navigation changes committed in b418f46. Compact composer and present
 - Rename only the authenticated user's own chat. Copy response text locally, without provider calls. Show the newest 100 messages in chronological order; older history is retained and requires pagination in a later change.
 - Use the first successfully stored prompt as a deterministic title for default-titled conversations. No additional AI calls. Title updates are best-effort and must not change generation or usage outcomes.
 - Do not add a permanent delete control until deletion during generation and accounting reconciliation are reviewed. Regeneration and streaming remain separate changes requiring usage/idempotency review.
+
+## Integration and conversation history — 2026-12-21
+
+- develop created from verified commit 416b306. CI and isolated database regression checks passed at bc78328 and 568cd0c.
+- History now uses conversation-scoped UUID cursors resolved through the user's RLS-bound client, ordered by created_at and id, with 50 messages per page. Historical pages omit the composer; the latest page retains it. No additional AI calls or hosted migration.
+- Route-level authorization tests added at 24e7d73; validation pending at time of recording. The tests use mocked database responses and supplement, not replace, database RLS tests and authenticated preview testing.
+- Original social strategy records and proposed zero-spend policy preserved verbatim. Their historical approval labels are not overwritten. The 20 December revamp record captures subsequent decisions.

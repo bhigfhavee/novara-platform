@@ -982,3 +982,5 @@ body {
 .ni-chat-menu form {padding:12px;border:1px solid var(--line);background:var(--surface);border-radius:10px;min-width:min(240px,70vw);}
 .ni-message-actions {display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.75rem;color:var(--muted);flex-wrap:wrap;}
 .ni-message-actions button {min-height:36px;}
+
+.ni-history-navigation { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

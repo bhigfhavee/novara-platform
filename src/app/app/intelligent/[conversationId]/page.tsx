@@ -5,10 +5,11 @@ import { createClient } from "@/lib/supabase/server";
 import { IntelligentMessageComposer } from "./message-composer";
 import { CopyMessage } from "./copy-message";
 import { renameIntelligentConversation } from "../actions";
+import { CHAT_HISTORY_PAGE_SIZE, isMessageCursor, olderMessagesFilter, conversationHistoryPage } from "@/lib/ai/conversation-history";
 
 type PageProps = {
   params: Promise<{ conversationId: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; before?: string | string[] }>;
 };
 
 function renderInlineMarkdown(value: string): ReactNode[] {
@@ -88,13 +89,30 @@ export default async function IntelligentConversationPage({ params, searchParams
   // RLS deliberately makes a non-owned conversation indistinguishable from a missing one.
   if (error || !conversation) notFound();
 
-  const { data: messages, error: messagesError } = await supabase
+  const destination = `/app/intelligent/${conversationId}`;
+  let filter: string | null = null;
+  if (query.before !== undefined) {
+    if (!isMessageCursor(query.before)) notFound();
+    const { data: anchor, error: anchorError } = await supabase.from("intelligent_messages")
+      .select("id, created_at")
+      .eq("conversation_id", conversationId)
+      .eq("id", query.before)
+      .maybeSingle();
+    // A cursor from another conversation cannot disclose or navigate its history.
+    if (anchorError || !anchor) notFound();
+    filter = olderMessagesFilter(anchor);
+    if (!filter) notFound();
+  }
+
+  let historyQuery = supabase
     .from("intelligent_messages")
     .select("id, role, content, created_at")
-    .eq("conversation_id", conversationId)
+    .eq("conversation_id", conversationId);
+  if (filter) historyQuery = historyQuery.or(filter);
+  const { data: messages, error: messagesError } = await historyQuery
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
-    .limit(101);
+    .limit(CHAT_HISTORY_PAGE_SIZE + 1);
 
   if (messagesError) {
     return (
@@ -116,12 +134,17 @@ export default async function IntelligentConversationPage({ params, searchParams
     && providerConfigured
     && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
 
-  const recent = (messages ?? []).slice(0, 100).reverse();
+  const { messages: recent, olderCursor } = conversationHistoryPage(messages ?? []);
   return (
     <div className="ni-chat">
       <div className="ni-chat-heading"><h1 className="ni-chat-title">{conversation.title}</h1><details className="ni-chat-menu"><summary>Chat options</summary><form className="account-form" action={renameIntelligentConversation}><input type="hidden" name="conversationId" value={conversationId}/><label htmlFor="conversation-title">Rename chat</label><input id="conversation-title" name="title" defaultValue={conversation.title} maxLength={120} required/><button className="secondary-button" type="submit">Save name</button></form></details></div>
       {query.error === "invalid-title" ? <p role="alert">Choose a title of 1–120 characters.</p> : query.error === "rename-failed" ? <p role="alert">Unable to rename this chat.</p> : null}
-      {(messages?.length ?? 0) > 100 ? <p className="section-copy">Showing the latest 100 messages. Older messages are still saved.</p> : null}
+      {olderCursor || filter ? (
+        <nav aria-label="Conversation history pages" className="ni-history-navigation">
+          {olderCursor ? <Link className="secondary-button" href={`${destination}?before=${olderCursor}`}>Older messages</Link> : null}
+          {filter ? <Link className="secondary-button" href={destination}>Back to latest messages</Link> : null}
+        </nav>
+      ) : null}
 
       <section className="intelligent-thread" aria-label="Conversation history">
         {recent.length ? recent.map((message) => (
@@ -131,11 +154,11 @@ export default async function IntelligentConversationPage({ params, searchParams
             {message.role === "assistant" ? <CopyMessage content={message.content} /> : null}
           </article>
         )) : (
-          <p className="intelligent-empty">How can I help you today?</p>
+          <p className="intelligent-empty">{filter ? "No earlier messages." : "How can I help you today?"}</p>
         )}
       </section>
 
-      <IntelligentMessageComposer conversationId={conversationId} enabled={generationEnabled} />
+      {filter ? <p className="section-copy">You are viewing earlier messages. <Link href={destination}>Return to the latest messages</Link> to continue chatting.</p> : <IntelligentMessageComposer conversationId={conversationId} enabled={generationEnabled} />}
     </div>
   );
 }

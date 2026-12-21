@@ -1,0 +1,67 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import IntelligentConversationPage from "./page";
+
+const mocks = vi.hoisted(() => ({createClient: vi.fn(), notFound: vi.fn()}));
+vi.mock("@/lib/supabase/server", () => ({createClient: mocks.createClient}));
+vi.mock("next/navigation", () => ({notFound: mocks.notFound}));
+vi.mock("../actions", () => ({renameIntelligentConversation: vi.fn()}));
+vi.mock("./message-composer", () => ({IntelligentMessageComposer: () => <div>Message composer</div>}));
+vi.mock("./copy-message", () => ({CopyMessage: () => <button>Copy</button>}));
+
+const conversationId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const cursor = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const created_at = "2026-12-20T13:14:15.123456+00:00";
+const message = {id:cursor,role:"assistant",content:"Previous reply",created_at};
+function setup({anchor = message, older = true, owned = true}: {anchor?: typeof message | null; older?: boolean; owned?: boolean} = {}) {
+  const conversation = {select:vi.fn(),eq:vi.fn(),maybeSingle:vi.fn().mockResolvedValue({data:owned?{id:conversationId,title:"Research"}:null,error:null})};
+  conversation.select.mockReturnValue(conversation); conversation.eq.mockReturnValue(conversation);
+  const anchorQuery = {select:vi.fn(),eq:vi.fn(),maybeSingle:vi.fn().mockResolvedValue({data:anchor,error:null})};
+  anchorQuery.select.mockReturnValue(anchorQuery);anchorQuery.eq.mockReturnValue(anchorQuery);
+  const history = {select:vi.fn(),eq:vi.fn(),or:vi.fn(),order:vi.fn(),limit:vi.fn().mockResolvedValue({data:[message],error:null})};
+  history.select.mockReturnValue(history);history.eq.mockReturnValue(history);history.or.mockReturnValue(history);history.order.mockReturnValue(history);
+  let messageQueries=0;
+  const from=vi.fn((table:string)=>table==="intelligent_conversations"?conversation:older&&messageQueries++===0?anchorQuery:history);
+  mocks.createClient.mockResolvedValue({from});
+  return {anchorQuery,history,from};
+}
+function render(before?: string | string[]) {
+  return IntelligentConversationPage({params:Promise.resolve({conversationId}),searchParams:Promise.resolve({before})});
+}
+describe("owned conversation history", () => {
+  beforeEach(()=>{vi.clearAllMocks();mocks.notFound.mockImplementation(()=>{throw new Error("NOT_FOUND");});});
+  it("scopes a valid older-page cursor to the owned conversation and hides the composer", async ()=>{
+    const {anchorQuery,history}=setup();
+    const markup=renderToStaticMarkup(await render(cursor));
+    expect(anchorQuery.eq).toHaveBeenCalledWith("conversation_id",conversationId);
+    expect(anchorQuery.eq).toHaveBeenCalledWith("id",cursor);
+    expect(history.eq).toHaveBeenCalledWith("conversation_id",conversationId);
+    expect(history.or).toHaveBeenCalledWith("created_at.lt."+created_at+",and(created_at.eq."+created_at+",id.lt."+cursor+")");
+    expect(history.limit).toHaveBeenCalledWith(51);
+    expect(markup).toContain("Previous reply");
+    expect(markup).toContain("Back to latest messages");
+    expect(markup).not.toContain("Message composer");
+  });
+  it("rejects a cursor not visible in the current conversation",async()=>{
+    const {history}=setup({anchor:null});
+    await expect(render(cursor)).rejects.toThrow("NOT_FOUND");
+    expect(history.limit).not.toHaveBeenCalled();
+  });
+  it("rejects a cursor on an inaccessible conversation before querying messages",async()=>{
+    const {from}=setup({owned:false});
+    await expect(render(cursor)).rejects.toThrow("NOT_FOUND");
+    expect(from).not.toHaveBeenCalledWith("intelligent_messages");
+  });
+  it("rejects malformed and repeated cursor parameters", async ()=>{
+    const {history}=setup();
+    await expect(render([cursor,cursor])).rejects.toThrow("NOT_FOUND");
+    await expect(render("invalid")).rejects.toThrow("NOT_FOUND");
+    expect(history.limit).not.toHaveBeenCalled();
+  });
+  it("keeps the composer on the latest page without a raw filter",async()=>{
+    const {history}=setup({older:false});
+    const markup=renderToStaticMarkup(await render());
+    expect(history.or).not.toHaveBeenCalled();
+    expect(markup).toContain("Message composer");
+  });
+});

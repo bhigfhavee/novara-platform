@@ -3,13 +3,16 @@ name: CI
 on:
   pull_request:
     branches:
+      - develop
       - feature/engineering-foundation
       - main
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches:
+      - develop
       - feature/engineering-foundation
       - feature/ui-ux-revamp-v1
+      - feature/intelligent-history-and-integration
       - main
   workflow_dispatch:
 
@@ -29,6 +32,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v4

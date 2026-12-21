@@ -5,7 +5,7 @@ import HomePage from "./page";
 const { createClient } = vi.hoisted(() => ({ createClient: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient }));
 
-function mockSupabase(workspaces: Array<{ id: string; name: string; created_at: string }> | null, count: number | null = workspaces?.length ?? 0, error: unknown = null, displayName?: string) {
+function mockSupabase(workspaces: Array<{ id: string; name: string; created_at: string }> | null, count: number | null = workspaces?.length ?? 0, error: unknown = null, displayName?: string, conversations: Array<{id:string;title:string;updated_at:string}> = [], historyError: unknown = null) {
   const query = {
     select: vi.fn(() => query),
     order: vi.fn(() => query),
@@ -16,7 +16,11 @@ function mockSupabase(workspaces: Array<{ id: string; name: string; created_at: 
       getClaims: vi.fn(async () => ({ data: { claims: { email: "jay@example.com" } } })),
       getUser: vi.fn(async () => ({ data: { user: { user_metadata: displayName ? { display_name: displayName } : {} } } })),
     },
-    from: vi.fn(() => query),
+    from: vi.fn((table: string) => table === "intelligent_conversations" ? {
+      select: vi.fn().mockReturnThis(),
+      order: vi.fn().mockReturnThis(),
+      limit: vi.fn(async () => ({data: conversations, error: historyError})),
+    } : query),
   });
 }
 
@@ -62,5 +66,20 @@ describe("NOVARA authenticated home dashboard", () => {
     expect(markup).toContain("Workspaces · 7");
     expect(markup).toContain("Showing 4 of 7 workspaces");
     expect(markup).toContain('href="/app/workspaces">View all workspaces</a>');
+  });
+});
+
+describe("Hub recent conversations", () => {
+  it("links to actual recent conversations", async () => {
+    mockSupabase([], 0, null, undefined, [{id:"chat-1",title:"Research notes",updated_at:"2026-12-20T00:00:00Z"}]);
+    const markup = renderToStaticMarkup(await HomePage());
+    expect(markup).toContain("Research notes");
+    expect(markup).toContain('href="/app/intelligent/chat-1"');
+  });
+  it("distinguishes unavailable history from empty history", async () => {
+    mockSupabase([], 0, null, undefined, [], new Error("unavailable"));
+    const markup = renderToStaticMarkup(await HomePage());
+    expect(markup).toContain("Recent conversations are temporarily unavailable.");
+    expect(markup).not.toContain("Your recent conversations will appear here.");
   });
 });

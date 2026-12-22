@@ -1,8 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi, afterEach } from "vitest";
 import SettingsPage from "./page";
 
 describe("NOVARA Hub settings", () => {
+  afterEach(() => vi.unstubAllEnvs());
   it("renders the existing appearance preferences and account destinations", () => {
     const markup = renderToStaticMarkup(<SettingsPage />);
 
@@ -14,7 +15,7 @@ describe("NOVARA Hub settings", () => {
     expect(markup).toContain('<option value="dark">Dark</option>');
     expect(markup).toContain('href="/account"');
     expect(markup).toContain('href="/forgot-password"');
-    expect(markup).toContain('href="/app"');
+    expect(markup).toContain('href="/home"');
   });
 
   it("does not advertise unimplemented settings controls", () => {
@@ -25,4 +26,12 @@ describe("NOVARA Hub settings", () => {
     expect(markup).not.toContain("Billing");
     expect(markup).not.toContain("Notifications");
   });
+});
+
+it("only exposes the social profile link when enabled", () => {
+  vi.stubEnv("NOVARA_SOCIAL_PROFILES_ENABLED","false");
+  expect(renderToStaticMarkup(<SettingsPage />)).not.toContain('href="/app/profile"');
+  vi.stubEnv("NOVARA_SOCIAL_PROFILES_ENABLED","true");
+  expect(renderToStaticMarkup(<SettingsPage />)).toContain('href="/app/profile"');
+  vi.unstubAllEnvs();
 });

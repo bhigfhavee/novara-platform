@@ -16,10 +16,13 @@ export function HubSidebar({ email, active }: { email: string; active?: "home" |
   return (
     <aside className="hub-sidebar">
       <Link className="hub-brand" href="/home" aria-label="NOVARA Hub home">NOVARA<span>.</span></Link>
+      <details className="hub-menu" open>
+      <summary>Navigation</summary>
       <nav className="hub-navigation" aria-label="Hub navigation">
         {destinations.map(item => <Link key={item.id} aria-current={active === item.id ? "page" : undefined} href={item.href}>{item.label}</Link>)}
         {socialProfilesEnabled() ? <Link href="/app/profile">Profile</Link> : null}
       </nav>
+      </details>
       <details className="hub-account">
         <summary>Account menu</summary>
         <p className="hub-account-email">{email}</p>

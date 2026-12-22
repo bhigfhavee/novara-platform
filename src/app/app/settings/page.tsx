@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { socialProfilesEnabled } from "@/lib/social/profile";
 import { ThemeControl } from "@/components/theme-control";
 
 export default function SettingsPage() {
   return (
     <div className="dashboard-content settings-page">
       <div className="breadcrumb">
-        <Link href="/app">NOVARA Hub</Link>
+        <Link href="/home">NOVARA Hub</Link>
         <span aria-hidden="true"> / </span>
         <span>Settings</span>
       </div>
@@ -52,6 +53,7 @@ export default function SettingsPage() {
             Open account <span aria-hidden="true">→</span>
           </Link>
         </div>
+        {socialProfilesEnabled() ? <div className="settings-panel settings-link-panel"><div><h3>Social profile</h3><p>Manage your optional private username and profile.</p></div><Link className="secondary-button settings-action" href="/app/profile">Manage profile</Link></div> : null}
       </section>
 
       <section className="settings-section" aria-labelledby="settings-security-title">
@@ -73,7 +75,7 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      <p className="page-back-link"><Link href="/app">Back to Hub overview</Link></p>
+      <p className="page-back-link"><Link href="/home">Back to Hub overview</Link></p>
     </div>
   );
 }

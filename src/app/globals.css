@@ -984,3 +984,9 @@ body {
 .ni-message-actions button {min-height:36px;}
 
 .ni-history-navigation { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* Native disclosure keeps mobile navigation keyboard accessible without client JS. */
+.hub-menu {min-width:0;}
+.hub-menu summary {cursor:pointer;min-height:44px;padding:12px 8px;color:var(--muted);font-size:.85rem;}
+@media(min-width:701px){.hub-menu[open] > summary {font-size:.75rem;}}
+@media(max-width:700px){.hub-menu summary {padding:10px 8px;}.hub-menu .hub-navigation {padding-bottom:6px;}}

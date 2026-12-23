@@ -250,7 +250,7 @@ select throws_ok(
 reset role;
 
 select throws_ok(
-  $delete from public.intelligent_conversations where id = 'aaaaaaaa-6111-4111-8111-aaaaaaaaaaaa'$,
+  $guard$delete from public.intelligent_conversations where id = 'aaaaaaaa-6111-4111-8111-aaaaaaaaaaaa'$guard$,
   'P0001', 'conversation_generation_active',
   'a conversation with an uncommitted reservation cannot be deleted'
 );

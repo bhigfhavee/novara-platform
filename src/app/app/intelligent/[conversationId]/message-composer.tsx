@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { composeDocumentPrompt, MAX_TEXT_FILE_BYTES } from "@/lib/ai/document-prompt";
+import { composeDocumentPrompt } from "@/lib/ai/document-prompt";
+import { extractDocumentText } from "@/lib/ai/document-extract";
 import { streamLines } from "@/lib/ai/stream-lines";
 import { useRouter } from "next/navigation";
 
@@ -55,11 +56,10 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
     if(!file||sending||reading||requestKey)return;
     setReading(true);setMessage("");
     try{
-      if(!/\.txt$/i.test(file.name)||file.size>MAX_TEXT_FILE_BYTES)throw new Error("invalid_file");
-      const text=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
+      const text=await extractDocumentText(file);
       composeDocumentPrompt("Summarise this document.",file.name,text);
       setAttachment({name:file.name,text});
-    }catch{setMessage("Select a readable UTF-8 TXT file of up to 8,000 bytes.");}
+    }catch{setMessage("Select a readable TXT, PDF or DOCX file (up to 2 MB and 8,000 bytes extracted text). Scanned or encrypted PDFs are not supported.");}
     finally{setReading(false);if(fileRef.current)fileRef.current.value="";}
   }
 
@@ -136,12 +136,12 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
     <section className="intelligent-composer" aria-label="Send a message">
       {sending && <div className="ni-live-response" aria-label="Unsaved response preview"><small>Generating — not saved yet</small><p style={{whiteSpace:"pre-wrap",maxHeight:"35vh",overflowY:"auto"}}>{partial||"Preparing response…"}</p></div>}
       <form onSubmit={submit}>
-        <input ref={fileRef} type="file" accept=".txt,text/plain" hidden onChange={e=>void attach(e.target.files?.[0])}/>
+        <input ref={fileRef} type="file" accept=".txt,.pdf,.docx,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onChange={e=>void attach(e.target.files?.[0])}/>
 
         {attachment&&<div><p>{attachment.name} — text will be saved in chat and sent to the AI provider.</p><button type="button" disabled={sending||Boolean(requestKey)} onClick={()=>setAttachment(null)}>Remove attachment</button></div>}
         <label className="visually-hidden" htmlFor="intelligent-message-input">Write a message</label>
         <div className="composer-input-row">
-        <button type="button" className="secondary-button" aria-label="Attach text document" title="Attach TXT (up to 8,000 bytes)" disabled={!enabled||sending||reading||Boolean(requestKey)} onClick={()=>fileRef.current?.click()}>{reading?"…":<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 11.5 12 20.5a5 5 0 0 1-7-7L15 3.5a3.5 3.5 0 0 1 5 5l-10 10a2 2 0 0 1-3-3l9-9"/></svg>}</button>
+        <button type="button" className="secondary-button" aria-label="Attach document" title="Attach TXT, PDF or DOCX" disabled={!enabled||sending||reading||Boolean(requestKey)} onClick={()=>fileRef.current?.click()}>{reading?"…":<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 11.5 12 20.5a5 5 0 0 1-7-7L15 3.5a3.5 3.5 0 0 1 5 5l-10 10a2 2 0 0 1-3-3l9-9"/></svg>}</button>
         <textarea
           ref={inputRef}
           id="intelligent-message-input"

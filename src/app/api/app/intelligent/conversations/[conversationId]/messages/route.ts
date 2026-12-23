@@ -209,7 +209,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     return json({ error: "usage_controls_unavailable" }, 503);
   }
 
-  const result = await runIntelligentGeneration(
+  const run = (onDelta?: (text:string)=>void) => runIntelligentGeneration(
     {
       ownerId: user.id,
       workspaceId: conversation.workspace_id,
@@ -261,7 +261,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
         return data;
       },
       generate: async (input) => {
-        const generate = providerId === "cloudflare-workers-ai" ? generateWithCloudflareWorkersAI : generateWithOpenAI;
+        const generate = providerId === "cloudflare-workers-ai" ? (request: Parameters<typeof generateWithCloudflareWorkersAI>[0]) => generateWithCloudflareWorkersAI(request,{onDelta}) : generateWithOpenAI;
         if (!wantsSearch) return generate(input);
         const unavailable = () => ({model,text:"Live web search is unavailable for this request. I cannot verify current information.",usage:{inputTokens:1,outputTokens:1}});
         if (!searchEnabled) return unavailable();
@@ -285,5 +285,22 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     },
   );
 
-  return json(result.body, result.status);
+  if (request.headers.get("accept") !== "application/x-ndjson" || providerId !== "cloudflare-workers-ai") {
+    const result=await run();
+    return json(result.body,result.status);
+  }
+  const encoder=new TextEncoder();
+  let cancelled=false;
+  const stream=new ReadableStream<Uint8Array>({
+    async start(controller){
+      const emit=(value:unknown)=>{if(!cancelled)controller.enqueue(encoder.encode(JSON.stringify(value)+"\n"));};
+      try {
+        const result=await run(text=>emit({type:"delta",text}));
+        emit({type:"result",status:result.status,body:result.body});
+      }catch{emit({type:"result",status:503,body:{error:"generation_temporarily_unavailable"}});}
+      finally{if(!cancelled)controller.close();}
+    },
+    cancel(){cancelled=true;},
+  });
+  return new Response(stream,{headers:{"Content-Type":"application/x-ndjson; charset=utf-8","Cache-Control":"no-store, no-transform","X-Accel-Buffering":"no"}});
 }

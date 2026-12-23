@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { streamLines } from "@/lib/ai/stream-lines";
 import { useRouter } from "next/navigation";
 
 type Props = {
@@ -26,6 +27,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
   const [requestKey, setRequestKey] = useState<string | null>(null);
   const [submittedPrompt, setSubmittedPrompt] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [partial,setPartial]=useState("");
   const [message, setMessage] = useState("");
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -54,6 +56,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
     setRequestKey(key);
     setSubmittedPrompt(currentPrompt);
     setSending(true);
+    setPartial("");
     setMessage("");
 
     try {
@@ -63,14 +66,27 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            "Accept": "application/x-ndjson",
             "Idempotency-Key": key,
           },
           body: JSON.stringify({ prompt: currentPrompt }),
         },
       );
-      const body = await response.json().catch(() => ({})) as { error?: string; status?: string; userMessageId?: string };
+      type ResultBody={error?:string;status?:string;userMessageId?:string};
+      let body:ResultBody={};
+      let status=response.status;
+      if(response.headers.get("content-type")?.includes("application/x-ndjson") && response.body){
+        let finished=false;
+        for await(const line of streamLines(response.body)){
+          if(!line.trim())continue;
+          const event=JSON.parse(line) as {type:string;text?:string;status?:number;body?:ResultBody};
+          if(event.type==="delta" && typeof event.text==="string"){const delta=event.text;setPartial(old=>old+delta);}
+          if(event.type==="result"){finished=true;status=event.status??503;body=event.body??{};break;}
+        }
+        if(!finished)throw new Error("stream_interrupted");
+      }else body=await response.json().catch(()=>({})) as ResultBody;
 
-      if (response.ok && response.status === 200) {
+      if (status === 200) {
         setPrompt("");
         setRequestKey(null);
         setSubmittedPrompt(null);
@@ -94,11 +110,13 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
       setMessage("The connection was interrupted. Retry without changing the message to reuse the same request key.");
     } finally {
       setSending(false);
+      setPartial("");
     }
   }
 
   return (
     <section className="intelligent-composer" aria-label="Send a message">
+      {sending && <div className="ni-live-response" aria-label="Unsaved response preview"><small>Generating — not saved yet</small><p style={{whiteSpace:"pre-wrap",maxHeight:"35vh",overflowY:"auto"}}>{partial||"Preparing response…"}</p></div>}
       <form onSubmit={submit}>
         <label className="visually-hidden" htmlFor="intelligent-message-input">Write a message</label>
         <div className="composer-input-row">

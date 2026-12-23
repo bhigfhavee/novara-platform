@@ -12,9 +12,14 @@ type PageProps = {
   searchParams: Promise<{ error?: string; before?: string | string[] }>;
 };
 
-function renderInlineMarkdown(value: string): ReactNode[] {
-  const tokenPattern = /(\*\*[^*]+\*\*|(?<!\*)\*[^*\n]+\*(?!\*))/g;
+function renderInlineMarkdown(value: string, sources: (URL | null)[] = []): ReactNode[] {
+  const tokenPattern = /(\[Source \d+\]|\*\*[^*]+\*\*|(?<!\*)\*[^*\n]+\*(?!\*))/g;
   return value.split(tokenPattern).filter(Boolean).map((token, index) => {
+    const citation = token.match(/^\[Source (\d+)\]$/);
+    if (citation) {
+      const url = sources[Number(citation[1])-1];
+      return url ? <a key={index} href={url.href} target="_blank" rel="noopener noreferrer" aria-label={`Source ${citation[1]}: ${url.hostname}`}>[{citation[1]}]</a> : <Fragment key={index}>{token}</Fragment>;
+    }
     if (token.startsWith("**") && token.endsWith("**")) {
       return <strong key={index}>{token.slice(2, -2)}</strong>;
     }
@@ -36,10 +41,10 @@ function renderAssistantMessage(content: string): ReactNode {
   });
   if (!sources.length || sources.some(url => !url)) return renderMessageMarkdown(content);
   const body = content.slice(0,position).split(marker)[0].trim();
-  return <>{renderMessageMarkdown(body)}<section className="ni-source-list" aria-label="Retrieved sources"><strong>Sources</strong><ol>{sources.map((url,i)=>url && <li key={i}><a href={url.href} target="_blank" rel="noopener noreferrer">[{i+1}] {url.hostname.replace(/^www\./,"")}</a></li>)}</ol></section></>;
+  return <>{renderMessageMarkdown(body, sources)}<section className="ni-source-list" aria-label="Retrieved sources"><strong>Sources</strong><ol>{sources.map((url,i)=>url && <li key={i}><a href={url.href} target="_blank" rel="noopener noreferrer">[{i+1}] {url.hostname.replace(/^www\./,"")}</a></li>)}</ol></section></>;
 }
 
-function renderMessageMarkdown(content: string): ReactNode {
+function renderMessageMarkdown(content: string, sources: (URL | null)[] = []): ReactNode {
   const lines = content.replace(/\r\n?/g, "\n").split("\n");
   const blocks: ReactNode[] = [];
   let paragraph: string[] = [];
@@ -48,17 +53,17 @@ function renderMessageMarkdown(content: string): ReactNode {
 
   const flushParagraph = () => {
     if (paragraph.length) {
-      blocks.push(<p key={"p" + blocks.length}>{paragraph.map((line, index) => <Fragment key={index}>{index > 0 && <br />}{renderInlineMarkdown(line)}</Fragment>)}</p>);
+      blocks.push(<p key={"p" + blocks.length}>{paragraph.map((line, index) => <Fragment key={index}>{index > 0 && <br />}{renderInlineMarkdown(line, sources)}</Fragment>)}</p>);
       paragraph = [];
     }
   };
   const flushLists = () => {
     if (ordered.length) {
-      blocks.push(<ol key={"ol" + blocks.length}>{ordered.map((item, index) => <li key={index}>{renderInlineMarkdown(item)}</li>)}</ol>);
+      blocks.push(<ol key={"ol" + blocks.length}>{ordered.map((item, index) => <li key={index}>{renderInlineMarkdown(item, sources)}</li>)}</ol>);
       ordered = [];
     }
     if (unordered.length) {
-      blocks.push(<ul key={"ul" + blocks.length}>{unordered.map((item, index) => <li key={index}>{renderInlineMarkdown(item)}</li>)}</ul>);
+      blocks.push(<ul key={"ul" + blocks.length}>{unordered.map((item, index) => <li key={index}>{renderInlineMarkdown(item, sources)}</li>)}</ul>);
       unordered = [];
     }
   };

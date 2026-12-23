@@ -1,3 +1,5 @@
+import { needsWebSearch, searchExa, searchContext, appendSources, SEARCH_CONTEXT_BYTES } from "@/lib/ai/web-search";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createHash } from "node:crypto";
 import { DEFAULT_CONVERSATION_TITLE, deriveConversationTitle } from "@/lib/ai/conversation-title";
 import { generateWithOpenAI } from "@/lib/ai/openai";
@@ -170,6 +172,8 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
   if (lastMessage?.role === "user" && lastMessage.content === prompt) {
     recentHistory.pop();
   }
+  const wantsSearch = needsWebSearch(prompt);
+  const searchEnabled = wantsSearch && process.env.NOVARA_WEB_SEARCH_ENABLED === "true" && Boolean(process.env.EXA_API_KEY);
   const providerPrompt = buildIntelligentProviderPrompt(recentHistory, prompt);
   const requestFingerprint = createHash("sha256")
     .update(conversationId)
@@ -197,6 +201,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
       model,
       providerId,
       maxOutputTokens,
+      extraInputTokenBudget: searchEnabled ? SEARCH_CONTEXT_BYTES : 0,
     },
     {
       reserve: (input) => ledger.reserve(input),
@@ -233,9 +238,24 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
         if (error) throw new Error("assistant_message_lookup_failed");
         return data;
       },
-      generate: (input) => providerId === "cloudflare-workers-ai"
-        ? generateWithCloudflareWorkersAI(input)
-        : generateWithOpenAI(input),
+      generate: async (input) => {
+        const generate = providerId === "cloudflare-workers-ai" ? generateWithCloudflareWorkersAI : generateWithOpenAI;
+        if (!wantsSearch) return generate(input);
+        const unavailable = () => ({model,text:"Live web search is unavailable for this request. I cannot verify current information.",usage:{inputTokens:1,outputTokens:1}});
+        if (!searchEnabled) return unavailable();
+        let sources;
+        try {
+          const admin = await createAdminClient();
+          const {data,error} = await admin.rpc("reserve_intelligent_search", {p_reservation_id:input.reservationId});
+          if (error || !data) return unavailable();
+          sources = await searchExa(prompt);
+        } catch { return unavailable(); }
+        if (!sources.length) return unavailable();
+        const context = searchContext(sources);
+        if (Buffer.byteLength(context,"utf8") > SEARCH_CONTEXT_BYTES) return unavailable();
+        const result = await generate({...input,systemInstruction:input.systemInstruction+"\\n"+context});
+        return {...result,text:appendSources(result.text,sources)};
+      },
       finalize: (input) => ledger.finalize(input),
       release: (reservationId) => ledger.release(reservationId),
       markUncertain: (reservationId) => ledger.markUncertain(reservationId),

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Fragment, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { IntelligentMessageComposer } from "./message-composer";
+import { EditMessage } from "./edit-message";
 import { RegenerateMessage } from "./regenerate-message";
 import { regenerationContext } from "@/lib/ai/regeneration";
 import { CopyMessage } from "./copy-message";
@@ -175,6 +176,7 @@ export default async function IntelligentConversationPage({ params, searchParams
           <article className={`intelligent-message intelligent-message-${message.role}`} key={message.id}>
             <span className="visually-hidden">{message.role === "user" ? "You" : "Assistant"}</span>
             <div className="intelligent-message-content">{message.role === "assistant" ? renderAssistantMessage(message.content) : renderMessageMarkdown(message.content)}</div>
+            {!filter && generationEnabled && message.role === "user" && recent.slice(-20).some(item=>item.id===message.id) ? <EditMessage conversationId={conversationId} messageId={message.id} prompt={message.content}/> : null}
             {message.role === "assistant" ? <CopyMessage content={message.content} /> : null}
             {!filter && generationEnabled && regeneration && message.id === latest?.id ? <RegenerateMessage key={message.id} conversationId={conversationId} messageId={message.id} prompt={regeneration.user.content}/> : null}
           </article>

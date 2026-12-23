@@ -9,3 +9,9 @@ export function regenerationContext(history: RegenerationMessage[], target: stri
   if (userIndex<0) return null;
   return {user:history[userIndex],history:history.slice(0,userIndex)};
 }
+
+export function editingContext(history: RegenerationMessage[], target: string) {
+ const index=history.findIndex(message=>message.id===target);
+ if(index<0 || history[index].role!=="user") return null;
+ return history.slice(0,index);
+}

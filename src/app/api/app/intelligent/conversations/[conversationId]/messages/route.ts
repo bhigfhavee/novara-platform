@@ -1,6 +1,6 @@
 import { needsWebSearch, searchExa, searchContext, appendSources, SEARCH_CONTEXT_BYTES } from "@/lib/ai/web-search";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { regenerationContext } from "@/lib/ai/regeneration";
+import { regenerationContext, editingContext } from "@/lib/ai/regeneration";
 import { createHash } from "node:crypto";
 import { DEFAULT_CONVERSATION_TITLE, deriveConversationTitle } from "@/lib/ai/conversation-title";
 import { generateWithOpenAI } from "@/lib/ai/openai";
@@ -116,6 +116,8 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
 
   const regenerateId = (payload as { regenerateMessageId?: unknown }).regenerateMessageId;
   if (regenerateId !== undefined && (typeof regenerateId !== "string" || !UUID_PATTERN.test(regenerateId))) return json({error:"invalid_regeneration"},400);
+  const editId = (payload as { editMessageId?: unknown }).editMessageId;
+  if (editId !== undefined && (regenerateId !== undefined || typeof editId !== "string" || !UUID_PATTERN.test(editId))) return json({error:"invalid_edit"},400);
   const promptValue = (payload as { prompt?: unknown }).prompt;
   if (
     typeof promptValue !== "string"
@@ -178,10 +180,15 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     prompt = context.user.content;
     recentHistory = context.history;
   }
+  if (typeof editId === "string") {
+    const context = editingContext(recentHistory,editId);
+    if (!context) return json({error:"invalid_edit"},409);
+    recentHistory = context;
+  }
   const lastMessage = recentHistory[recentHistory.length - 1];
   // A retry may see the user prompt persisted by its first attempt. Exclude
   // that trailing copy so the provider input reservation remains deterministic.
-  if (lastMessage?.role === "user" && lastMessage.content === prompt) {
+  if (editId === undefined && regenerateId === undefined && lastMessage?.role === "user" && lastMessage.content === prompt) {
     recentHistory.pop();
   }
   const wantsSearch = needsWebSearch(prompt);
@@ -192,6 +199,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     .update("\0")
     .update(prompt)
     .update(typeof regenerateId === "string" ? "\0regenerate\0"+regenerateId : "")
+    .update(typeof editId === "string" ? "\0edit\0"+editId : "")
     .digest("hex");
 
   let ledger: Awaited<ReturnType<typeof getIntelligentUsageLedger>>;
@@ -261,7 +269,8 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
         try {
           const admin = await createAdminClient();
           const {data,error} = await admin.rpc("reserve_intelligent_search", {p_reservation_id:input.reservationId});
-          if (error || !data) return unavailable();
+          if (error) return unavailable();
+          if (!data) return {model,text:"Live web search could not be started. Your search allowance may be exhausted (5 searches per rolling 24 hours, subject to a shared platform limit). Try again when an earlier attempt expires.",usage:{inputTokens:1,outputTokens:1}};
           sources = await searchExa(prompt);
         } catch { return unavailable(); }
         if (!sources.length) return unavailable();

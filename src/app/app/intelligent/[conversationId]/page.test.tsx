@@ -74,3 +74,5 @@ it("renders compact source links and collapses duplicate source sections",async(
  expect(markup).toContain("[1] example.com");
  expect(markup).not.toContain("Sources retrieved:");
 });
+
+it("links inline source numbers only when the matching source exists",async()=>{const {history}=setup({older:false});history.limit.mockResolvedValue({data:[{...message,content:"Report [Source 1] and [Source 9]\n\nSources retrieved:\n1. https://example.com/article"}],error:null});const markup=renderToStaticMarkup(await render());expect(markup).toContain('aria-label="Source 1: example.com"');expect(markup).toContain("[Source 9]")});

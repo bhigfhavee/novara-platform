@@ -21,7 +21,7 @@ function renderInlineMarkdown(value: string): ReactNode[] {
     if (token.startsWith("*") && token.endsWith("*")) {
       return <em key={index}>{token.slice(1, -1)}</em>;
     }
-    return <Fragment key={index}>{token}</Fragment>;
+    return <Fragment key={index}>{token.split(/(https:\/\/[^\s<>]+)/g).map((part,i) => { try { const url = new URL(part); if (url.protocol === "https:" && !url.username && !url.password) return <a key={i} href={url.href} target="_blank" rel="noopener noreferrer">{part}</a>; } catch { /* plain text */ } return <Fragment key={i}>{part}</Fragment>; })}</Fragment>;
   });
 }
 

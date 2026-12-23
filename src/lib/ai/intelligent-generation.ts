@@ -32,6 +32,7 @@ export type IntelligentGenerationDependencies = {
     prompt: string;
     systemInstruction: string;
     maxOutputTokens: number;
+    reservationId: string;
   }): Promise<TextGenerationResponse>;
   finalize(input: {
     reservationId: string;
@@ -57,6 +58,7 @@ export type IntelligentGenerationInput = {
   model: string;
   providerId: string;
   maxOutputTokens: number;
+  extraInputTokenBudget?: number;
 };
 
 export type IntelligentGenerationResult = {
@@ -153,7 +155,7 @@ export async function runIntelligentGeneration(
   const reservedInputTokens = estimateReservedInputTokens(
     input.providerPrompt,
     input.systemInstruction,
-  );
+  ) + (input.extraInputTokenBudget ?? 0);
 
   let reservation: Awaited<ReturnType<IntelligentGenerationDependencies["reserve"]>>;
   try {
@@ -227,6 +229,7 @@ export async function runIntelligentGeneration(
       prompt: input.providerPrompt,
       systemInstruction: input.systemInstruction,
       maxOutputTokens: input.maxOutputTokens,
+      reservationId: reservation.reservation_id,
     });
   } catch (error) {
     if (definiteProviderRejection(error)) {

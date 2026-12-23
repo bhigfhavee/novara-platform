@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(25);
+select plan(26);
 
 insert into auth.users (id, email) values
   ('61111111-1111-4111-8111-111111111111', 'assistant-owner@novara-test.invalid'),
@@ -248,6 +248,16 @@ select throws_ok(
 );
 
 reset role;
+
+select throws_ok(
+  $delete from public.intelligent_conversations where id = 'aaaaaaaa-6111-4111-8111-aaaaaaaaaaaa'$,
+  'P0001', 'conversation_generation_active',
+  'a conversation with an uncommitted reservation cannot be deleted'
+);
+-- This fixture never called the provider. Release its reservation before
+-- exercising the existing completed-conversation deletion assertions.
+update public.intelligent_usage_reservations set status = 'released'
+where id = (select reservation_id from test_usage_reservations where label = 'uncommitted');
 
 delete from public.intelligent_conversations
 where id = 'aaaaaaaa-6111-4111-8111-aaaaaaaaaaaa';

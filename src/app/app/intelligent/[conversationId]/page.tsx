@@ -17,8 +17,9 @@ type PageProps = {
 };
 
 function renderInlineMarkdown(value: string, sources: (URL | null)[] = []): ReactNode[] {
-  const tokenPattern = /(\[Source \d+\]|\*\*[^*]+\*\*|(?<!\*)\*[^*\n]+\*(?!\*))/g;
+  const tokenPattern = /(`[^`\n]+`|\[Source \d+\]|\*\*[^*]+\*\*|(?<!\*)\*[^*\n]+\*(?!\*))/g;
   return value.split(tokenPattern).filter(Boolean).map((token, index) => {
+    if(token.startsWith("`") && token.endsWith("`")) return <code key={index}>{token.slice(1,-1)}</code>;
     const citation = token.match(/^\[Source (\d+)\]$/);
     if (citation) {
       const url = sources[Number(citation[1])-1];
@@ -77,7 +78,43 @@ function renderMessageMarkdown(content: string, sources: (URL | null)[] = []): R
     }
   };
 
-  for (const line of lines) {
+  const cells=(line:string)=>line.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(cell=>cell.trim());
+  for (let i=0;i<lines.length;i++) {
+    const line=lines[i];
+    const fence=line.match(/^\s*(`{3,}|~{3,})([a-zA-Z0-9_+.#-]{0,32})\s*$/);
+    if(fence){
+      flushParagraph();flushLists();
+      const body:string[]=[];
+      let j=i+1;
+      for(;j<lines.length;j++){
+        const candidate=lines[j].trim();
+        if(candidate.length>=fence[1].length && [...candidate].every(ch=>ch===fence[1][0]))break;
+        body.push(lines[j]);
+      }
+      const code=body.join("\n");
+      blocks.push(<section key={"code"+blocks.length} className="ni-code-block"><div><strong>{fence[2]||"Code"}</strong><CopyMessage content={code}/></div><pre style={{overflowX:"auto",maxWidth:"100%",whiteSpace:"pre"}}><code>{code}</code></pre></section>);
+      i=j;continue;
+    }
+    const heading=line.match(/^\s*(#{1,6})\s+(.+)$/);
+    if(heading){
+      flushParagraph();flushLists();
+      const Heading=(["h2","h3","h4","h5","h6","h6"] as const)[heading[1].length-1];
+      blocks.push(<Heading key={"heading"+blocks.length}>{renderInlineMarkdown(heading[2],sources)}</Heading>);continue;
+    }
+    if(line.includes("|") && i+1<lines.length && lines[i+1].includes("|")){
+      const headers=cells(line),separator=cells(lines[i+1]);
+      if(headers.length>=2 && headers.length<=16 && separator.length===headers.length && separator.every(cell=>/^:?-{3,}:?$/.test(cell))){
+        flushParagraph();flushLists();
+        const rows:string[][]=[];
+        let j=i+2;
+        for(;j<lines.length&&lines[j].includes("|")&&lines[j].trim();j++){
+          const row=cells(lines[j]);if(row.length!==headers.length)break;
+          rows.push(row);
+        }
+        blocks.push(<div key={"table"+blocks.length} style={{overflowX:"auto",maxWidth:"100%"}}><table><thead><tr>{headers.map((cell,k)=><th key={k} scope="col">{renderInlineMarkdown(cell,sources)}</th>)}</tr></thead><tbody>{rows.map((row,k)=><tr key={k}>{row.map((cell,l)=><td key={l}>{renderInlineMarkdown(cell,sources)}</td>)}</tr>)}</tbody></table></div>);
+        i=j-1;continue;
+      }
+    }
     const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
     const bulleted = line.match(/^\s*[-*+]\s+(.+)$/);
     if (numbered) {

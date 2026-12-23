@@ -253,7 +253,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
         if (!sources.length) return unavailable();
         const context = searchContext(sources);
         if (Buffer.byteLength(context,"utf8") > SEARCH_CONTEXT_BYTES) return unavailable();
-        const result = await generate({...input,systemInstruction:input.systemInstruction+"\\n"+context});
+        const result = await generate({...input,systemInstruction:input.systemInstruction+"\n"+context});
         return {...result,text:appendSources(result.text,sources)};
       },
       finalize: (input) => ledger.finalize(input),

@@ -990,3 +990,7 @@ body {
 .hub-menu summary {cursor:pointer;min-height:44px;padding:12px 8px;color:var(--muted);font-size:.85rem;}
 @media(min-width:701px){.hub-menu[open] > summary {font-size:.75rem;}}
 @media(max-width:700px){.hub-menu summary {padding:10px 8px;}.hub-menu .hub-navigation {padding-bottom:6px;}}
+
+.ni-source-list {margin-top:16px;padding:12px;border:1px solid currentColor;border-radius:10px;font-size:.85rem;}
+.ni-source-list ol {list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:8px;}
+.ni-source-list a {display:inline-block;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;padding:4px 6px;}

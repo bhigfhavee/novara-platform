@@ -1,3 +1,4 @@
+import { collectCloudflareStream } from "./stream-lines";
 import type { AITextProvider, TextGenerationRequest, TextGenerationResponse } from "./provider";
 
 export type CloudflareWorkersAIErrorCode =
@@ -19,7 +20,7 @@ export class CloudflareWorkersAIError extends Error {
 }
 
 type CloudflareConfig = { accountId: string; apiToken: string; model: string };
-type CloudflareOptions = { config?: CloudflareConfig; fetcher?: typeof fetch };
+type CloudflareOptions = { config?: CloudflareConfig; fetcher?: typeof fetch; onDelta?: (text:string)=>void };
 
 const REQUEST_TIMEOUT_MS = 30_000;
 const MAX_PROMPT_LENGTH = 12_000;
@@ -103,6 +104,7 @@ export async function generateWithCloudflareWorkersAI(
             { role: "user", content: request.prompt },
           ],
           max_tokens: request.maxOutputTokens ?? 512,
+          ...(options.onDelta ? {stream:true} : {}),
         }),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         cache: "no-store",
@@ -123,6 +125,11 @@ export async function generateWithCloudflareWorkersAI(
     );
   }
 
+  if (options.onDelta && response.headers.get("content-type")?.includes("text/event-stream")) {
+    if (!response.body) throw new CloudflareWorkersAIError("empty_response","Missing provider stream.");
+    const text=await collectCloudflareStream(response.body,options.onDelta);
+    return {text,model:config.model};
+  }
   let payload: unknown;
   try {
     payload = await response.json();

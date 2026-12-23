@@ -1,5 +1,6 @@
 import { needsWebSearch, searchExa, searchContext, appendSources, SEARCH_CONTEXT_BYTES } from "@/lib/ai/web-search";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { regenerationContext } from "@/lib/ai/regeneration";
 import { createHash } from "node:crypto";
 import { DEFAULT_CONVERSATION_TITLE, deriveConversationTitle } from "@/lib/ai/conversation-title";
 import { generateWithOpenAI } from "@/lib/ai/openai";
@@ -113,6 +114,8 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     return json({ error: "invalid_request_body" }, 400);
   }
 
+  const regenerateId = (payload as { regenerateMessageId?: unknown }).regenerateMessageId;
+  if (regenerateId !== undefined && (typeof regenerateId !== "string" || !UUID_PATTERN.test(regenerateId))) return json({error:"invalid_regeneration"},400);
   const promptValue = (payload as { prompt?: unknown }).prompt;
   if (
     typeof promptValue !== "string"
@@ -121,7 +124,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
   ) {
     return json({ error: "invalid_prompt" }, 400);
   }
-  const prompt = promptValue.trim();
+  let prompt = promptValue.trim();
 
   const { data: conversation, error: conversationError } = await supabase
     .from("intelligent_conversations")
@@ -158,14 +161,23 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
 
   const { data: history, error: historyError } = await supabase
     .from("intelligent_messages")
-    .select("role, content")
+    .select("id, role, content")
     .eq("conversation_id", conversationId)
     .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(20);
 
   if (historyError) return json({ error: "conversation_history_unavailable" }, 503);
 
-  const recentHistory = [...(history ?? [])].reverse();
+  let recentHistory = [...(history ?? [])].reverse();
+  let existingUserId: string | undefined;
+  if (typeof regenerateId === "string") {
+    const context = regenerationContext(recentHistory, regenerateId);
+    if (!context || context.user.content !== prompt) return json({error:"invalid_regeneration"},409);
+    existingUserId = context.user.id;
+    prompt = context.user.content;
+    recentHistory = context.history;
+  }
   const lastMessage = recentHistory[recentHistory.length - 1];
   // A retry may see the user prompt persisted by its first attempt. Exclude
   // that trailing copy so the provider input reservation remains deterministic.
@@ -179,6 +191,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     .update(conversationId)
     .update("\0")
     .update(prompt)
+    .update(typeof regenerateId === "string" ? "\0regenerate\0"+regenerateId : "")
     .digest("hex");
 
   let ledger: Awaited<ReturnType<typeof getIntelligentUsageLedger>>;
@@ -197,7 +210,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
       idempotencyKey,
       requestFingerprint,
       providerPrompt,
-      systemInstruction: SYSTEM_INSTRUCTION,
+      systemInstruction: SYSTEM_INSTRUCTION + (existingUserId ? " Provide a fresh alternative answer to the original request." : ""),
       model,
       providerId,
       maxOutputTokens,
@@ -206,6 +219,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     {
       reserve: (input) => ledger.reserve(input),
       insertUserMessage: async (content) => {
+        if (existingUserId) return {id:existingUserId};
         const { data, error } = await supabase
           .from("intelligent_messages")
           .insert({

@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { Fragment, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { IntelligentMessageComposer } from "./message-composer";
+import { RegenerateMessage } from "./regenerate-message";
+import { regenerationContext } from "@/lib/ai/regeneration";
 import { CopyMessage } from "./copy-message";
 import { renameIntelligentConversation } from "../actions";
 import { CHAT_HISTORY_PAGE_SIZE, isMessageCursor, olderMessagesFilter, conversationHistoryPage } from "@/lib/ai/conversation-history";
@@ -154,6 +156,8 @@ export default async function IntelligentConversationPage({ params, searchParams
     && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
 
   const { messages: recent, olderCursor } = conversationHistoryPage(messages ?? []);
+  const latest = recent.at(-1);
+  const regeneration = latest?.role === "assistant" ? regenerationContext(recent,latest.id) : null;
   return (
     <div className="ni-chat">
       <div className="ni-chat-heading"><h1 className="ni-chat-title">{conversation.title}</h1><details className="ni-chat-menu"><summary>Chat options</summary><form className="account-form" action={renameIntelligentConversation}><input type="hidden" name="conversationId" value={conversationId}/><label htmlFor="conversation-title">Rename chat</label><input id="conversation-title" name="title" defaultValue={conversation.title} maxLength={120} required/><button className="secondary-button" type="submit">Save name</button></form></details></div>
@@ -171,6 +175,7 @@ export default async function IntelligentConversationPage({ params, searchParams
             <span className="visually-hidden">{message.role === "user" ? "You" : "Assistant"}</span>
             <div className="intelligent-message-content">{message.role === "assistant" ? renderAssistantMessage(message.content) : renderMessageMarkdown(message.content)}</div>
             {message.role === "assistant" ? <CopyMessage content={message.content} /> : null}
+            {!filter && generationEnabled && regeneration && message.id === latest?.id ? <RegenerateMessage key={message.id} conversationId={conversationId} messageId={message.id} prompt={regeneration.user.content}/> : null}
           </article>
         )) : (
           <p className="intelligent-empty">{filter ? "No earlier messages." : "How can I help you today?"}</p>

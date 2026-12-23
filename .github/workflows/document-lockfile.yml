@@ -1,0 +1,113 @@
+name: Validate document parser dependencies
+
+on:
+  push:
+    branches:
+      - feature/intelligent-document-formats
+    paths:
+      - package.json
+      - .github/workflows/document-lockfile.yml
+
+concurrency:
+  group: bootstrap-lockfile-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generate-and-validate:
+    name: Generate and validate npm lockfile
+    if: github.ref == 'refs/heads/feature/intelligent-document-formats'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out triggering revision without write credentials
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Upgrade npm to a peer-resolution bug-fixed release
+        run: |
+          npm install --global npm@11.21.2
+          npm --version
+
+      - name: Generate a fresh lockfile
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install dependencies and validate lockfile
+        run: |
+          test -s package-lock.json
+          npm ci --ignore-scripts
+          git diff --check
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=moderate
+
+      - name: Check lint rules
+        run: npm run lint
+
+      - name: Check TypeScript
+        run: npm run typecheck
+
+      - name: Run automated tests
+        run: npm test
+
+      - name: Build production application
+        run: npm run build
+
+      - name: Upload validated lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: validated-package-lock
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 1
+
+  commit-lockfile:
+    name: Commit lockfile and dispatch normal CI
+    needs: generate-and-validate
+    if: github.ref == 'refs/heads/feature/intelligent-document-formats'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out the exact validated revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: true
+
+      - name: Download validated lockfile
+        uses: actions/download-artifact@v4
+        with:
+          name: validated-package-lock
+          path: .lockfile-artifact
+
+      - name: Commit and push generated lockfile
+        id: commit
+        run: |
+          cp .lockfile-artifact/package-lock.json package-lock.json
+          git add package-lock.json
+          git diff --cached --check
+
+          if git diff --cached --quiet -- package-lock.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Generated lockfile matches the committed version."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "build: regenerate npm dependency lockfile"
+          git push origin HEAD:feature/intelligent-document-formats
+          echo "changed=true" >> "$GITHUB_OUTPUT"

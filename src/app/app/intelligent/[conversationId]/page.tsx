@@ -1,3 +1,4 @@
+import { splitDocumentPrompt } from "@/lib/ai/document-prompt";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fragment, type ReactNode } from "react";
@@ -33,6 +34,11 @@ function renderInlineMarkdown(value: string, sources: (URL | null)[] = []): Reac
   });
 }
 
+function renderUserMessage(content:string):ReactNode {
+ const attachment=splitDocumentPrompt(content);
+ if(!attachment)return renderMessageMarkdown(content);
+ return <>{renderMessageMarkdown(attachment.question)}<details className="ni-source-list"><summary>Attached document: {attachment.name}</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",maxHeight:"16rem",overflowY:"auto"}}>{attachment.document}</pre></details></>;
+}
 function renderAssistantMessage(content: string): ReactNode {
   const marker = "\nSources retrieved:\n";
   const position = content.lastIndexOf(marker);
@@ -175,7 +181,7 @@ export default async function IntelligentConversationPage({ params, searchParams
         {recent.length ? recent.map((message) => (
           <article className={`intelligent-message intelligent-message-${message.role}`} key={message.id}>
             <span className="visually-hidden">{message.role === "user" ? "You" : "Assistant"}</span>
-            <div className="intelligent-message-content">{message.role === "assistant" ? renderAssistantMessage(message.content) : renderMessageMarkdown(message.content)}</div>
+            <div className="intelligent-message-content">{message.role === "assistant" ? renderAssistantMessage(message.content) : renderUserMessage(message.content)}</div>
             {!filter && generationEnabled && message.role === "user" && recent.slice(-20).some(item=>item.id===message.id) ? <EditMessage conversationId={conversationId} messageId={message.id} prompt={message.content}/> : null}
             {message.role === "assistant" ? <CopyMessage content={message.content} /> : null}
             {!filter && generationEnabled && regeneration && message.id === latest?.id ? <RegenerateMessage key={message.id} conversationId={conversationId} messageId={message.id} prompt={regeneration.user.content}/> : null}

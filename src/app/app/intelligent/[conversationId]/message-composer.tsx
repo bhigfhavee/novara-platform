@@ -137,10 +137,11 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
       {sending && <div className="ni-live-response" aria-label="Unsaved response preview"><small>Generating — not saved yet</small><p style={{whiteSpace:"pre-wrap",maxHeight:"35vh",overflowY:"auto"}}>{partial||"Preparing response…"}</p></div>}
       <form onSubmit={submit}>
         <input ref={fileRef} type="file" accept=".txt,text/plain" hidden onChange={e=>void attach(e.target.files?.[0])}/>
-        <button type="button" className="secondary-button" disabled={!enabled||sending||reading||Boolean(requestKey)} onClick={()=>fileRef.current?.click()}>{reading?"Reading…":"Attach TXT"}</button>
+
         {attachment&&<div><p>{attachment.name} — text will be saved in chat and sent to the AI provider.</p><button type="button" disabled={sending||Boolean(requestKey)} onClick={()=>setAttachment(null)}>Remove attachment</button></div>}
         <label className="visually-hidden" htmlFor="intelligent-message-input">Write a message</label>
         <div className="composer-input-row">
+        <button type="button" className="secondary-button" aria-label="Attach text document" title="Attach TXT (up to 8,000 bytes)" disabled={!enabled||sending||reading||Boolean(requestKey)} onClick={()=>fileRef.current?.click()}>{reading?"…":<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 11.5 12 20.5a5 5 0 0 1-7-7L15 3.5a3.5 3.5 0 0 1 5 5l-10 10a2 2 0 0 1-3-3l9-9"/></svg>}</button>
         <textarea
           ref={inputRef}
           id="intelligent-message-input"

@@ -1,3 +1,4 @@
+import { splitDocumentPrompt } from "@/lib/ai/document-prompt";
 import { needsWebSearch, searchExa, searchContext, appendSources, SEARCH_CONTEXT_BYTES } from "@/lib/ai/web-search";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { regenerationContext, editingContext } from "@/lib/ai/regeneration";
@@ -191,7 +192,8 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
   if (editId === undefined && regenerateId === undefined && lastMessage?.role === "user" && lastMessage.content === prompt) {
     recentHistory.pop();
   }
-  const wantsSearch = needsWebSearch(prompt);
+  const attachment=splitDocumentPrompt(prompt);
+  const wantsSearch = needsWebSearch(attachment?.question ?? prompt);
   const searchEnabled = wantsSearch && process.env.NOVARA_WEB_SEARCH_ENABLED === "true" && Boolean(process.env.EXA_API_KEY);
   const providerPrompt = buildIntelligentProviderPrompt(recentHistory, prompt);
   const requestFingerprint = createHash("sha256")
@@ -271,7 +273,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
           const {data,error} = await admin.rpc("reserve_intelligent_search", {p_reservation_id:input.reservationId});
           if (error) return unavailable();
           if (!data) return {model,text:"Live web search could not be started. Your search allowance may be exhausted (5 searches per rolling 24 hours, subject to a shared platform limit). Try again when an earlier attempt expires.",usage:{inputTokens:1,outputTokens:1}};
-          sources = await searchExa(prompt);
+          sources = await searchExa(attachment?.question ?? prompt);
         } catch { return unavailable(); }
         if (!sources.length) return unavailable();
         const context = searchContext(sources);

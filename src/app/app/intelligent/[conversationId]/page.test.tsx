@@ -5,7 +5,7 @@ import IntelligentConversationPage from "./page";
 const mocks = vi.hoisted(() => ({createClient: vi.fn(), notFound: vi.fn()}));
 vi.mock("@/lib/supabase/server", () => ({createClient: mocks.createClient}));
 vi.mock("next/navigation", () => ({notFound: mocks.notFound}));
-vi.mock("../actions", () => ({renameIntelligentConversation: vi.fn()}));
+vi.mock("../actions", () => ({renameIntelligentConversation: vi.fn(), deleteIntelligentConversation: vi.fn()}));
 vi.mock("./message-composer", () => ({IntelligentMessageComposer: () => <div>Message composer</div>}));
 vi.mock("./copy-message", () => ({CopyMessage: () => <button>Copy</button>}));
 

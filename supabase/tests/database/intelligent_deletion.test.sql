@@ -1,0 +1,16 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(5);
+insert into auth.users(id,email) values ('71111111-1111-4111-8111-111111111111','delete-test@novara-test.invalid');
+insert into public.intelligent_conversations(id,owner_id) values ('aaaaaaaa-7111-4111-8111-aaaaaaaaaaaa','71111111-1111-4111-8111-111111111111');
+insert into public.intelligent_usage_policies(id,subject_type,subject_id,policy_version,window_seconds,max_requests,max_input_tokens,max_output_tokens,max_concurrent_requests,max_prompt_characters,max_output_tokens_per_request) values ('bbbbbbbb-7111-4111-8111-bbbbbbbbbbbb','user','71111111-1111-4111-8111-111111111111','test',3600,10,10000,10000,1,12000,512);
+insert into public.intelligent_usage_reservations(id,owner_id,conversation_id,provider_id,model,user_policy_id,idempotency_key,prompt_characters,reserved_input_tokens,requested_output_tokens,expires_at) values ('cccccccc-7111-4111-8111-cccccccccccc','71111111-1111-4111-8111-111111111111','aaaaaaaa-7111-4111-8111-aaaaaaaaaaaa','test','test','bbbbbbbb-7111-4111-8111-bbbbbbbbbbbb','test-delete-key',10,100,100,now()+interval '2 minutes');
+insert into public.intelligent_search_attempts(reservation_id,owner_id) values ('cccccccc-7111-4111-8111-cccccccccccc','71111111-1111-4111-8111-111111111111');
+select throws_ok($$delete from public.intelligent_conversations where id='aaaaaaaa-7111-4111-8111-aaaaaaaaaaaa'$$,'P0001','conversation_generation_active','active generation blocks deletion');
+update public.intelligent_usage_reservations set status='released' where id='cccccccc-7111-4111-8111-cccccccccccc';
+select lives_ok($$delete from public.intelligent_conversations where id='aaaaaaaa-7111-4111-8111-aaaaaaaaaaaa'$$,'completed conversation can be removed');
+select is((select count(*)::int from public.intelligent_usage_reservations where id='cccccccc-7111-4111-8111-cccccccccccc'),1,'reservation retained');
+select is((select count(*)::int from public.intelligent_search_attempts where reservation_id='cccccccc-7111-4111-8111-cccccccccccc'),1,'search attempt retained');
+select ok(not has_function_privilege('authenticated','public.guard_intelligent_conversation_delete()','EXECUTE'),'guard not directly callable');
+select * from finish();
+rollback;

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renameIntelligentConversation } from "./actions";
+import { renameIntelligentConversation, deleteIntelligentConversation } from "./actions";
 
 const mocks = vi.hoisted(() => ({ createClient: vi.fn(), user: vi.fn(), redirect: vi.fn(), revalidatePath: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createClient }));
@@ -15,7 +15,8 @@ function input(title = "Research", conversationId = id) {
   return form;
 }
 function database(result: {data: {id:string} | null; error: unknown}) {
-  const query = {update: vi.fn(), eq: vi.fn(), select: vi.fn(), maybeSingle: vi.fn().mockResolvedValue(result)};
+  const query = {delete: vi.fn(), update: vi.fn(), eq: vi.fn(), select: vi.fn(), maybeSingle: vi.fn().mockResolvedValue(result)};
+  query.delete.mockReturnValue(query);
   query.update.mockReturnValue(query);
   query.eq.mockReturnValue(query);
   query.select.mockReturnValue(query);
@@ -52,4 +53,11 @@ describe("rename Intelligent conversation", () => {
     await expect(renameIntelligentConversation(input())).rejects.toThrow("?error=rename-failed");
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
+});
+
+describe("delete conversation",()=>{
+ beforeEach(()=>{vi.clearAllMocks();mocks.redirect.mockImplementation((path:string)=>{throw new Error("REDIRECT:"+path)});mocks.user.mockResolvedValue({id:"owner"});});
+ it("requires confirmation",async()=>{await expect(deleteIntelligentConversation(input())).rejects.toThrow("delete-confirmation");expect(mocks.createClient).not.toHaveBeenCalled()});
+ it("deletes only the owned conversation",async()=>{const q=database({data:{id},error:null});const f=input();f.set("confirmDelete","yes");await expect(deleteIntelligentConversation(f)).rejects.toThrow("REDIRECT:/app/intelligent");expect(q.delete).toHaveBeenCalled();expect(q.eq).toHaveBeenCalledWith("owner_id","owner")});
+ it("reports active generation",async()=>{database({data:null,error:{message:"conversation_generation_active"}});const f=input();f.set("confirmDelete","yes");await expect(deleteIntelligentConversation(f)).rejects.toThrow("delete-active")});
 });

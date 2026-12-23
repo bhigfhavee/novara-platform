@@ -6,7 +6,7 @@ import { IntelligentMessageComposer } from "./message-composer";
 import { RegenerateMessage } from "./regenerate-message";
 import { regenerationContext } from "@/lib/ai/regeneration";
 import { CopyMessage } from "./copy-message";
-import { renameIntelligentConversation } from "../actions";
+import { renameIntelligentConversation, deleteIntelligentConversation } from "../actions";
 import { CHAT_HISTORY_PAGE_SIZE, isMessageCursor, olderMessagesFilter, conversationHistoryPage } from "@/lib/ai/conversation-history";
 
 type PageProps = {
@@ -160,7 +160,8 @@ export default async function IntelligentConversationPage({ params, searchParams
   const regeneration = latest?.role === "assistant" ? regenerationContext(recent,latest.id) : null;
   return (
     <div className="ni-chat">
-      <div className="ni-chat-heading"><h1 className="ni-chat-title">{conversation.title}</h1><details className="ni-chat-menu"><summary>Chat options</summary><form className="account-form" action={renameIntelligentConversation}><input type="hidden" name="conversationId" value={conversationId}/><label htmlFor="conversation-title">Rename chat</label><input id="conversation-title" name="title" defaultValue={conversation.title} maxLength={120} required/><button className="secondary-button" type="submit">Save name</button></form></details></div>
+      <div className="ni-chat-heading"><h1 className="ni-chat-title">{conversation.title}</h1><details className="ni-chat-menu"><summary>Chat options</summary><form className="account-form" action={renameIntelligentConversation}><input type="hidden" name="conversationId" value={conversationId}/><label htmlFor="conversation-title">Rename chat</label><input id="conversation-title" name="title" defaultValue={conversation.title} maxLength={120} required/><button className="secondary-button" type="submit">Save name</button></form><form className="account-form" action={deleteIntelligentConversation}><input type="hidden" name="conversationId" value={conversationId}/><p>Delete this chat and its messages permanently. Usage records are retained.</p><label><input type="checkbox" name="confirmDelete" value="yes" required/> I confirm deletion</label><button className="secondary-button" type="submit">Delete chat</button></form></details></div>
+      {query.error === "delete-active" ? <p role="alert">Generation is active or awaiting reconciliation. This chat cannot be deleted yet.</p> : query.error === "delete-failed" || query.error === "delete-confirmation" ? <p role="alert">Chat deletion was not completed.</p> : null}
       {query.error === "invalid-title" ? <p role="alert">Choose a title of 1–120 characters.</p> : query.error === "rename-failed" ? <p role="alert">Unable to rename this chat.</p> : null}
       {olderCursor || filter ? (
         <nav aria-label="Conversation history pages" className="ni-history-navigation">

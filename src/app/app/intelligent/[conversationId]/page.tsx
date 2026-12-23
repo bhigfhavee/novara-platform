@@ -25,6 +25,20 @@ function renderInlineMarkdown(value: string): ReactNode[] {
   });
 }
 
+function renderAssistantMessage(content: string): ReactNode {
+  const marker = "\nSources retrieved:\n";
+  const position = content.lastIndexOf(marker);
+  if (position < 0) return renderMessageMarkdown(content);
+  const sources = content.slice(position + marker.length).trim().split("\n").map(line => {
+    const match = line.match(/^\d+\.\s+(https:\/\/[^\s<>]+)$/);
+    if (!match) return null;
+    try { const url = new URL(match[1]); return url.username || url.password ? null : url; } catch { return null; }
+  });
+  if (!sources.length || sources.some(url => !url)) return renderMessageMarkdown(content);
+  const body = content.slice(0,position).split(marker)[0].trim();
+  return <>{renderMessageMarkdown(body)}<section className="ni-source-list" aria-label="Retrieved sources"><strong>Sources</strong><ol>{sources.map((url,i)=>url && <li key={i}><a href={url.href} target="_blank" rel="noopener noreferrer">[{i+1}] {url.hostname.replace(/^www\./,"")}</a></li>)}</ol></section></>;
+}
+
 function renderMessageMarkdown(content: string): ReactNode {
   const lines = content.replace(/\r\n?/g, "\n").split("\n");
   const blocks: ReactNode[] = [];
@@ -150,7 +164,7 @@ export default async function IntelligentConversationPage({ params, searchParams
         {recent.length ? recent.map((message) => (
           <article className={`intelligent-message intelligent-message-${message.role}`} key={message.id}>
             <span className="visually-hidden">{message.role === "user" ? "You" : "Assistant"}</span>
-            <div className="intelligent-message-content">{renderMessageMarkdown(message.content)}</div>
+            <div className="intelligent-message-content">{message.role === "assistant" ? renderAssistantMessage(message.content) : renderMessageMarkdown(message.content)}</div>
             {message.role === "assistant" ? <CopyMessage content={message.content} /> : null}
           </article>
         )) : (

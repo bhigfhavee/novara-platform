@@ -65,3 +65,12 @@ describe("owned conversation history", () => {
     expect(markup).toContain("Message composer");
   });
 });
+
+it("renders compact source links and collapses duplicate source sections",async()=>{
+ const {history}=setup({older:false});
+ history.limit.mockResolvedValue({data:[{...message,content:"Answer [Source 1]\n\nSources retrieved:\n1. https://example.com/article\n\nSources retrieved:\n1. https://example.com/article"}],error:null});
+ const markup=renderToStaticMarkup(await render());
+ expect(markup).toContain('href="https://example.com/article"');
+ expect(markup).toContain("[1] example.com");
+ expect(markup).not.toContain("Sources retrieved:");
+});

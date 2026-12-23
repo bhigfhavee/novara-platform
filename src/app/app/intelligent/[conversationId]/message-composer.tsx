@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { composeDocumentPrompt, MAX_TEXT_FILE_BYTES } from "@/lib/ai/document-prompt";
 import { streamLines } from "@/lib/ai/stream-lines";
 import { useRouter } from "next/navigation";
 
@@ -27,6 +28,9 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
   const [requestKey, setRequestKey] = useState<string | null>(null);
   const [submittedPrompt, setSubmittedPrompt] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [attachment,setAttachment]=useState<{name:string;text:string}|null>(null);
+  const [reading,setReading]=useState(false);
+  const fileRef=useRef<HTMLInputElement>(null);
   const [partial,setPartial]=useState("");
   const [message, setMessage] = useState("");
 
@@ -47,14 +51,27 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
     }
   }
 
+  async function attach(file:File|undefined){
+    if(!file||sending||reading||requestKey)return;
+    setReading(true);setMessage("");
+    try{
+      if(!/\.txt$/i.test(file.name)||file.size>MAX_TEXT_FILE_BYTES)throw new Error("invalid_file");
+      const text=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
+      composeDocumentPrompt("Summarise this document.",file.name,text);
+      setAttachment({name:file.name,text});
+    }catch{setMessage("Select a readable UTF-8 TXT file of up to 8,000 bytes.");}
+    finally{setReading(false);if(fileRef.current)fileRef.current.value="";}
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const currentPrompt = prompt.trim();
-    if (!enabled || sending || !currentPrompt) return;
+    if (!enabled || sending || reading || (!prompt.trim()&&!attachment)) return;
+    let currentPrompt=prompt.trim();
+    try{if(attachment)currentPrompt=composeDocumentPrompt(currentPrompt||"Summarise this document.",attachment.name,attachment.text);}catch{setMessage("The document and question exceed the supported prompt size.");return;}
 
     const key = requestKey ?? crypto.randomUUID();
     setRequestKey(key);
-    setSubmittedPrompt(currentPrompt);
+    setSubmittedPrompt(prompt);
     setSending(true);
     setPartial("");
     setMessage("");
@@ -88,6 +105,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
 
       if (status === 200) {
         setPrompt("");
+        setAttachment(null);
         setRequestKey(null);
         setSubmittedPrompt(null);
         setMessage("");
@@ -118,6 +136,9 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
     <section className="intelligent-composer" aria-label="Send a message">
       {sending && <div className="ni-live-response" aria-label="Unsaved response preview"><small>Generating — not saved yet</small><p style={{whiteSpace:"pre-wrap",maxHeight:"35vh",overflowY:"auto"}}>{partial||"Preparing response…"}</p></div>}
       <form onSubmit={submit}>
+        <input ref={fileRef} type="file" accept=".txt,text/plain" hidden onChange={e=>void attach(e.target.files?.[0])}/>
+        <button type="button" className="secondary-button" disabled={!enabled||sending||reading||Boolean(requestKey)} onClick={()=>fileRef.current?.click()}>{reading?"Reading…":"Attach TXT"}</button>
+        {attachment&&<div><p>{attachment.name} — text will be saved in chat and sent to the AI provider.</p><button type="button" disabled={sending||Boolean(requestKey)} onClick={()=>setAttachment(null)}>Remove attachment</button></div>}
         <label className="visually-hidden" htmlFor="intelligent-message-input">Write a message</label>
         <div className="composer-input-row">
         <textarea
@@ -130,7 +151,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
           placeholder="Ask anything..."
           disabled={sending}
         />
-          <button className="primary-button" type="submit" disabled={!enabled || sending || !prompt.trim()}>
+          <button className="primary-button" type="submit" disabled={!enabled || sending || reading || (!prompt.trim()&&!attachment)}>
             {sending ? "Sending..." : requestKey ? "Retry" : "Send"}
           </button>
         </div>

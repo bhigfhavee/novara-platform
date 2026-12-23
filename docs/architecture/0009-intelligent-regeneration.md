@@ -1,0 +1,2 @@
+# Regeneration private alpha
+Latest assistant turn only. Alternative answers append to history; original user message and previous answers remain. Server derives context from owned conversation history and binds the request fingerprint to target. Existing generation and search budgets apply. No deletion, branching UI or database migration. Concurrent requests remain subject to existing reservation controls; full transactional conversation ordering is a future improvement.

@@ -7,6 +7,7 @@ export function EditMessage({conversationId,messageId,prompt}:{conversationId:st
  const busy=useRef(false);
  const [draft,setDraft]=useState(prompt);
  const [open,setOpen]=useState(false);
+ const [submitted,setSubmitted]=useState(false);
  const [sending,setSending]=useState(false);
  const [done,setDone]=useState(false);
  const [status,setStatus]=useState("");
@@ -14,6 +15,7 @@ export function EditMessage({conversationId,messageId,prompt}:{conversationId:st
   if(busy.current||done||!draft.trim()||draft.trim()===prompt)return;
   busy.current=true;setSending(true);setStatus("");
   key.current ??= crypto.randomUUID();
+  setSubmitted(true);
   try{
    const response=await fetch("/api/app/intelligent/conversations/"+conversationId+"/messages",{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":key.current},body:JSON.stringify({prompt:draft.trim(),editMessageId:messageId})});
    if(response.status===200){setDone(true);router.refresh();return;}
@@ -23,5 +25,5 @@ export function EditMessage({conversationId,messageId,prompt}:{conversationId:st
   }catch{setStatus("Connection interrupted. Retry to reuse the same request key.");}
   finally{busy.current=false;setSending(false);}
  }
- return <div><button type="button" className="secondary-button" disabled={sending||done} onClick={()=>setOpen(!open)}>{open?"Close editor":"Edit"}</button>{open&&<div><p>The revised question and answer will be added to this chat. Previous messages remain unchanged.</p><textarea aria-label="Edit message" value={draft} maxLength={12000} disabled={sending||done||key.current!==null} onChange={e=>setDraft(e.target.value)}/><button type="button" className="primary-button" disabled={sending||done||!draft.trim()||draft.trim()===prompt} onClick={resubmit}>{sending?"Sending…":"Resubmit"}</button></div>}{status&&<p role="status">{status}</p>}</div>;
+ return <div><button type="button" className="secondary-button" disabled={sending||done} onClick={()=>setOpen(!open)}>{open?"Close editor":"Edit"}</button>{open&&<div><p>The revised question and answer will be added to this chat. Previous messages remain unchanged.</p><textarea aria-label="Edit message" value={draft} maxLength={12000} disabled={sending||done||submitted} onChange={e=>setDraft(e.target.value)}/><button type="button" className="primary-button" disabled={sending||done||!draft.trim()||draft.trim()===prompt} onClick={resubmit}>{sending?"Sending…":"Resubmit"}</button></div>}{status&&<p role="status">{status}</p>}</div>;
 }

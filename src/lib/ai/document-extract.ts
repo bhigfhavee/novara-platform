@@ -14,7 +14,7 @@ export async function extractDocumentText(file:File):Promise<string>{
   if(new TextDecoder().decode(bytes.slice(0,5))!=="%PDF-")throw new Error("invalid_pdf");
   const pdfjs=await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc=new URL("pdfjs-dist/build/pdf.worker.min.mjs",import.meta.url).toString();
-  const task=pdfjs.getDocument({data:bytes,isEvalSupported:false,enableXfa:false,stopAtErrors:true});
+  const task=pdfjs.getDocument({data:bytes,enableXfa:false,stopAtErrors:true});
   try{
    const pdf=await task.promise;
    if(pdf.numPages>MAX_PAGES)throw new Error("page_limit");

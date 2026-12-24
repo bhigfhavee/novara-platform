@@ -1,3 +1,4 @@
+import { BrandLockup } from "@/components/brand";
 import Link from "next/link";
 import { socialProfilesEnabled } from "@/lib/social/profile";
 import { signOut } from "@/app/auth/actions";
@@ -6,7 +7,7 @@ import { ThemeControl } from "@/components/theme-control";
 const destinations = [
   { id: "home", href: "/home", label: "Home" },
   { id: "applications", href: "/app/applications", label: "Applications" },
-  { id: "intelligent", href: "/app/intelligent", label: "NOVARA Intelligent" },
+  { id: "intelligent", href: "/app/intelligent", label: "Noxaya" },
   { id: "welcome", href: "/app/welcome", label: "Welcome" },
   { id: "settings", href: "/app/settings", label: "Settings" },
   { id: "account", href: "/account", label: "Account" },
@@ -15,7 +16,7 @@ const destinations = [
 export function HubSidebar({ email, active }: { email: string; active?: "home" | "account" }) {
   return (
     <aside className="hub-sidebar">
-      <Link className="hub-brand" href="/home" aria-label="NOVARA Hub home">NOVARA<span>.</span></Link>
+      <Link className="hub-brand" href="/home" aria-label="NOVARA Hub home"><BrandLockup /></Link>
       <details className="hub-menu" open>
       <summary>Navigation</summary>
       <nav className="hub-navigation" aria-label="Hub navigation">

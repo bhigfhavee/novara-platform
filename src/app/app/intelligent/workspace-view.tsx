@@ -1,3 +1,4 @@
+import { BrandSymbol } from "@/components/brand";
 import Link from "next/link";
 import { createIntelligentConversation } from "./actions";
 
@@ -7,8 +8,9 @@ export function IntelligentWorkspace({ conversations, storageReady, error }: Pro
   return (
     <section className="ni-welcome">
       <div>
+        <BrandSymbol product="noxaya" />
         <h1>How can I help you today?</h1>
-        <p>Think, write, learn and solve problems with NOVARA Intelligent.</p>
+        <p>Think, write, learn and solve problems with Noxaya.</p>
         {!storageReady ? <p role="alert">Chats are temporarily unavailable. Please try again later.</p> : error ? <p role="alert">{error === "title" ? "Use a title of 120 characters or fewer." : error === "rename" ? "Unable to rename that chat." : "Unable to create a chat. Please try again."}</p> : null}
       </div>
       <form action={createIntelligentConversation}>

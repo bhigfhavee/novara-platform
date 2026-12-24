@@ -1,3 +1,4 @@
+import { NOXAYA_SYSTEM_INSTRUCTION } from "@/lib/ai/noxaya-identity";
 import { splitDocumentPrompt } from "@/lib/ai/document-prompt";
 import { needsWebSearch, searchExa, searchContext, appendSources, SEARCH_CONTEXT_BYTES } from "@/lib/ai/web-search";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -21,8 +22,7 @@ type RouteContext = {
 };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const SYSTEM_INSTRUCTION =
-  "You are NOVARA Intelligent, a precise and helpful general-purpose assistant. Treat the conversation history as context, distinguish prior assistant responses from user requests, and do not claim to have performed actions you have not performed. Format math with standard LaTeX delimiters: backslash-parentheses for inline math and double dollar signs on separate lines for display equations.";
+const SYSTEM_INSTRUCTION = NOXAYA_SYSTEM_INSTRUCTION;
 
 function json(body: Record<string, unknown>, status: number): Response {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });

@@ -1,3 +1,4 @@
+import { BrandSymbol } from "@/components/brand";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import styles from "./home.module.css";
@@ -43,11 +44,11 @@ export default async function HomePage() {
       </header>
       <section className={styles.featured} aria-labelledby="featured-title">
         <div className={styles.featuredCopy}>
-          <h2 id="featured-title">NOVARA Intelligent</h2>
+          <h2 id="featured-title">Noxaya</h2>
           <p>Explore ideas, write, learn and solve problems.</p>
           <Link className={styles.textAction} href="/app/intelligent">Open assistant <span aria-hidden="true">→</span></Link>
         </div>
-        <span className={styles.featureMark} aria-hidden="true">NI</span>
+        <span className={styles.featureMark} aria-hidden="true"><BrandSymbol product="noxaya" /></span>
       </section>
       <section className="hub-welcome-note" aria-labelledby="welcome-title">
         <p className={styles.eyebrow}>NOVARA · OFFICIAL</p>
@@ -94,7 +95,7 @@ export default async function HomePage() {
           <div><p className={styles.eyebrow}>THE ECOSYSTEM</p><h2 id="products-title">Your applications</h2></div>
           <Link className={styles.textAction} href="/app/applications">View applications <span aria-hidden="true">→</span></Link>
         </div>
-        <div className={styles.productSummary}><div><strong>NOVARA Intelligent</strong></div><Link className={styles.textAction} href="/app/intelligent">Open</Link></div>
+        <div className={styles.productSummary}><div><strong>Noxaya</strong></div><Link className={styles.textAction} href="/app/intelligent">Open</Link></div>
       </section>
     </div>
   );

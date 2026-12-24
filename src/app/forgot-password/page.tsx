@@ -1,3 +1,4 @@
+import { BrandLockup } from "@/components/brand";
 import Link from "next/link";
 import { sendPasswordReset } from "@/app/auth/actions";
 
@@ -15,7 +16,7 @@ export default async function ForgotPasswordPage({ searchParams }: ForgotPasswor
   return (
     <main className="auth-page">
       <section className="auth-card" aria-labelledby="forgot-title">
-        <Link className="wordmark" href="/">NOVARA<span>.</span></Link>
+        <Link className="wordmark" href="/"><BrandLockup /></Link>
         <p className="eyebrow">ACCOUNT RECOVERY</p>
         <h1 id="forgot-title">Reset your password.</h1>
         <p className="auth-copy">Enter your account email and we will send a secure password-reset link if an account matches.</p>

@@ -29,7 +29,7 @@ export function ApplicationDirectory() {
             </div>
             <div className="application-card-footer">
               <span className="application-audience">{application.audience}</span>
-              {application.name === "NOVARA Intelligent" ? <Link className="secondary-button" href="/app/intelligent">Open</Link> : <span className="application-sequence">0{index + 1}</span>}
+              {application.name === "Noxaya" ? <Link className="secondary-button" href="/app/intelligent">Open</Link> : <span className="application-sequence">0{index + 1}</span>}
             </div>
           </article>
         ))}

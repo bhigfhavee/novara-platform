@@ -1,3 +1,4 @@
+import { BrandLockup } from "@/components/brand";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { resendConfirmation, signIn } from "@/app/auth/actions";
@@ -36,7 +37,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   return (
     <main className="auth-page">
       <section className="auth-card" aria-labelledby="login-title">
-        <Link className="wordmark" href="/">NOVARA<span>.</span></Link>
+        <Link className="wordmark" href="/"><BrandLockup /></Link>
         <p className="eyebrow">YOUR WORKSPACE STARTS HERE</p>
         <h1 id="login-title">Welcome back.</h1>
         <p className="auth-copy">Sign in to continue to NOVARA Hub.</p>

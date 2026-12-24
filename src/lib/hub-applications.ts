@@ -10,8 +10,8 @@ export type HubApplication = {
 
 export const hubApplications: readonly HubApplication[] = [
   {
-    name: "NOVARA Intelligent",
-    mark: "NI",
+    name: "Noxaya",
+    mark: "NX",
     category: "AI assistant",
     audience: "Individuals and professionals",
     description: "Explore ideas, write, learn and solve problems.",

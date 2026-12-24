@@ -15,7 +15,7 @@ describe("NOVARA public landing page", () => {
   it("lists all eight planned products without implying that they are available", () => {
     const markup = renderToStaticMarkup(<HomePage />);
     for (const product of [
-      "NOVARA Intelligent", "NOVARA Drive", "NOVARA Business",
+      "Noxaya", "NOVARA Drive", "NOVARA Business",
       "NOVARA Image Studio", "NOVARA Website Studio", "NOVARA Video Studio",
       "NOVARA Education", "NOVARA Market",
     ]) expect(markup).toContain(product);

@@ -1,3 +1,4 @@
+import { BrandLockup } from "@/components/brand";
 import Link from "next/link";
 import { hubApplications } from "../lib/hub-applications";
 
@@ -5,7 +6,7 @@ export default function HomePage() {
   return (
     <main className="shell">
       <header className="topbar">
-        <Link className="wordmark" href="/" aria-label="NOVARA home">NOVARA<span>.</span></Link>
+        <Link className="wordmark" href="/" aria-label="NOVARA home"><BrandLockup /></Link>
         <div className="topbar-actions">
           <span className="platform-label">CONNECTED DIGITAL ECOSYSTEM</span>
           <Link className="header-link" href="/login">Sign in</Link>

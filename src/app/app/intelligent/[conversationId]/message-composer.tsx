@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { composeDocumentPrompt } from "@/lib/ai/document-prompt";
 import { extractDocumentText } from "@/lib/ai/document-extract";
 import { streamLines } from "@/lib/ai/stream-lines";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 
 type Props = {
@@ -32,6 +33,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
   const [attachment,setAttachment]=useState<{name:string;text:string}|null>(null);
   const [reading,setReading]=useState(false);
   const fileRef=useRef<HTMLInputElement>(null);
+  const [streamTarget,setStreamTarget]=useState<HTMLElement|null>(null);
   const [partial,setPartial]=useState("");
   const [message, setMessage] = useState("");
 
@@ -72,6 +74,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
     const key = requestKey ?? crypto.randomUUID();
     setRequestKey(key);
     setSubmittedPrompt(prompt);
+    setStreamTarget(document.getElementById("ni-live-thread"));
     setSending(true);
     setPartial("");
     setMessage("");
@@ -134,7 +137,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
 
   return (
     <section className="intelligent-composer" aria-label="Send a message">
-      {sending && <div className="ni-live-response" aria-label="Unsaved response preview"><small>Generating — not saved yet</small><p style={{whiteSpace:"pre-wrap",maxHeight:"35vh",overflowY:"auto"}}>{partial||"Preparing response…"}</p></div>}
+      {sending && streamTarget && createPortal(<article className="intelligent-message intelligent-message-assistant" aria-label="Unsaved response preview"><small>Generating — not saved yet</small><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{partial||"Preparing response…"}</p></article>,streamTarget)}
       <form onSubmit={submit}>
         <input ref={fileRef} type="file" accept=".txt,.pdf,.docx,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onChange={e=>void attach(e.target.files?.[0])}/>
 

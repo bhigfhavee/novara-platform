@@ -66,24 +66,40 @@ export type IntelligentGenerationResult = {
   body: Record<string, unknown>;
 };
 
+// Bound replayed context separately from the current request. The saved chat
+// is not truncated. Keep the newest contiguous history and explicit role labels.
+const MAX_HISTORY_BYTES = 6_000;
+const HISTORY_OMISSION = "[Earlier conversation context omitted.]";
+const CURRENT_PREFIX = "CURRENT USER REQUEST:\n";
+
 export function buildIntelligentProviderPrompt(
   history: IntelligentHistoryMessage[],
   currentPrompt: string,
 ): string {
-  const current = currentPrompt.length === MAX_PROVIDER_PROMPT_CHARACTERS
-    ? currentPrompt
-    : `CURRENT USER REQUEST:\n${currentPrompt}`;
-  const historyBudget = Math.max(0, MAX_PROVIDER_PROMPT_CHARACTERS - current.length - 2);
-
-  if (historyBudget === 0 || history.length === 0) return currentPrompt;
-
-  const historyText = history
-    .slice(-20)
-    .map((message) => `${message.role === "assistant" ? "ASSISTANT" : "USER"}:\n${message.content}`)
-    .join("\n\n")
-    .slice(-historyBudget);
-
-  return historyText ? `${historyText}\n\n${current}` : currentPrompt;
+  const current = currentPrompt.length + CURRENT_PREFIX.length <= MAX_PROVIDER_PROMPT_CHARACTERS
+    ? CURRENT_PREFIX + currentPrompt
+    : currentPrompt;
+  const availableCharacters = MAX_PROVIDER_PROMPT_CHARACTERS - current.length - 2;
+  const availableBytes = Math.min(MAX_HISTORY_BYTES, availableCharacters);
+  if (availableBytes <= 0 || !history.length) return current;
+  const selected: string[] = [];
+  let remaining = availableBytes;
+  let omitted = history.length > 20;
+  for (const message of history.slice(-20).reverse()) {
+    const entry = (message.role === "assistant" ? "ASSISTANT:\n" : "USER:\n") + message.content;
+    const separatorBytes = selected.length ? 2 : 0;
+    const size = Buffer.byteLength(entry, "utf8") + separatorBytes;
+    if (size > remaining) {
+      omitted = true;
+      break;
+    }
+    selected.unshift(entry);
+    remaining -= size;
+  }
+  if (omitted && Buffer.byteLength(HISTORY_OMISSION, "utf8") + (selected.length ? 2 : 0) <= remaining) {
+    selected.unshift(HISTORY_OMISSION);
+  }
+  return selected.length ? selected.join("\n\n") + "\n\n" + current : current;
 }
 
 export function estimateReservedInputTokens(prompt: string, systemInstruction: string): number {

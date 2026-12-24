@@ -18,15 +18,31 @@ export async function* streamLines(body: ReadableStream<Uint8Array>) {
   if(pending)yield pending.replace(/\r$/,"");
  }finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
 }
-export async function collectCloudflareStream(body:ReadableStream<Uint8Array>,onDelta:(text:string)=>void){
+export type StreamUsage={inputTokens?:number;outputTokens?:number;totalTokens?:number};
+export function normalizeCloudflareUsage(value:unknown):StreamUsage|undefined{
+ if(!value||typeof value!=="object")return undefined;
+ const v=value as Record<string,unknown>;
+ const positive=(n:unknown):n is number=>typeof n==="number"&&Number.isSafeInteger(n)&&n>0;
+ const input=v.input_tokens??v.prompt_tokens;
+ const output=v.output_tokens??v.completion_tokens;
+ const result:StreamUsage={};
+ if(positive(input))result.inputTokens=input;
+ if(positive(output))result.outputTokens=output;
+ if(positive(v.total_tokens))result.totalTokens=v.total_tokens;
+ return Object.keys(result).length?result:undefined;
+}
+export async function collectCloudflareStream(body:ReadableStream<Uint8Array>,onDelta:(text:string)=>void,onUsage?:(usage:StreamUsage)=>void){
  let text="";
  let completed=false;
+ let usage:StreamUsage|undefined;
  for await(const line of streamLines(body)){
   if(!line.startsWith("data:"))continue;
   const data=line.slice(5).trim();
   if(data==="[DONE]"){completed=true;break;}
-  const event=JSON.parse(data) as {response?:unknown;error?:unknown;success?:boolean};
+  const event=JSON.parse(data) as {response?:unknown;error?:unknown;success?:boolean;usage?:unknown};
   if(event.error||event.success===false)throw new Error("provider_stream_failed");
+  const reported=normalizeCloudflareUsage(event.usage);
+  if(reported)usage=reported;
   if(typeof event.response==="string"){
    text+=event.response;
    if(text.length>64000)throw new Error("provider_stream_too_large");
@@ -34,5 +50,6 @@ export async function collectCloudflareStream(body:ReadableStream<Uint8Array>,on
   }
  }
  if(!completed||!text.trim())throw new Error("provider_stream_incomplete");
+ if(usage)onUsage?.(usage);
  return text.trim();
 }

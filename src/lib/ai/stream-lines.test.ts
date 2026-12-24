@@ -1,8 +1,14 @@
 import {describe,it,expect} from "vitest";
-import {collectCloudflareStream,streamLines} from "./stream-lines";
+import {collectCloudflareStream,streamLines,normalizeCloudflareUsage} from "./stream-lines";
 function body(parts:string[]){return new ReadableStream<Uint8Array>({start(c){for(const part of parts)c.enqueue(new TextEncoder().encode(part));c.close()}})}
 describe("provider streaming",()=>{
  it("emits real deltas across fragmented frames",async()=>{const chunks:string[]=[];expect(await collectCloudflareStream(body(['data: {"res','ponse":"Hello"}\r\n\r\n','data: {"response":" world"}\n\n','data: [DONE]\n\n']),x=>chunks.push(x))).toBe("Hello world");expect(chunks).toEqual(["Hello"," world"])});
  it("rejects truncated streams",async()=>{await expect(collectCloudflareStream(body(['data: {"response":"partial"}\n\n']),()=>{})).rejects.toThrow("provider_stream_incomplete")});
  it("reads fragmented NDJSON",async()=>{const lines:string[]=[];for await(const line of streamLines(body(["one\n","tw","o\n"])))lines.push(line);expect(lines).toEqual(["one","two"])});
+});
+
+describe("stream usage metadata",()=>{
+ it("captures final provider usage without changing streamed text",async()=>{const usage:unknown[]=[];const result=await collectCloudflareStream(body(['data: {"response":"Hi"}\n\n','data: {"usage":{"prompt_tokens":25,"completion_tokens":2,"total_tokens":27}}\n\n','data: [DONE]\n\n']),()=>{},u=>usage.push(u));expect(result).toBe("Hi");expect(usage).toEqual([{inputTokens:25,outputTokens:2,totalTokens:27}]);});
+ it("does not report usage from incomplete streams",async()=>{const usage:unknown[]=[];await expect(collectCloudflareStream(body(['data: {"response":"Hi","usage":{"input_tokens":25}}\n\n']),()=>{},u=>usage.push(u))).rejects.toThrow();expect(usage).toEqual([]);});
+ it("rejects invalid token values",()=>expect(normalizeCloudflareUsage({input_tokens:-1,output_tokens:1.2,total_tokens:"20"})).toBeUndefined());
 });

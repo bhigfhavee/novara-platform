@@ -1,4 +1,4 @@
-import { collectCloudflareStream } from "./stream-lines";
+import { collectCloudflareStream, normalizeCloudflareUsage } from "./stream-lines";
 import type { AITextProvider, TextGenerationRequest, TextGenerationResponse } from "./provider";
 
 export type CloudflareWorkersAIErrorCode =
@@ -60,12 +60,7 @@ function extractUsage(payload: unknown): TextGenerationResponse["usage"] {
   if (!result || typeof result !== "object" || !result.usage || typeof result.usage !== "object") {
     return undefined;
   }
-  const usage = result.usage as { input_tokens?: unknown; output_tokens?: unknown; total_tokens?: unknown };
-  const normalized: NonNullable<TextGenerationResponse["usage"]> = {};
-  if (Number.isSafeInteger(usage.input_tokens) && (usage.input_tokens as number) > 0) normalized.inputTokens = usage.input_tokens as number;
-  if (Number.isSafeInteger(usage.output_tokens) && (usage.output_tokens as number) > 0) normalized.outputTokens = usage.output_tokens as number;
-  if (Number.isSafeInteger(usage.total_tokens) && (usage.total_tokens as number) > 0) normalized.totalTokens = usage.total_tokens as number;
-  return Object.keys(normalized).length ? normalized : undefined;
+  return normalizeCloudflareUsage(result.usage);
 }
 
 /** Server-side Cloudflare Workers AI adapter using the account-scoped REST API. */
@@ -127,8 +122,9 @@ export async function generateWithCloudflareWorkersAI(
 
   if (options.onDelta && response.headers.get("content-type")?.includes("text/event-stream")) {
     if (!response.body) throw new CloudflareWorkersAIError("empty_response","Missing provider stream.");
-    const text=await collectCloudflareStream(response.body,options.onDelta);
-    return {text,model:config.model};
+    let usage:TextGenerationResponse["usage"];
+    const text=await collectCloudflareStream(response.body,options.onDelta,value=>{usage=value;});
+    return {text,model:config.model,...(usage?{usage}:{})};
   }
   let payload: unknown;
   try {

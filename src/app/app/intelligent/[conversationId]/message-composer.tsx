@@ -130,6 +130,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
     } catch {
       setMessage("The connection was interrupted. Retry without changing the message to reuse the same request key.");
     } finally {
+      window.dispatchEvent(new Event("novara:usage-changed"));
       setSending(false);
       setPartial("");
     }

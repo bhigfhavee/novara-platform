@@ -1,3 +1,4 @@
+import { BrandLockup } from "@/components/brand";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { updatePassword } from "@/app/auth/actions";
@@ -19,7 +20,7 @@ export default async function ResetPasswordPage({ searchParams }: ResetPasswordP
   return (
     <main className="auth-page">
       <section className="auth-card" aria-labelledby="reset-title">
-        <Link className="wordmark" href="/">NOVARA<span>.</span></Link>
+        <Link className="wordmark" href="/"><BrandLockup /></Link>
         <p className="eyebrow">SECURE ACCOUNT ACCESS</p>
         <h1 id="reset-title">Choose a new password.</h1>
         <p className="auth-copy">Use at least 8 characters. After saving, sign in with your new password.</p>

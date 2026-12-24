@@ -31,7 +31,7 @@ describe("NOVARA authenticated home dashboard", () => {
     const markup = renderToStaticMarkup(await HomePage());
     expect(markup).toContain("Welcome back, jay.");
     expect(markup).toContain("Product Lab");
-    expect(markup).toContain("NOVARA Intelligent");
+    expect(markup).toContain("Noxaya");
     expect(markup).not.toContain("PRIVATE DEVELOPMENT PREVIEW");
     expect(markup).not.toContain("not yet an operational AI assistant");
     expect(markup).toContain('href="/app/intelligent"');

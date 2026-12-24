@@ -8,7 +8,7 @@ describe("NOVARA Hub application directory", () => {
 
     expect(markup).toContain("Explore applications");
     for (const product of [
-      "NOVARA Intelligent", "NOVARA Drive", "NOVARA Business",
+      "Noxaya", "NOVARA Drive", "NOVARA Business",
       "NOVARA Image Studio", "NOVARA Website Studio", "NOVARA Video Studio",
       "NOVARA Education", "NOVARA Market",
     ]) expect(markup).toContain(product);

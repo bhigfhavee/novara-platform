@@ -1,3 +1,4 @@
+import { UsagePanel } from "./usage-panel";
 import { mathMarkup, codeMarkup, displayMathAt, inlineMath } from "@/lib/ai/rich-rendering";
 import { splitDocumentPrompt } from "@/lib/ai/document-prompt";
 import Link from "next/link";
@@ -219,6 +220,7 @@ export default async function IntelligentConversationPage({ params, searchParams
   return (
     <div className="ni-chat">
       <div className="ni-chat-heading"><h1 className="ni-chat-title">{conversation.title}</h1><details className="ni-chat-menu"><summary>Chat options</summary><form className="account-form" action={renameIntelligentConversation}><input type="hidden" name="conversationId" value={conversationId}/><label htmlFor="conversation-title">Rename chat</label><input id="conversation-title" name="title" defaultValue={conversation.title} maxLength={120} required/><button className="secondary-button" type="submit">Save name</button></form><form className="account-form" action={deleteIntelligentConversation}><input type="hidden" name="conversationId" value={conversationId}/><p>Delete this chat and its messages permanently. Usage records are retained.</p><label><input type="checkbox" name="confirmDelete" value="yes" required/> I confirm deletion</label><button className="secondary-button" type="submit">Delete chat</button></form></details></div>
+      <UsagePanel />
       {query.error === "delete-active" ? <p role="alert">Generation is active or awaiting reconciliation. This chat cannot be deleted yet.</p> : query.error === "delete-failed" || query.error === "delete-confirmation" ? <p role="alert">Chat deletion was not completed.</p> : null}
       {query.error === "invalid-title" ? <p role="alert">Choose a title of 1–120 characters.</p> : query.error === "rename-failed" ? <p role="alert">Unable to rename this chat.</p> : null}
       {olderCursor || filter ? (

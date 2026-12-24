@@ -95,6 +95,7 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      intelligent_personal_usage_snapshot: { Args: { p_owner_id: string }; Returns: Json };
       reserve_intelligent_search: { Args: { p_reservation_id: string }; Returns: boolean }
       create_workspace: { Args: { workspace_name: string }; Returns: string };
       reserve_intelligent_usage: {

@@ -1,3 +1,5 @@
+import "katex/dist/katex.min.css";
+import "highlight.js/styles/github-dark.css";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/lib/supabase/auth";

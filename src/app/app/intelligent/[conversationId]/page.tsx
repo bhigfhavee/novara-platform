@@ -1,3 +1,4 @@
+import { mathMarkup, codeMarkup } from "@/lib/ai/rich-rendering";
 import { splitDocumentPrompt } from "@/lib/ai/document-prompt";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,10 +17,19 @@ type PageProps = {
   searchParams: Promise<{ error?: string; before?: string | string[] }>;
 };
 
+function MathExpression({tex,display=false}:{tex:string;display?:boolean}){
+ const html=mathMarkup(tex,display);
+ return html===null?<code>{tex}</code>:<span style={display?{display:"block",overflowX:"auto",maxWidth:"100%"}:undefined} dangerouslySetInnerHTML={{__html:html}}/>;
+}
+function HighlightedCode({code,language}:{code:string;language:string}){
+ const html=codeMarkup(code,language);
+ return html===null?<code>{code}</code>:<code className="hljs" dangerouslySetInnerHTML={{__html:html}}/>;
+}
 function renderInlineMarkdown(value: string, sources: (URL | null)[] = []): ReactNode[] {
-  const tokenPattern = /(`[^`\n]+`|\[Source \d+\]|\*\*[^*]+\*\*|(?<!\*)\*[^*\n]+\*(?!\*))/g;
+  const tokenPattern = /(\\\([^\n]+?\\\)|`[^`\n]+`|\[Source \d+\]|\*\*[^*]+\*\*|(?<!\*)\*[^*\n]+\*(?!\*))/g;
   return value.split(tokenPattern).filter(Boolean).map((token, index) => {
     if(token.startsWith("`") && token.endsWith("`")) return <code key={index}>{token.slice(1,-1)}</code>;
+    if(token.startsWith("\\(")&&token.endsWith("\\)"))return <MathExpression key={index} tex={token.slice(2,-2)}/>;
     const citation = token.match(/^\[Source (\d+)\]$/);
     if (citation) {
       const url = sources[Number(citation[1])-1];
@@ -92,9 +102,29 @@ function renderMessageMarkdown(content: string, sources: (URL | null)[] = []): R
         body.push(lines[j]);
       }
       const code=body.join("\n");
-      blocks.push(<section key={"code"+blocks.length} className="ni-code-block"><div><strong>{fence[2]||"Code"}</strong><CopyMessage content={code}/></div><pre style={{overflowX:"auto",maxWidth:"100%",whiteSpace:"pre"}}><code>{code}</code></pre></section>);
+      blocks.push(<section key={"code"+blocks.length} className="ni-code-block"><div><strong>{fence[2]||"Code"}</strong><CopyMessage content={code}/></div><pre style={{overflowX:"auto",maxWidth:"100%",whiteSpace:"pre",background:"#161b22",color:"#e6edf3",padding:"12px",borderRadius:"8px"}}><HighlightedCode code={code} language={fence[2]}/></pre></section>);
       i=j;continue;
     }
+    const trimmed=line.trim();
+    const mathStart=trimmed.startsWith("$")?"$":trimmed.startsWith("\\[")?"\\[":null;
+    if(mathStart){
+      const end=mathStart==="$"?"$":"\\]";
+      const rest=trimmed.slice(2);
+      const parts:string[]=[];
+      let j=i;
+      let closed=rest.endsWith(end);
+      if(closed)parts.push(rest.slice(0,-2));
+      else{
+        parts.push(rest);
+        for(j=i+1;j<lines.length;j++){
+          const candidate=lines[j].trim();
+          if(candidate.endsWith(end)){parts.push(candidate.slice(0,-2));closed=true;break;}
+          parts.push(lines[j]);
+        }
+      }
+      if(closed){flushParagraph();flushLists();blocks.push(<MathExpression key={"math"+blocks.length} tex={parts.join("\n")} display/>);i=j;continue;}
+    }
+    if(/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)){flushParagraph();flushLists();blocks.push(<hr key={"hr"+blocks.length}/>);continue;}
     const heading=line.match(/^\s*(#{1,6})\s+(.+)$/);
     if(heading){
       flushParagraph();flushLists();
@@ -111,7 +141,7 @@ function renderMessageMarkdown(content: string, sources: (URL | null)[] = []): R
           const row=cells(lines[j]);if(row.length!==headers.length)break;
           rows.push(row);
         }
-        blocks.push(<div key={"table"+blocks.length} style={{overflowX:"auto",maxWidth:"100%"}}><table><thead><tr>{headers.map((cell,k)=><th key={k} scope="col">{renderInlineMarkdown(cell,sources)}</th>)}</tr></thead><tbody>{rows.map((row,k)=><tr key={k}>{row.map((cell,l)=><td key={l}>{renderInlineMarkdown(cell,sources)}</td>)}</tr>)}</tbody></table></div>);
+        blocks.push(<div key={"table"+blocks.length} style={{overflowX:"auto",maxWidth:"100%"}}><table style={{minWidth:"360px",borderCollapse:"collapse"}}><thead><tr>{headers.map((cell,k)=><th key={k} scope="col">{renderInlineMarkdown(cell,sources)}</th>)}</tr></thead><tbody>{rows.map((row,k)=><tr key={k}>{row.map((cell,l)=><td key={l}>{renderInlineMarkdown(cell,sources)}</td>)}</tr>)}</tbody></table></div>);
         i=j-1;continue;
       }
     }

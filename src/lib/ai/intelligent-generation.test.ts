@@ -71,6 +71,33 @@ describe("Intelligent generation orchestration", () => {
     expect(buildIntelligentProviderPrompt([], prompt)).toBe(prompt);
   });
 
+  it("bounds replayed context without truncating messages or the current request", () => {
+    const result = buildIntelligentProviderPrompt([
+      {role:"user",content:"old".repeat(3000)},
+      {role:"assistant",content:"recent answer"},
+      {role:"user",content:"recent question"},
+    ], "Follow up");
+    expect(result).toContain("[Earlier conversation context omitted.]");
+    expect(result).toContain("ASSISTANT:\nrecent answer");
+    expect(result).toContain("USER:\nrecent question");
+    expect(result).not.toContain("oldold");
+    expect(result.endsWith("CURRENT USER REQUEST:\nFollow up")).toBe(true);
+  });
+
+  it("preserves near-limit user requests without exceeding the provider limit", () => {
+    const prompt="x".repeat(11999);
+    expect(buildIntelligentProviderPrompt([{role:"user",content:"old"}],prompt)).toBe(prompt);
+  });
+
+  it("bounds UTF-8 history bytes rather than only JavaScript characters", () => {
+    const result=buildIntelligentProviderPrompt([
+      {role:"assistant",content:"界".repeat(2100)},
+      {role:"user",content:"recent"},
+    ],"continue");
+    expect(result).not.toContain("界");
+    expect(result).toContain("USER:\nrecent");
+  });
+
   it("uses a conservative input-token reservation instead of dividing characters by four", () => {
     expect(estimateReservedInputTokens("x".repeat(100), "system")).toBe(106);
   });

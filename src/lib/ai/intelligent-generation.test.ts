@@ -217,6 +217,13 @@ describe("Intelligent generation orchestration", () => {
     expect(dependencies.finalize).not.toHaveBeenCalled();
   });
 
+  it("does not invite a new request when definite rejection cannot release its reservation", async () => {
+    const dependencies = makeDependencies({generate: vi.fn().mockRejectedValue(new OpenAIProviderError("provider_request_failed", "Rejected", 429)), release: vi.fn().mockResolvedValue(false)});
+    const result = await runIntelligentGeneration(baseInput, dependencies);
+    expect(result.body.error).toBe("provider_outcome_uncertain");
+    expect(dependencies.markUncertain).toHaveBeenCalledOnce();
+  });
+
   it("marks a timeout as uncertain and never releases or retries it", async () => {
     const dependencies = makeDependencies({
       generate: vi.fn().mockRejectedValue(

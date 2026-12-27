@@ -16,6 +16,7 @@ import { getAuthenticatedUser } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 type RouteContext = {
   params: Promise<{ conversationId: string }>;
@@ -263,7 +264,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
         return data;
       },
       generate: async (input) => {
-        const generate = providerId === "cloudflare-workers-ai" ? (request: Parameters<typeof generateWithCloudflareWorkersAI>[0]) => generateWithCloudflareWorkersAI(request,{onDelta}) : generateWithOpenAI;
+        const generate = providerId === "cloudflare-workers-ai" ? (request: Parameters<typeof generateWithCloudflareWorkersAI>[0]) => generateWithCloudflareWorkersAI(request,{onDelta:process.env.NOVARA_CLOUDFLARE_STREAMING_ENABLED === "true" ? onDelta : undefined}) : generateWithOpenAI;
         if (!wantsSearch) return generate(input);
         const unavailable = () => ({model,text:"Live web search is unavailable for this request. I cannot verify current information.",usage:{inputTokens:1,outputTokens:1}});
         if (!searchEnabled) return unavailable();

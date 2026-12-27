@@ -8,7 +8,7 @@ export default function ApplicationsPage() {
         <div>
           <p className="eyebrow">THE NOVARA ECOSYSTEM</p>
           <h1>Applications</h1>
-          <p className="page-description">Explore the products in the NOVARA ecosystem and see what is available today.</p>
+          <p className="page-description">Open the Noxaya development preview or discover planned NOVARA products.</p>
         </div>
       </header>
       <ApplicationDirectory />

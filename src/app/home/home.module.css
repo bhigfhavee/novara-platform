@@ -166,3 +166,7 @@
 .recentItem:hover,.recentItem:focus-visible {background:var(--accent-soft);}
 .recentItem span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.9rem;}
 .recentItem time {flex:none;color:var(--home-muted);font-size:.75rem;}
+
+/* Keep primary action contrast consistent in both themes. */
+.primaryAction { background:#1450d9; color:#fff; }
+.primaryAction:hover { background:#103bb8; color:#fff; }

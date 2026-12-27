@@ -36,7 +36,7 @@ describe("NOVARA /home access boundary", () => {
     expect(markup).toContain("member@example.com");
     expect(markup).toContain("NOVARA Hub home");
     expect(markup).toContain('href="/app/applications"');
-    expect(markup).not.toContain('href="/app/workspaces"');
+    expect(markup).toContain('href="/app/workspaces"');
     expect(markup).toContain('href="/app/settings"');
     expect(markup).not.toContain('href="/app#');
     expect(markup).toContain("Appearance control");

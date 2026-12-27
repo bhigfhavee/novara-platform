@@ -21,6 +21,10 @@ const ERROR_MESSAGES: Record<string, string> = {
   request_awaiting_reconciliation: "This request is awaiting reconciliation. It will not be sent to the provider again.",
   request_already_in_progress: "This request is already in progress. Refresh this conversation later.",
   request_no_longer_retriable: "This request cannot be retried safely. Edit the message to create a new request.",
+  completed_response_unavailable: "Usage was recorded but no assistant response could be recovered. Check your conversation and allowance before sending again.",
+  idempotency_key_conflict: "The previous request could not be safely matched. Refresh the conversation before starting a new request.",
+  generation_not_enabled: "AI generation is currently disabled.",
+  provider_not_configured: "AI generation is temporarily unavailable. Please try again later.",
   generation_temporarily_unavailable: "Generation is temporarily unavailable. No new provider request was started.",
 };
 
@@ -36,6 +40,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
   const [streamTarget,setStreamTarget]=useState<HTMLElement|null>(null);
   const [partial,setPartial]=useState("");
   const [message, setMessage] = useState("");
+  const [checkingStatus, setCheckingStatus] = useState(false);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -51,6 +56,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
       setRequestKey(null);
       setSubmittedPrompt(null);
       setMessage("");
+      setCheckingStatus(false);
     }
   }
 
@@ -112,6 +118,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
         setRequestKey(null);
         setSubmittedPrompt(null);
         setMessage("");
+        setCheckingStatus(false);
         router.refresh();
         return;
       }
@@ -122,13 +129,15 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
       }
 
       if (body.userMessageId) router.refresh();
+      setCheckingStatus(Boolean(body.error === "provider_outcome_uncertain" || body.error === "response_persistence_uncertain" || body.error === "request_awaiting_reconciliation" || body.error === "completed_response_unavailable" || body.status === "request_already_in_progress"));
 
       setMessage(
         ERROR_MESSAGES[body.error ?? body.status ?? ""] ??
         "The request could not be completed. The same request key has been retained to prevent duplicate provider calls.",
       );
     } catch {
-      setMessage("The connection was interrupted. Retry without changing the message to reuse the same request key.");
+      setCheckingStatus(true);
+      setMessage("The connection was interrupted. Check status without changing the message to reuse the same request key.");
     } finally {
       window.dispatchEvent(new Event("novara:usage-changed"));
       setSending(false);
@@ -157,7 +166,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
           disabled={sending}
         />
           <button className="primary-button" type="submit" disabled={!enabled || sending || reading || (!prompt.trim()&&!attachment)}>
-            {sending ? "Sending..." : requestKey ? "Retry" : "Send"}
+            {sending ? "Sending..." : requestKey ? (checkingStatus ? "Check status" : "Retry") : "Send"}
           </button>
         </div>
         <p className="composer-disclaimer">{enabled ? "AI can make mistakes." : "AI service unavailable. Your message has not been sent."}</p>

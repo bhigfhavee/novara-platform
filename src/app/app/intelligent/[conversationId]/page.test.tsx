@@ -76,3 +76,5 @@ it("renders compact source links and collapses duplicate source sections",async(
 });
 
 it("links inline source numbers only when the matching source exists",async()=>{const {history}=setup({older:false});history.limit.mockResolvedValue({data:[{...message,content:"Report [Source 1] and [Source 9]\n\nSources retrieved:\n1. https://example.com/article"}],error:null});const markup=renderToStaticMarkup(await render());expect(markup).toContain('aria-label="Source 1: example.com"');expect(markup).toContain("[Source 9]")});
+
+ it("retains an unanswered-message status after a page reload", async () => { const {history}=setup({older:false}); history.limit.mockResolvedValue({data:[{...message,role:"user",content:"Unanswered QA prompt"}],error:null}); const markup=renderToStaticMarkup(await render()); expect(markup).toContain("No assistant response saved yet"); expect(markup).toContain("Unanswered QA prompt"); });

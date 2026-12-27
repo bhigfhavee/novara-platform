@@ -8,6 +8,7 @@ const destinations = [
   { id: "home", href: "/home", label: "Home" },
   { id: "applications", href: "/app/applications", label: "Applications" },
   { id: "intelligent", href: "/app/intelligent", label: "Noxaya" },
+  { id: "workspaces", href: "/app/workspaces", label: "Workspaces" },
   { id: "welcome", href: "/app/welcome", label: "Welcome" },
   { id: "settings", href: "/app/settings", label: "Settings" },
   { id: "account", href: "/account", label: "Account" },

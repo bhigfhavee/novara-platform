@@ -242,6 +242,7 @@ export default async function IntelligentConversationPage({ params, searchParams
         )) : (
           <p className="intelligent-empty">{filter ? "No earlier messages." : "How can I help you today?"}</p>
         )}
+        {!filter && latest?.role === "user" ? <div className="ni-unanswered" role="status"><strong>No assistant response saved yet</strong>Generation may have failed or still be in progress. Check the usage allowance before starting another request. If the previous request is resolved, use Edit to resend your question.</div> : null}
         {!filter&&<div id="ni-live-thread" />}
       </section>
 

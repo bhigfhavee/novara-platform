@@ -10,7 +10,7 @@ export function ApplicationDirectory() {
         </div>
       </div>
       <div className="application-grid">
-        {hubApplications.map((application, index) => (
+        {hubApplications.map((application) => (
           <article
             className={application.featured ? "application-card application-card-featured" : "application-card"}
             key={application.name}
@@ -19,7 +19,7 @@ export function ApplicationDirectory() {
             <div className="application-card-heading">
               <span className="application-card-mark" aria-hidden="true">{application.mark}</span>
               <span className={application.featured ? "application-status application-status-featured" : "application-status"}>
-                {application.stage}
+                {application.featured ? "Development preview" : application.stage}
               </span>
             </div>
             <div className="application-card-copy">
@@ -29,7 +29,7 @@ export function ApplicationDirectory() {
             </div>
             <div className="application-card-footer">
               <span className="application-audience">{application.audience}</span>
-              {application.name === "Noxaya" ? <Link className="secondary-button" href="/app/intelligent">Open</Link> : <span className="application-sequence">0{index + 1}</span>}
+              {application.name === "Noxaya" ? <Link className="secondary-button" href="/app/intelligent">Open</Link> : null}
             </div>
           </article>
         ))}

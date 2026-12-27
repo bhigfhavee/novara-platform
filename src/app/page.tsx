@@ -28,7 +28,7 @@ export default function HomePage() {
           <p className="section-copy">A connected portfolio for personal productivity, creative work, learning, and business operations. Products will launch as they are ready.</p>
         </div>
         <div className="product-grid">
-          {hubApplications.map((product, index) => (
+          {hubApplications.map((product) => (
             <article className={product.featured ? "product-card product-card-featured" : "product-card"} key={product.name}>
               <div className="product-card-top">
                 <span className="product-mark" aria-hidden="true">{product.mark}</span>
@@ -37,13 +37,13 @@ export default function HomePage() {
               <h3>{product.name}</h3>
               <p>{product.description}</p>
               <div className="product-card-footer">
-                <span className={product.featured ? "product-status product-status-featured" : "product-status"}>{product.stage}</span>
-                <span className="product-index">0{index + 1}</span>
+                <span className={product.featured ? "product-status product-status-featured" : "product-status"}>{product.featured ? "Development preview" : product.stage}</span>
+                
               </div>
             </article>
           ))}
         </div>
-        <p className="product-disclaimer">These cards describe NOVARA&apos;s planned product portfolio. They do not indicate that each service is currently available.</p>
+        <p className="product-disclaimer">Noxaya is in development preview. Other products are planned and are not yet available.</p>
       </section>
       <footer className="footer"><span>© {new Date().getFullYear()} NOVARA</span><span>Building the foundation, one layer at a time.</span></footer>
     </main>

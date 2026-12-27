@@ -45,7 +45,7 @@ export default async function HomePage() {
       <section className={styles.featured} aria-labelledby="featured-title">
         <div className={styles.featuredCopy}>
           <h2 id="featured-title">Noxaya</h2>
-          <p>Explore ideas, write, learn and solve problems.</p>
+          <p>Explore ideas, write, learn and solve problems. Currently in development preview.</p>
           <Link className={styles.textAction} href="/app/intelligent">Open assistant <span aria-hidden="true">→</span></Link>
         </div>
         <span className={styles.featureMark} aria-hidden="true"><BrandSymbol product="noxaya" /></span>

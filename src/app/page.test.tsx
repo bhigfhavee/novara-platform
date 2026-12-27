@@ -9,7 +9,7 @@ describe("NOVARA public landing page", () => {
     expect(markup).toContain("Connected by design.");
     expect(markup).toContain("Platform foundation in progress");
     expect(markup).toContain("A product for every kind of work.");
-    expect(markup).toContain("planned product portfolio.");
+    expect(markup).toContain("Noxaya is in development preview.");
   });
 
   it("lists all eight planned products without implying that they are available", () => {

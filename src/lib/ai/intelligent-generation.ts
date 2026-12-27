@@ -248,9 +248,13 @@ export async function runIntelligentGeneration(
       reservationId: reservation.reservation_id,
     });
   } catch (error) {
+    // Record only bounded metadata. Never log credentials, user prompts or provider bodies.
+    const candidate = error && typeof error === "object" ? error as {code?: unknown; status?: unknown} : {};
+    const safeCodes = ["not_configured", "invalid_request", "request_timeout", "provider_request_failed", "empty_response"];
+    console.warn("noxaya_provider_failure", { provider: input.providerId, code: typeof candidate.code === "string" && safeCodes.includes(candidate.code) ? candidate.code : "unclassified", status: typeof candidate.status === "number" ? candidate.status : undefined });
     if (definiteProviderRejection(error)) {
-      await releaseOrMarkUncertain(dependencies, reservation.reservation_id);
-      return { status: 502, body: { error: "provider_rejected_request", userMessageId: userMessage.id } };
+      const released = await releaseOrMarkUncertain(dependencies, reservation.reservation_id);
+      return { status: 502, body: { error: released ? "provider_rejected_request" : "provider_outcome_uncertain", userMessageId: userMessage.id } };
     }
 
     await markUncertainSafely(dependencies, reservation.reservation_id);

@@ -12,7 +12,8 @@ describe("NOVARA Hub application directory", () => {
       "NOVARA Image Studio", "NOVARA Website Studio", "NOVARA Video Studio",
       "NOVARA Education", "NOVARA Market",
     ]) expect(markup).toContain(product);
-    expect(markup).toContain("Available");
+    expect(markup).toContain("Development preview");
+    expect(markup).not.toContain(">Available<");
     expect(markup).toContain("Coming soon");
     expect(markup.match(/class="application-card(?: application-card-featured)?"/g)).toHaveLength(8);
     expect(markup).not.toContain('id="applications"');

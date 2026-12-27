@@ -1010,3 +1010,30 @@ body {
 .ni-chat .intelligent-message-user{background:var(--accent-soft);border-color:var(--accent-border)}
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .primary-button{background:#1450d9;color:white}.primary-button:hover{background:#103bb8;color:white}
+
+/* Release QA: compact phone navigation, consistent fields and clear recovery states. */
+.account-field textarea { width:100%; min-height:96px; padding:12px 13px; border:1px solid var(--line); border-radius:9px; background:var(--surface-raised); color:var(--text); font:inherit; resize:vertical; }
+.account-field textarea:focus-visible { border-color:var(--accent); outline:3px solid var(--accent-soft); }
+.account-field small { color:var(--muted); line-height:1.5; }
+.ni-unanswered { margin:0; padding:12px 14px; border:1px solid var(--accent-border); border-radius:12px; background:var(--surface); color:var(--text-secondary); font-size:.83rem; line-height:1.6; }
+.ni-unanswered strong { display:block; margin-bottom:3px; color:var(--text); }
+.ni-nav-footer a,.ni-nav > a { min-height:44px; display:flex; align-items:center; border-radius:8px; }
+.ni-nav-footer a:hover,.ni-nav > a:hover { background:var(--accent-soft); }
+.ni-chat-title { font-size:1.1rem; font-weight:700; line-height:1.4; }
+.settings-panel + .settings-panel { margin-top:10px; }
+@media(max-width:700px){
+ .hub-sidebar { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; padding:10px 12px; align-items:center; }
+ .hub-brand { grid-column:1; grid-row:1; min-width:0; }
+ .hub-account { grid-column:2; grid-row:1; justify-self:end; max-width:min(62vw,220px); }
+ .hub-account[open] { grid-column:1/-1; grid-row:3; justify-self:stretch; max-width:none; padding:8px; border-top:1px solid var(--line); }
+ .hub-menu { grid-column:1/-1; grid-row:2; min-width:0; }
+ .hub-menu summary { min-height:32px; padding:6px 4px; font-size:.75rem; }
+ .hub-menu .hub-navigation { display:flex; gap:4px; overflow-x:auto; padding:0 0 6px; scrollbar-width:thin; }
+ .hub-navigation a { flex:0 0 auto; white-space:nowrap; min-height:44px; padding:6px 12px; }
+ .hub-account summary { min-height:44px; padding:10px 4px; font-size:.8rem; }
+ .ni-nav { overscroll-behavior:contain; }
+ .ni-chat .intelligent-composer textarea { font-size:16px; }
+ .auth-form input,.account-field input,.account-field textarea,.workspace-create-form input { font-size:16px; }
+ .workspace-create-form { min-width:0; }
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important;}}

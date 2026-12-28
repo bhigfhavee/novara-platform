@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(32);
+select plan(34);
 
 insert into auth.users (id, email) values
   ('51111111-1111-4111-8111-111111111111', 'usage-owner@novara-test.invalid'),
@@ -170,7 +170,7 @@ select throws_ok(
 );
 
 -- Simulate an ambiguous provider timeout after the reservation lease.
--- Reconciliation-required reservations remain counted until commit or release.
+-- Count unsettled spend for the entire budget window, not as an active call.
 reset role;
 update public.intelligent_usage_reservations
 set expires_at = now() - interval '1 second'
@@ -202,12 +202,29 @@ select throws_ok(
   $$
     select * from public.reserve_intelligent_usage(
       '51111111-1111-4111-8111-111111111111', null,
-      'eeeeeeee-1111-4111-8111-eeeeeeeeeeee', 'google-gemini', 'test-model', 'usage-key-after-timeout',
-      100, 100, 100, 120
+      'eeeeeeee-1111-4111-8111-eeeeeeeeeeee', 'google-gemini', 'test-model', 'usage-key-over-budget',
+      100, 401, 100, 120
     )
   $$,
   'P0001', null::text,
-  'uncertain provider work continues consuming concurrency after the lease expires'
+  'the expired hold still consumes 100 of 500 input tokens'
+);
+
+select is(
+  (select reservation_status from public.reserve_intelligent_usage(
+    '51111111-1111-4111-8111-111111111111', null,
+    'eeeeeeee-1111-4111-8111-eeeeeeeeeeee', 'google-gemini', 'test-model', 'usage-key-after-timeout',
+    100, 400, 100, 120
+  )),
+  'reserved',
+  'the exact remaining budget is available once the lease expires'
+);
+
+select ok(
+  public.release_intelligent_usage(
+    (select id from public.intelligent_usage_reservations where idempotency_key='usage-key-after-timeout')
+  ),
+  'release the second test lease before checking late completion'
 );
 
 -- The original request may still finish and must be accounted for.

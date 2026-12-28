@@ -13,17 +13,19 @@ type Props = {
 };
 
 const ERROR_MESSAGES: Record<string, string> = {
-  usage_limit_reached: "Your current usage allowance has been reached. Try again after the policy window resets.",
+  usage_limit_reached: "This request exceeds an allowance or a request is already running. Check usage or try a shorter message.",
   message_storage_unavailable: "The message could not be saved. The provider was not called; submit it again as a new request.",
   provider_rejected_request: "The provider rejected this request. You can submit it again as a new request.",
-  provider_outcome_uncertain: "The provider outcome is uncertain. This request will not be repeated automatically.",
-  response_persistence_uncertain: "The response could not be safely saved. The request is held for reconciliation.",
-  request_awaiting_reconciliation: "This request is awaiting reconciliation. It will not be sent to the provider again.",
+  provider_outcome_uncertain: "No reply confirmed. Refresh your chat before resending. The request will not repeat automatically.",
+  response_persistence_uncertain: "We could not confirm the save. Refresh the chat to check for a reply.",
+  request_awaiting_reconciliation: "No reply was confirmed. Check usage before starting a new request.",
   request_already_in_progress: "This request is already in progress. Refresh this conversation later.",
   request_no_longer_retriable: "This request cannot be retried safely. Edit the message to create a new request.",
   completed_response_unavailable: "Usage was recorded but no assistant response could be recovered. Check your conversation and allowance before sending again.",
   idempotency_key_conflict: "The previous request could not be safely matched. Refresh the conversation before starting a new request.",
   generation_not_enabled: "AI generation is currently disabled.",
+  preview_access_required: "AI access is limited to approved testers. If invited, verify your email and start a new personal chat.",
+  provider_capacity_reached: "The shared assistant is busy or at its limit. Your message was not sent. Try again later.",
   provider_not_configured: "AI generation is temporarily unavailable. Please try again later.",
   generation_temporarily_unavailable: "Generation is temporarily unavailable. No new provider request was started.",
 };
@@ -123,7 +125,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
         return;
       }
 
-      if (body.error === "provider_rejected_request" || body.error === "message_storage_unavailable") {
+      if (body.error === "provider_capacity_reached" || body.error === "preview_access_required" || body.error === "usage_limit_reached" || body.error === "provider_rejected_request" || body.error === "message_storage_unavailable") {
         setRequestKey(null);
         setSubmittedPrompt(null);
       }

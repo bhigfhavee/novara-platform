@@ -164,7 +164,7 @@ describe("Intelligent usage ledger", () => {
     });
   });
 
-  it("maps provider-wide budget denials to quota and policy failures", async () => {
+  it("separates shared capacity from personal quota and provider setup", async () => {
     rpc.mockResolvedValueOnce({
       data: null,
       error: { code: "P0001", message: "provider_budget_limit_exceeded" },
@@ -176,7 +176,7 @@ describe("Intelligent usage ledger", () => {
 
     const ledger = createIntelligentUsageLedger(client);
     await expect(ledger.reserve(reserveInput)).rejects.toMatchObject({
-      reason: "quota-exceeded",
+      reason: "provider-capacity",
     });
     await expect(ledger.reserve(reserveInput)).rejects.toMatchObject({
       reason: "policy-unavailable",

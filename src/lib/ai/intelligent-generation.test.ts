@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { IntelligentUsageLedgerError } from "./usage-ledger";
 import { OpenAIProviderError } from "@/lib/ai/openai";
 import {
   buildIntelligentProviderPrompt,
@@ -265,5 +266,33 @@ describe("Intelligent generation orchestration", () => {
     expect(result.status).toBe(503);
     expect(dependencies.markUncertain).toHaveBeenCalledOnce();
     expect(dependencies.release).not.toHaveBeenCalled();
+  });
+
+  it("rejects 499 overlapping attempts without generating or storing duplicates", async () => {
+    let occupied = false;
+    const deps = makeDependencies({
+      reserve: async () => {
+        if (occupied) throw new IntelligentUsageLedgerError("reserve", "provider-capacity");
+        occupied = true;
+        return {reservation_id:"mock-lease",reservation_status:"reserved",replayed:false};
+      },
+    });
+    const outcomes = await Promise.all(Array.from({length:500}, (_, i) =>
+      runIntelligentGeneration({...baseInput,idempotencyKey:"stress-request-"+i},deps)));
+    expect(outcomes.filter(x=>x.status===200)).toHaveLength(1);
+    expect(outcomes.filter(x=>x.status===429 && x.body.error==="provider_capacity_reached")).toHaveLength(499);
+    expect(deps.generate).toHaveBeenCalledOnce();
+    expect(deps.insertUserMessage).toHaveBeenCalledOnce();
+    expect(deps.finalize).toHaveBeenCalledOnce();
+  });
+
+  it("keeps an unapproved account out of generation", async () => {
+    const deps = makeDependencies({
+      reserve: async () => { throw new IntelligentUsageLedgerError("reserve","preview-access"); },
+    });
+    expect(await runIntelligentGeneration(baseInput,deps)).toMatchObject({
+      status:403,body:{error:"preview_access_required"},
+    });
+    expect(deps.generate).not.toHaveBeenCalled();
   });
 });

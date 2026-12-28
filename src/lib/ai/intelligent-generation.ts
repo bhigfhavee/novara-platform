@@ -151,6 +151,12 @@ async function markUncertainSafely(
 
 function mapReservationError(error: unknown): IntelligentGenerationResult {
   if (error instanceof IntelligentUsageLedgerError) {
+    if (error.reason === "provider-capacity") {
+      return { status: 429, body: { error: "provider_capacity_reached" } };
+    }
+    if (error.reason === "preview-access") {
+      return { status: 403, body: { error: "preview_access_required" } };
+    }
     if (error.reason === "quota-exceeded") {
       return { status: 429, body: { error: "usage_limit_reached" } };
     }

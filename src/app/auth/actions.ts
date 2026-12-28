@@ -4,6 +4,19 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
+// Never derive a callback from a request Host header.
+function callbackUrl(recovery = false) {
+  try {
+    const site = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "");
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(site.hostname);
+    if (site.username || site.password || site.search || site.hash || site.pathname !== "/") return null;
+    if (site.protocol !== "https:" && !(local && site.protocol === "http:")) return null;
+    return new URL(recovery ? "/auth/callback?flow=recovery" : "/auth/callback", site).toString();
+  } catch {
+    return null;
+  }
+}
+
 function readCredentials(formData: FormData, errorPath: "/login" | "/signup") {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
@@ -41,10 +54,10 @@ export async function signIn(formData: FormData) {
 }
 
 export async function signUp(formData: FormData) {
-  if (!isSupabaseConfigured() || !process.env.NEXT_PUBLIC_SITE_URL) redirect("/signup?error=configuration");
+  const emailRedirectTo = callbackUrl();
+  if (!isSupabaseConfigured() || !emailRedirectTo) redirect("/signup?error=configuration");
   const { email, password } = readCredentials(formData, "/signup");
   const supabase = await createClient();
-  const emailRedirectTo = new URL("/auth/callback", process.env.NEXT_PUBLIC_SITE_URL).toString();
   const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo } });
   if (error?.code === "over_email_send_rate_limit") redirect("/signup?error=rate-limit");
   if (error) redirect("/signup?error=signup");
@@ -63,12 +76,12 @@ export async function signOut() {
 }
 
 export async function resendConfirmation(formData: FormData) {
-  if (!isSupabaseConfigured() || !process.env.NEXT_PUBLIC_SITE_URL) redirect("/login?error=configuration");
+  const emailRedirectTo = callbackUrl();
+  if (!isSupabaseConfigured() || !emailRedirectTo) redirect("/login?error=configuration");
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) redirect("/login?error=invalid-email");
 
   const supabase = await createClient();
-  const emailRedirectTo = new URL("/auth/callback", process.env.NEXT_PUBLIC_SITE_URL).toString();
   const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo } });
 
   if (error?.code === "over_email_send_rate_limit") redirect("/login?notice=resend-limited&next=%2Fhome");
@@ -76,7 +89,8 @@ export async function resendConfirmation(formData: FormData) {
 }
 
 export async function sendPasswordReset(formData: FormData) {
-  if (!isSupabaseConfigured() || !process.env.NEXT_PUBLIC_SITE_URL) {
+  const redirectTo = callbackUrl(true);
+  if (!isSupabaseConfigured() || !redirectTo) {
     redirect("/forgot-password?error=configuration");
   }
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
@@ -84,9 +98,9 @@ export async function sendPasswordReset(formData: FormData) {
     redirect("/forgot-password?error=invalid-email");
   }
   const supabase = await createClient();
-  const redirectTo = new URL("/auth/callback?flow=recovery", process.env.NEXT_PUBLIC_SITE_URL).toString();
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
   if (error?.code === "over_email_send_rate_limit") redirect("/forgot-password?notice=rate-limit");
+  if (error) console.warn("novara_recovery_delivery_unconfirmed");
   // Do not reveal whether the email address belongs to an account.
   redirect("/forgot-password?notice=sent");
 }

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { composeDocumentPrompt } from "@/lib/ai/document-prompt";
 import { extractDocumentText } from "@/lib/ai/document-extract";
+import type { SearchMode } from "@/lib/ai/web-search";
 import { streamLines } from "@/lib/ai/stream-lines";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -10,9 +11,12 @@ import { useRouter } from "next/navigation";
 type Props = {
   conversationId: string;
   enabled: boolean;
+  savedMessageIds: string[];
 };
 
 const ERROR_MESSAGES: Record<string, string> = {
+  search_query_sensitive: "Web search was not sent because the question looks like it contains private contact details or credentials. Remove those details or turn web search off.",
+  invalid_search_mode: "Choose a valid web search setting.",
   usage_limit_reached: "This request exceeds an allowance or a request is already running. Check usage or try a shorter message.",
   message_storage_unavailable: "The message could not be saved. The provider was not called; submit it again as a new request.",
   provider_rejected_request: "The provider rejected this request. You can submit it again as a new request.",
@@ -30,11 +34,15 @@ const ERROR_MESSAGES: Record<string, string> = {
   generation_temporarily_unavailable: "Generation is temporarily unavailable. No new provider request was started.",
 };
 
-export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
+export function IntelligentMessageComposer({ conversationId, enabled, savedMessageIds }: Props) {
   const router = useRouter();
   const [prompt, setPrompt] = useState("");
   const [requestKey, setRequestKey] = useState<string | null>(null);
   const [submittedPrompt, setSubmittedPrompt] = useState<string | null>(null);
+  const [searchMode, setSearchMode] = useState<SearchMode>("auto");
+  const [savedReply, setSavedReply] = useState<{id:string;content:string}|null>(null);
+  const awaitingHistory = savedReply && !savedMessageIds.includes(savedReply.id);
+  const inFlight = useRef(false);
   const [sending, setSending] = useState(false);
   const [attachment,setAttachment]=useState<{name:string;text:string}|null>(null);
   const [reading,setReading]=useState(false);
@@ -75,10 +83,12 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!enabled || sending || reading || (!prompt.trim()&&!attachment)) return;
+    if (!enabled || inFlight.current || sending || awaitingHistory || reading || (!prompt.trim()&&!attachment)) return;
     let currentPrompt=prompt.trim();
     try{if(attachment)currentPrompt=composeDocumentPrompt(currentPrompt||"Summarise this document.",attachment.name,attachment.text);}catch{setMessage("The document and question exceed the supported prompt size.");return;}
 
+    inFlight.current = true;
+    setSavedReply(null);
     const key = requestKey ?? crypto.randomUUID();
     setRequestKey(key);
     setSubmittedPrompt(prompt);
@@ -97,10 +107,10 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
             "Accept": "application/x-ndjson",
             "Idempotency-Key": key,
           },
-          body: JSON.stringify({ prompt: currentPrompt }),
+          body: JSON.stringify({ prompt: currentPrompt, searchMode }),
         },
       );
-      type ResultBody={error?:string;status?:string;userMessageId?:string};
+      type ResultBody={error?:string;status?:string;userMessageId?:string;message?:{id:string;content:string}};
       let body:ResultBody={};
       let status=response.status;
       if(response.headers.get("content-type")?.includes("application/x-ndjson") && response.body){
@@ -114,7 +124,8 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
         if(!finished)throw new Error("stream_interrupted");
       }else body=await response.json().catch(()=>({})) as ResultBody;
 
-      if (status === 200) {
+      if (status === 200 && typeof body.message?.id === "string" && typeof body.message.content === "string") {
+        setSavedReply(body.message);
         setPrompt("");
         setAttachment(null);
         setRequestKey(null);
@@ -125,7 +136,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
         return;
       }
 
-      if (body.error === "provider_capacity_reached" || body.error === "preview_access_required" || body.error === "usage_limit_reached" || body.error === "provider_rejected_request" || body.error === "message_storage_unavailable") {
+      if (body.error === "search_query_sensitive" || body.error === "invalid_search_mode" || body.error === "provider_capacity_reached" || body.error === "preview_access_required" || body.error === "usage_limit_reached" || body.error === "provider_rejected_request" || body.error === "message_storage_unavailable") {
         setRequestKey(null);
         setSubmittedPrompt(null);
       }
@@ -142,6 +153,7 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
       setMessage("The connection was interrupted. Check status without changing the message to reuse the same request key.");
     } finally {
       window.dispatchEvent(new Event("novara:usage-changed"));
+      inFlight.current = false;
       setSending(false);
       setPartial("");
     }
@@ -150,10 +162,13 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
   return (
     <section className="intelligent-composer" aria-label="Send a message">
       {sending && streamTarget && createPortal(<article className="intelligent-message intelligent-message-assistant" aria-label="Unsaved response preview"><small>Generating — not saved yet</small><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{partial||"Preparing response…"}</p></article>,streamTarget)}
+      {awaitingHistory && streamTarget && createPortal(<article className="intelligent-message intelligent-message-assistant" aria-label="Saved response"><small>Reply saved — updating history</small><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{savedReply.content}</p></article>,streamTarget)}
       <form onSubmit={submit}>
         <input ref={fileRef} type="file" accept=".txt,.pdf,.docx,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onChange={e=>void attach(e.target.files?.[0])}/>
 
         {attachment&&<div><p>{attachment.name} — text will be saved in chat and sent to the AI provider.</p><button type="button" disabled={sending||Boolean(requestKey)} onClick={()=>setAttachment(null)}>Remove attachment</button></div>}
+        <div className="composer-search"><label htmlFor="intelligent-search-mode">Web search</label><select id="intelligent-search-mode" value={searchMode} disabled={!enabled||sending||Boolean(requestKey)} onChange={event=>setSearchMode(event.target.value as SearchMode)}><option value="auto">Automatic</option><option value="on">On</option><option value="off">Off</option></select></div>
+        <p className="composer-search-note">{searchMode === "off" ? "No live search for this message." : "When searching, your question is sent to the search provider. Avoid private details."}</p>
         <label className="visually-hidden" htmlFor="intelligent-message-input">Write a message</label>
         <div className="composer-input-row">
         <button type="button" className="secondary-button" aria-label="Attach document" title="Attach TXT, PDF or DOCX" disabled={!enabled||sending||reading||Boolean(requestKey)} onClick={()=>fileRef.current?.click()}>{reading?"…":<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 11.5 12 20.5a5 5 0 0 1-7-7L15 3.5a3.5 3.5 0 0 1 5 5l-10 10a2 2 0 0 1-3-3l9-9"/></svg>}</button>
@@ -167,12 +182,13 @@ export function IntelligentMessageComposer({ conversationId, enabled }: Props) {
           placeholder="Ask anything..."
           disabled={sending}
         />
-          <button className="primary-button" type="submit" disabled={!enabled || sending || reading || (!prompt.trim()&&!attachment)}>
+          <button className="primary-button" type="submit" disabled={!enabled || sending || Boolean(awaitingHistory) || reading || (!prompt.trim()&&!attachment)}>
             {sending ? "Sending..." : requestKey ? (checkingStatus ? "Check status" : "Retry") : "Send"}
           </button>
         </div>
         <p className="composer-disclaimer">{enabled ? "AI can make mistakes." : "AI service unavailable. Your message has not been sent."}</p>
       </form>
+      {awaitingHistory && <div className="intelligent-composer-message" role="status">Reply saved. Waiting for conversation history. <button type="button" className="secondary-button" onClick={()=>router.refresh()}>Refresh history</button></div>}
       {message && <p className="intelligent-composer-message" role="status">{message}</p>}
     </section>
   );

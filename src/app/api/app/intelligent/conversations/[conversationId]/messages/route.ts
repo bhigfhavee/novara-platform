@@ -1,6 +1,6 @@
 import { NOXAYA_SYSTEM_INSTRUCTION } from "@/lib/ai/noxaya-identity";
 import { splitDocumentPrompt } from "@/lib/ai/document-prompt";
-import { needsWebSearch, searchExa, searchContext, appendSources, SEARCH_CONTEXT_BYTES } from "@/lib/ai/web-search";
+import { parseSearchMode, shouldSearch, searchQueryAllowed, searchExa, searchContext, appendSources, SEARCH_CONTEXT_BYTES } from "@/lib/ai/web-search";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { regenerationContext, editingContext } from "@/lib/ai/regeneration";
 import { createHash } from "node:crypto";
@@ -116,6 +116,8 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     return json({ error: "invalid_request_body" }, 400);
   }
 
+  const searchMode = parseSearchMode((payload as { searchMode?: unknown }).searchMode);
+  if (!searchMode) return json({ error: "invalid_search_mode" }, 400);
   const regenerateId = (payload as { regenerateMessageId?: unknown }).regenerateMessageId;
   if (regenerateId !== undefined && (typeof regenerateId !== "string" || !UUID_PATTERN.test(regenerateId))) return json({error:"invalid_regeneration"},400);
   const editId = (payload as { editMessageId?: unknown }).editMessageId;
@@ -194,7 +196,11 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     recentHistory.pop();
   }
   const attachment=splitDocumentPrompt(prompt);
-  const wantsSearch = needsWebSearch(attachment?.question ?? prompt);
+  const searchQuestion = attachment?.question ?? prompt;
+  const wantsSearch = shouldSearch(searchMode, searchQuestion);
+  if (wantsSearch && !searchQueryAllowed(searchQuestion)) {
+    return json({ error: "search_query_sensitive" }, 400);
+  }
   const searchEnabled = wantsSearch && process.env.NOVARA_WEB_SEARCH_ENABLED === "true" && Boolean(process.env.EXA_API_KEY);
   const providerPrompt = buildIntelligentProviderPrompt(recentHistory, prompt);
   const requestFingerprint = createHash("sha256")
@@ -203,6 +209,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     .update(prompt)
     .update(typeof regenerateId === "string" ? "\0regenerate\0"+regenerateId : "")
     .update(typeof editId === "string" ? "\0edit\0"+editId : "")
+    .update(searchMode === "auto" ? "" : "\0search\0"+searchMode)
     .digest("hex");
 
   let ledger: Awaited<ReturnType<typeof getIntelligentUsageLedger>>;
@@ -221,7 +228,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
       idempotencyKey,
       requestFingerprint,
       providerPrompt,
-      systemInstruction: SYSTEM_INSTRUCTION + (existingUserId ? " Provide a fresh alternative answer to the original request." : ""),
+      systemInstruction: SYSTEM_INSTRUCTION + (existingUserId ? " Provide a fresh alternative answer to the original request." : "") + (searchMode === "off" ? " Live web search is disabled for this request. Never claim to have searched or verified current information." : ""),
       model,
       providerId,
       maxOutputTokens,
@@ -274,7 +281,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
           const {data,error} = await admin.rpc("reserve_intelligent_search", {p_reservation_id:input.reservationId});
           if (error) return unavailable();
           if (!data) return {model,text:"Live web search could not be started. Your search allowance may be exhausted (5 searches per rolling 24 hours, subject to a shared platform limit). Try again when an earlier attempt expires.",usage:{inputTokens:1,outputTokens:1}};
-          sources = await searchExa(attachment?.question ?? prompt);
+          sources = await searchExa(searchQuestion);
         } catch { return unavailable(); }
         if (!sources.length) return unavailable();
         const context = searchContext(sources);

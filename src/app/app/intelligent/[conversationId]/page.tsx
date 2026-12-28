@@ -1,5 +1,6 @@
 import { UsagePanel } from "./usage-panel";
 import { mathMarkup, codeMarkup, displayMathAt, inlineMath } from "@/lib/ai/rich-rendering";
+import { safeSourceUrl } from "@/lib/ai/web-search";
 import { splitDocumentPrompt } from "@/lib/ai/document-prompt";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -43,7 +44,7 @@ function renderInlineMarkdown(value: string, sources: (URL | null)[] = []): Reac
     if (token.startsWith("*") && token.endsWith("*")) {
       return <em key={index}>{token.slice(1, -1)}</em>;
     }
-    return <Fragment key={index}>{token.split(/(https:\/\/[^\s<>]+)/g).map((part,i) => { try { const url = new URL(part); if (url.protocol === "https:" && !url.username && !url.password) return <a key={i} href={url.href} target="_blank" rel="noopener noreferrer">{part}</a>; } catch { /* plain text */ } return <Fragment key={i}>{part}</Fragment>; })}</Fragment>;
+    return <Fragment key={index}>{token.split(/(https:\/\/[^\s<>]+)/g).map((part,i) => { const url = safeSourceUrl(part); if (url) return <a key={i} href={url} target="_blank" rel="noopener noreferrer">{part}</a>; return <Fragment key={i}>{part}</Fragment>; })}</Fragment>;
   });
 }
 
@@ -59,7 +60,7 @@ function renderAssistantMessage(content: string): ReactNode {
   const sources = content.slice(position + marker.length).trim().split("\n").map(line => {
     const match = line.match(/^\d+\.\s+(https:\/\/[^\s<>]+)$/);
     if (!match) return null;
-    try { const url = new URL(match[1]); return url.username || url.password ? null : url; } catch { return null; }
+    const url = safeSourceUrl(match[1]); return url ? new URL(url) : null;
   });
   if (!sources.length || sources.some(url => !url)) return renderMessageMarkdown(content);
   const body = content.slice(0,position).split(marker)[0].trim();
@@ -246,7 +247,7 @@ export default async function IntelligentConversationPage({ params, searchParams
         {!filter&&<div id="ni-live-thread" />}
       </section>
 
-      {filter ? <p className="section-copy">You are viewing earlier messages. <Link href={destination}>Return to the latest messages</Link> to continue chatting.</p> : <IntelligentMessageComposer conversationId={conversationId} enabled={generationEnabled} />}
+      {filter ? <p className="section-copy">You are viewing earlier messages. <Link href={destination}>Return to the latest messages</Link> to continue chatting.</p> : <IntelligentMessageComposer key={conversationId} conversationId={conversationId} enabled={generationEnabled} savedMessageIds={recent.map(message=>message.id)} />}
     </div>
   );
 }

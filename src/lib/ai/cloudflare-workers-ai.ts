@@ -46,21 +46,49 @@ function validateModel(model: string): void {
   }
 }
 
-function extractText(payload: unknown): string {
-  if (!payload || typeof payload !== "object") return "";
-  const result = (payload as { result?: unknown }).result;
-  if (!result || typeof result !== "object") return "";
-  const response = (result as { response?: unknown }).response;
-  return typeof response === "string" ? response.trim() : "";
+function record(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown> : undefined;
 }
 
-function extractUsage(payload: unknown): TextGenerationResponse["usage"] {
-  if (!payload || typeof payload !== "object") return undefined;
-  const result = (payload as { result?: { usage?: unknown } }).result;
-  if (!result || typeof result !== "object" || !result.usage || typeof result.usage !== "object") {
-    return undefined;
+function answer(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (!Array.isArray(value)) return "";
+  return value.map(part => {
+    const segment = record(part);
+    return (segment?.type === "text" || segment?.type === "output_text") &&
+      typeof segment.text === "string" ? segment.text : "";
+  }).join("");
+}
+
+// Accept only explicitly generated content. Never fall back to stringifying
+// the response, returning tool arguments, or exposing reasoning/diagnostics.
+function extractCompletion(payload: unknown, status: number) {
+  const envelope = record(payload);
+  const raw = envelope && "result" in envelope ? envelope.result : envelope;
+  const result = record(raw);
+  for (const value of [envelope, result]) {
+    if (value?.success === false || value?.error ||
+      (Array.isArray(value?.errors) && value.errors.length > 0)) {
+      throw new CloudflareWorkersAIError("provider_request_failed", "Provider reported a failure.", status);
+    }
   }
-  return normalizeCloudflareUsage(result.usage);
+  const choice = Array.isArray(result?.choices) ? record(result.choices[0]) : undefined;
+  const message = record(choice?.message);
+  const allowed = !message?.role || message.role === "assistant";
+  const text = (typeof raw === "string" ? raw :
+    answer(result?.response).trim() || (allowed ? answer(message?.content) : "") ||
+    answer(choice?.text)).trim();
+  if (!text) {
+    console.warn("noxaya_empty_completion", {
+      wrapped: Boolean(envelope && "result" in envelope),
+      hasResponse: Boolean(result && "response" in result),
+      hasChoices: Boolean(choice),
+      hasUsage: Boolean(result?.usage || envelope?.usage),
+    });
+    throw new CloudflareWorkersAIError("empty_response", "Cloudflare Workers AI returned no text.", status);
+  }
+  return { text, usage: normalizeCloudflareUsage(result?.usage ?? envelope?.usage) };
 }
 
 /** Server-side Cloudflare Workers AI adapter using the account-scoped REST API. */
@@ -133,9 +161,7 @@ export async function generateWithCloudflareWorkersAI(
     throw new CloudflareWorkersAIError("provider_request_failed", "Cloudflare Workers AI returned an unreadable response.", response.status);
   }
 
-  const text = extractText(payload);
-  if (!text) throw new CloudflareWorkersAIError("empty_response", "Cloudflare Workers AI returned no text.", response.status);
-  return { text, model: config.model, usage: extractUsage(payload) };
+  return { ...extractCompletion(payload, response.status), model: config.model };
 }
 
 export const cloudflareWorkersAIProvider: AITextProvider = {

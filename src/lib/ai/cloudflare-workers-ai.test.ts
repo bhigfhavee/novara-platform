@@ -69,3 +69,28 @@ describe("Cloudflare Workers AI adapter", () => {
     await expect(generateWithCloudflareWorkersAI({ prompt: "Hello" }, { config, fetcher })).rejects.toMatchObject({ code: "empty_response" });
   });
 });
+
+describe("Workers AI response compatibility", () => {
+  const config={accountId:"account",apiToken:"test",model:"@cf/test/chat"};
+  const run=(payload:unknown)=>generateWithCloudflareWorkersAI({prompt:"hello"},{
+    config, fetcher: async()=>Response.json(payload),
+  });
+  it("reads wrapped chat completions and usage", async()=>{
+    await expect(run({result:{choices:[{message:{role:"assistant",content:"391"}}],
+      usage:{prompt_tokens:32,completion_tokens:2}}})).resolves.toMatchObject({
+      text:"391",usage:{inputTokens:32,outputTokens:2},
+    });
+  });
+  it("reads plain and segmented text without including hidden fields",async()=>{
+    await expect(run({response:"391"})).resolves.toMatchObject({text:"391"});
+    await expect(run({choices:[{message:{content:[{type:"reasoning",text:"private"},
+      {type:"text",text:"391"}]}}]})).resolves.toMatchObject({text:"391"});
+  });
+  it("rejects errors, reasoning-only turns and echoed input",async()=>{
+    for (const payload of [{success:false,result:{response:"error"}},
+      {result:{choices:[{message:{reasoning_content:"internal"}}]}},
+      {choices:[{message:{role:"user",content:"input"}}]}]) {
+      await expect(run(payload)).rejects.toBeInstanceOf(CloudflareWorkersAIError);
+    }
+  });
+});

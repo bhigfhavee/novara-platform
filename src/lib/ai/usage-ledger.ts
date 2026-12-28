@@ -50,6 +50,8 @@ export type FinalizeIntelligentResponseInput = CommitIntelligentUsageInput & {
 export type IntelligentUsageOperation = "reserve" | "commit" | "release" | "mark-uncertain" | "append-assistant-message" | "finalize";
 
 export type IntelligentUsageFailure =
+  | "provider-capacity"
+  | "preview-access"
   | "policy-unavailable"
   | "quota-exceeded"
   | "authorization-failed"
@@ -75,17 +77,18 @@ export class IntelligentUsageLedgerError extends Error {
 
 function mapFailure(message: string, code?: string): IntelligentUsageFailure {
   if (
-    message.includes("usage_policy_unavailable")
-    || message.includes("workspace_usage_policy_unavailable")
+    message.includes("workspace_usage_policy_unavailable")
     || message.includes("provider_budget_unavailable")
   ) {
     return "policy-unavailable";
   }
+  if (message === "usage_policy_unavailable") return "preview-access";
+  if (message === "provider_budget_limit_exceeded") return "provider-capacity";
   if (
     message.includes("usage_limit_exceeded")
     || message.includes("request_limit_exceeded")
     || message.includes("workspace_request_limit_exceeded")
-    || message.includes("provider_budget_limit_exceeded")
+
   ) {
     return "quota-exceeded";
   }

@@ -10,7 +10,7 @@ export default async function ForgotPasswordPage({ searchParams }: ForgotPasswor
     ? "Enter a valid email address."
     : params.error === "configuration"
       ? "Password recovery is not configured yet. Please contact support."
-      : params.error === "rate-limit"
+      : params.notice === "rate-limit" || params.error === "rate-limit"
         ? "A reset email was requested recently. Wait a minute before trying again."
         : undefined;
   return (
@@ -21,7 +21,7 @@ export default async function ForgotPasswordPage({ searchParams }: ForgotPasswor
         <h1 id="forgot-title">Reset your password.</h1>
         <p className="auth-copy">Enter your account email and we will send a secure password-reset link if an account matches.</p>
         {error ? <p className="form-message form-error" role="alert">{error}</p> : null}
-        {params.notice === "sent" ? <p className="form-message" role="status">If an account matches that address, a password-reset email has been sent. Check your inbox and spam folder.</p> : null}
+        {params.notice === "sent" ? <p className="form-message" role="status">Check your inbox and spam folder for a reset link if you have an account. Delivery may take a few minutes.</p> : null}
         <form action={sendPasswordReset} className="auth-form">
           <label htmlFor="email">Email address</label>
           <input id="email" name="email" type="email" autoComplete="email" required maxLength={254} />

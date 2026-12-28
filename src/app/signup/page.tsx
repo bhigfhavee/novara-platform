@@ -15,7 +15,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
   }
 
   const errorMessages: Record<string, string> = {
-    configuration: "Authentication is not configured yet. Add the Supabase project URL and publishable key.",
+    configuration: "Registration is temporarily unavailable. Please try again later.",
     "invalid-email": "Enter a valid email address.",
     "invalid-password": "Password must contain between 8 and 128 characters.",
     signup: "We could not create your account. Check the details or try again later.",
@@ -28,7 +28,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
         <Link className="wordmark" href="/"><BrandLockup /></Link>
         <p className="eyebrow">A BETTER WAY TO WORK</p>
         <h1 id="signup-title">Create your account.</h1>
-        <p className="auth-copy">Start with your personal NOVARA workspace. You will need to confirm your email address before signing in.</p>
+        <p className="auth-copy">Start with your personal NOVARA workspace. You will need to confirm your email address before signing in. Noxaya preview access requires an invitation.</p>
         {params.error && errorMessages[params.error] ? <p className="form-message form-error" role="alert">{errorMessages[params.error]}</p> : null}
         <form action={signUp} className="auth-form">
           <label htmlFor="email">Email address</label>

@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { signIn } from "./actions";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { signIn, signUp, sendPasswordReset } from "./actions";
 
 const mocks = vi.hoisted(() => ({
   createClient: vi.fn(),
@@ -63,4 +63,30 @@ describe("signIn return destination", () => {
       .rejects.toThrow("REDIRECT:/login?error=configuration");
     expect(mocks.createClient).not.toHaveBeenCalled();
   });
+
+  afterEach(() => { vi.unstubAllEnvs(); });
+
+  it("uses the configured origin for signup and recovery", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://preview.example.org");
+    const signup = vi.fn().mockResolvedValue({data:{session:null},error:null});
+    const reset = vi.fn().mockResolvedValue({error:null});
+    mocks.createClient.mockResolvedValue({auth:{signUp:signup,resetPasswordForEmail:reset}});
+    await expect(signUp(credentials("/home"))).rejects.toThrow("notice=confirm-email");
+    expect(signup).toHaveBeenCalledWith(expect.objectContaining({
+      options:{emailRedirectTo:"https://preview.example.org/auth/callback"},
+    }));
+    await expect(sendPasswordReset(credentials("/home"))).rejects.toThrow("notice=sent");
+    expect(reset).toHaveBeenCalledWith("member@example.com", {
+      redirectTo:"https://preview.example.org/auth/callback?flow=recovery",
+    });
+  });
+
+  it.each(["", "malformed", "http://remote.invalid", "https://x@y.invalid"])(
+    "rejects invalid callback settings before invoking Auth (%s)", async site => {
+      vi.stubEnv("NEXT_PUBLIC_SITE_URL",site);
+      await expect(signUp(credentials("/app"))).rejects.toThrow("error=configuration");
+      await expect(sendPasswordReset(credentials("/app"))).rejects.toThrow("error=configuration");
+      expect(mocks.createClient).not.toHaveBeenCalled();
+    },
+  );
 });

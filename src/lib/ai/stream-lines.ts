@@ -39,14 +39,15 @@ export async function collectCloudflareStream(body:ReadableStream<Uint8Array>,on
   if(!line.startsWith("data:"))continue;
   const data=line.slice(5).trim();
   if(data==="[DONE]"){completed=true;break;}
-  const event=JSON.parse(data) as {response?:unknown;error?:unknown;success?:boolean;usage?:unknown};
+  const event=JSON.parse(data) as {response?:unknown;choices?:Array<{delta?:{content?:unknown}}> ;error?:unknown;success?:boolean;usage?:unknown};
   if(event.error||event.success===false)throw new Error("provider_stream_failed");
   const reported=normalizeCloudflareUsage(event.usage);
   if(reported)usage=reported;
-  if(typeof event.response==="string"){
-   text+=event.response;
+  const chunk=typeof event.response==="string" ? event.response : event.choices?.[0]?.delta?.content;
+  if(typeof chunk==="string"){
+   text+=chunk;
    if(text.length>64000)throw new Error("provider_stream_too_large");
-   onDelta(event.response);
+   onDelta(chunk);
   }
  }
  if(!completed||!text.trim())throw new Error("provider_stream_incomplete");

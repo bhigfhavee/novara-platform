@@ -12,3 +12,14 @@ describe("stream usage metadata",()=>{
  it("does not report usage from incomplete streams",async()=>{const usage:unknown[]=[];await expect(collectCloudflareStream(body(['data: {"response":"Hi","usage":{"input_tokens":25}}\n\n']),()=>{},u=>usage.push(u))).rejects.toThrow();expect(usage).toEqual([]);});
  it("rejects invalid token values",()=>expect(normalizeCloudflareUsage({input_tokens:-1,output_tokens:1.2,total_tokens:"20"})).toBeUndefined());
 });
+
+it("collects chat completion deltas without reasoning fields",async()=>{
+  const parts:string[]=[];
+  const text=await collectCloudflareStream(body([
+    'data: {"choices":[{"delta":{"reasoning_content":"hidden"}}]}\n',
+    'data: {"choices":[{"delta":{"content":"O"}}]}\n',
+    'data: {"choices":[{"delta":{"content":"K"}}]}\ndata: [DONE]\n',
+  ]),part=>parts.push(part));
+  expect(text).toBe("OK");
+  expect(parts).toEqual(["O","K"]);
+});

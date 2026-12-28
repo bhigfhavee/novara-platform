@@ -28,9 +28,9 @@ select is(pg_temp.attempt('phase-one-01'),'reconciliation_required','old key nev
 select is(public.intelligent_personal_usage_snapshot('cab00a10-0000-4000-8000-000000000001')#>>'{personal,requestsRemaining}','2','expired hold still costs one request');
 select is(pg_temp.attempt('phase-one-02'),'reserved','next request obtains slot');
 select is(public.intelligent_personal_usage_snapshot('cab00a10-0000-4000-8000-000000000001')#>>'{personal,active}','1','only live lease is active');
-select throws_ok($delete from public.intelligent_conversations where id='cab00a10-0000-4000-8000-000000000003'$,'P0001','conversation_generation_active','active request protects saved chat');
+select throws_ok($$delete from public.intelligent_conversations where id='cab00a10-0000-4000-8000-000000000003'$$,'P0001','conversation_generation_active','active request protects saved chat');
 update public.intelligent_usage_reservations set created_at=now()-interval '30 minutes',expires_at=now()-interval '28 minutes' where provider_id='phase1-mock';
-select lives_ok($delete from public.intelligent_conversations where id='cab00a10-0000-4000-8000-000000000003'$,'stale lease cannot prevent deletion indefinitely');
+select lives_ok($$delete from public.intelligent_conversations where id='cab00a10-0000-4000-8000-000000000003'$$,'stale lease cannot prevent deletion indefinitely');
 select is((select count(*)::int from public.intelligent_usage_reservations where provider_id='phase1-mock'),2,'deletion retains both ledger entries');
 select is(public.intelligent_personal_usage_snapshot('cab00a10-0000-4000-8000-000000000001')#>>'{personal,requestsRemaining}','2','uncertain spend remains counted after deletion');
 

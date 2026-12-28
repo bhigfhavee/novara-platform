@@ -1,5 +1,6 @@
 begin;
-select plan(11);
+create extension if not exists pgtap with schema extensions;
+select plan(17);
 insert into auth.users (id,email,email_confirmed_at)
 values ('cab00a10-0000-4000-8000-000000000001','phase1@example.invalid',now());
 insert into novara_private.preview_invites (email,approved_by,expires_at)
@@ -27,5 +28,20 @@ select is(pg_temp.attempt('phase-one-01'),'reconciliation_required','old key nev
 select is(public.intelligent_personal_usage_snapshot('cab00a10-0000-4000-8000-000000000001')#>>'{personal,requestsRemaining}','2','expired hold still costs one request');
 select is(pg_temp.attempt('phase-one-02'),'reserved','next request obtains slot');
 select is(public.intelligent_personal_usage_snapshot('cab00a10-0000-4000-8000-000000000001')#>>'{personal,active}','1','only live lease is active');
+select throws_ok($delete from public.intelligent_conversations where id='cab00a10-0000-4000-8000-000000000003'$,'P0001','conversation_generation_active','active request protects saved chat');
+update public.intelligent_usage_reservations set created_at=now()-interval '30 minutes',expires_at=now()-interval '28 minutes' where provider_id='phase1-mock';
+select lives_ok($delete from public.intelligent_conversations where id='cab00a10-0000-4000-8000-000000000003'$,'stale lease cannot prevent deletion indefinitely');
+select is((select count(*)::int from public.intelligent_usage_reservations where provider_id='phase1-mock'),2,'deletion retains both ledger entries');
+select is(public.intelligent_personal_usage_snapshot('cab00a10-0000-4000-8000-000000000001')#>>'{personal,requestsRemaining}','2','uncertain spend remains counted after deletion');
+
+insert into auth.users(id,email) values ('cab00a10-0000-4000-8000-000000000004','pending@example.invalid');
+insert into novara_private.preview_invites(email,approved_by,expires_at)
+values ('pending@example.invalid','cab00a10-0000-4000-8000-000000000002',now()+interval '1 day');
+select set_config('request.jwt.claims','{"role":"authenticated","sub":"cab00a10-0000-4000-8000-000000000004"}',true);
+insert into public.intelligent_conversations(owner_id) values ('cab00a10-0000-4000-8000-000000000004');
+select is((select count(*)::int from public.intelligent_usage_policies where subject_id='cab00a10-0000-4000-8000-000000000004'),0,'unconfirmed email cannot claim access');
+update auth.users set email_confirmed_at=now(), email='uninvited@example.invalid' where id='cab00a10-0000-4000-8000-000000000004';
+insert into public.intelligent_conversations(owner_id) values ('cab00a10-0000-4000-8000-000000000004');
+select is((select count(*)::int from public.intelligent_usage_policies where subject_id='cab00a10-0000-4000-8000-000000000004'),0,'uninvited verified account cannot claim access');
 select * from finish();
 rollback;

@@ -422,3 +422,21 @@ select jsonb_build_object('asOf',now(),'personal',(select jsonb_build_object(
  'search', (select jsonb_build_object('remaining',greatest(0,5-n),'limit',5,'nextRecovery',oldest+interval '1 day') from searches))
 where (select auth.role())='service_role' and p_owner_id is not null;
 $function$;
+
+-- The server request has a 60 second ceiling. Allow another five minutes
+-- after the lease for late persistence before permitting user-initiated
+-- deletion. Reservation and search records survive conversation deletion.
+create or replace function public.guard_intelligent_conversation_delete()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (
+    select 1 from public.intelligent_usage_reservations r
+    where r.conversation_id=old.id and r.owner_id=old.owner_id
+      and r.status in ('reserved','reconciliation_required')
+      and r.expires_at > clock_timestamp() - interval '5 minutes'
+  ) then
+    raise exception 'conversation_generation_active' using errcode='P0001';
+  end if;
+  return old;
+end;
+$$;

@@ -1,6 +1,8 @@
 # NOVARA Platform
 
-NOVARA is a collaborative software ecosystem and connected product platform.
+NOVARA is an independent software product created and owned by **[Bhigfhavee](https://github.com/bhigfhavee)**. [JAYJAYTGG (@JJTGG)](https://github.com/JJTGG) was invited by the owner to provide technical assistance and contribute to development. Contributor involvement does not imply joint product ownership.
+
+A unified software ecosystem and connected product platform.
 
 ## Explore development
 

@@ -10,7 +10,12 @@ export function shouldSearch(mode: SearchMode, question: string): boolean {
 // Avoid sending obvious credentials or personal contact details to the search provider.
 // This is a guardrail, not a general-purpose secret detector.
 export function searchQueryAllowed(query: string): boolean {
-  return !/\b(?:api[_ -]?key|password|passwd|secret|access[_ -]?token|authorization)\s*[:=]\s*\S|\bBearer\s+\S|-----BEGIN [A-Z ]*PRIVATE KEY-----|\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b|\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(query);
+  const credentialsOrEmail = /\b(?:api[_ -]?key|password|passwd|secret|access[_ -]?token|authorization)\s*[:=]\s*\S|\bBearer\s+\S|-----BEGIN [A-Z ]*PRIVATE KEY-----|\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b|\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i;
+  // Conservative detection of formatted or contiguous phone/account numbers.
+  // False positives are preferable to transmitting apparent private identifiers.
+  const contactNumber = /(?<!\d)\+?\d(?:[\s().-]*\d){9,}(?!\d)/;
+  const knownToken = /\b(?:sk-(?:proj-)?[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{12,})\b/;
+  return !credentialsOrEmail.test(query) && !contactNumber.test(query) && !knownToken.test(query);
 }
 function byteLength(value: string): number { return new TextEncoder().encode(value).length; }
 function truncateBytes(value: string, max: number): string {

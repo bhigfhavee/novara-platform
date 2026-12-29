@@ -58,3 +58,16 @@ it("does not apply a seven-day date filter to historical news or latest stable r
    for(const call of fetcher.mock.calls) expect(JSON.parse(String(call[1]?.body))).not.toHaveProperty("startPublishedDate");
  }finally{vi.unstubAllEnvs()}
 });
+
+it("blocks apparent phone numbers and known credential formats without contacting search",async()=>{
+ vi.stubEnv("EXA_API_KEY","test");
+ try {
+  const fetcher=vi.fn<typeof fetch>();
+  for(const query of ["look up +1 (202) 555-0100","search 2025550100","latest sk-"+"a".repeat(24),"search ghp_"+"b".repeat(30)]){
+   expect(searchQueryAllowed(query)).toBe(false);
+   expect(await searchExa(query,fetcher)).toEqual([]);
+  }
+  expect(searchQueryAllowed("news in 2026-12-29")).toBe(true);
+  expect(fetcher).not.toHaveBeenCalled();
+ }finally{vi.unstubAllEnvs()}
+});

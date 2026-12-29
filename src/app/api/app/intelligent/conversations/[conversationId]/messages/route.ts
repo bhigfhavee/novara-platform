@@ -87,7 +87,7 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
     // and RLS-visible conversation; never return keys or raw ledger records.
     const admin=await createAdminClient();
     const {data:reservation,error}=await admin.from("intelligent_usage_reservations")
-      .select("id,status").eq("owner_id",user.id).eq("conversation_id",conversationId)
+      .select("id,status,expires_at").eq("owner_id",user.id).eq("conversation_id",conversationId)
       .eq("idempotency_key",key).maybeSingle();
     if(error) return json({error:"generation_temporarily_unavailable"},503);
     let messageSaved=false;
@@ -98,7 +98,7 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
       if(messageError) return json({error:"completed_response_unavailable"},503);
       messageSaved=Boolean(message);
     }
-    const result=generationStatus(reservation?.status??null,messageSaved);
+    const result=generationStatus(reservation?.status??null,messageSaved,reservation?.expires_at);
     return json(result.body,result.status);
   }catch{
     return json({error:"generation_temporarily_unavailable"},503);

@@ -31,15 +31,24 @@ describe("GET generation status",()=>{
    expect(mocks.admin).not.toHaveBeenCalled();
  });
  it("scopes the read-only ledger lookup to the authenticated owner, conversation and key",async()=>{
-   const ledger=query({id:"reservation",status:"reserved"});
+   const ledger=query({id:"reservation",status:"reserved",expires_at:new Date(Date.now()+120000).toISOString()});
    mocks.client.mockResolvedValue({from:()=>query({id:conversationId})});
    mocks.admin.mockResolvedValue({from:()=>ledger});
    const result=await GET(request(),context);
    expect(result.status).toBe(202);
+   expect(ledger.select).toHaveBeenCalledWith("id,status,expires_at");
    expect(ledger.eq).toHaveBeenCalledWith("owner_id","synthetic-owner");
    expect(ledger.eq).toHaveBeenCalledWith("conversation_id",conversationId);
    expect(ledger.eq).toHaveBeenCalledWith("idempotency_key",key);
    expect(result.headers.get("Cache-Control")).toBe("no-store");
+   expect(mocks.generate).not.toHaveBeenCalled();expect(mocks.reserve).not.toHaveBeenCalled();
+ });
+ it("reports expired reservations without claiming completion or invoking generation",async()=>{
+   mocks.client.mockResolvedValue({from:()=>query({id:conversationId})});
+   mocks.admin.mockResolvedValue({from:()=>query({id:"reservation",status:"reserved",expires_at:new Date(Date.now()-1000).toISOString()})});
+   const result=await GET(request(),context);
+   expect(result.status).toBe(409);
+   expect(await result.json()).toEqual({error:"request_deadline_elapsed"});
    expect(mocks.generate).not.toHaveBeenCalled();expect(mocks.reserve).not.toHaveBeenCalled();
  });
  it("reports committed status only after the saved assistant message is visible",async()=>{

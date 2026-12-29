@@ -27,6 +27,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   response_persistence_uncertain: "We could not confirm the save. Refresh the chat to check for a reply.",
   request_awaiting_reconciliation: "No reply was confirmed. Check usage before starting a new request.",
   request_already_in_progress: "This request is already in progress. Refresh this conversation later.",
+  request_deadline_elapsed: "The request deadline passed without a confirmed reply. Check again for a late reply or start a different request. A new request may use another allowance.",
   request_no_longer_retriable: "This request cannot be retried safely. Edit the message to create a new request.",
   completed_response_unavailable: "Usage was recorded but no assistant response could be recovered. Check your conversation and allowance before sending again.",
   idempotency_key_conflict: "The previous request could not be safely matched. Refresh the conversation before starting a new request.",

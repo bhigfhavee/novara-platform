@@ -1,61 +1,65 @@
 # NOVARA Platform
 
-NOVARA's unified software ecosystem and connected product platform.
+NOVARA is an independent software product created and owned by **[Bhigfhavee](https://github.com/bhigfhavee)**. [JAYJAYTGG (@JJTGG)](https://github.com/JJTGG) was invited by the owner to provide technical assistance and contribute to development. Contributor involvement does not imply joint product ownership.
 
-## Current status
+NOVARA Hub brings account settings, workspaces, projects and applications together. Noxaya is NOVARA’s AI assistant.
 
-The repository now contains a working Hub foundation alongside the public landing page. Implemented application paths include email/password account flows, server-verified private routes, adaptive System/Light/Dark appearance, persisted workspaces and projects, role-aware workspace/project renaming, and authenticated account profile settings. These are application code capabilities; hosted end-to-end verification and production readiness remain separate release gates.
+[Application source](src/app) · [Database migrations](supabase/migrations) · [Database tests](supabase/tests/database) · [Pull requests](https://github.com/bhigfhavee/novara-platform/pulls?q=is%3Apr) · [Checks](https://github.com/bhigfhavee/novara-platform/actions)
 
-The connected Supabase project currently backs Hub development. Its existing Hub tables use row-level security and least-privilege grants. Do not infer that all Auth dashboard settings, hosting configuration, backups, operational monitoring, or production controls have been completed. See the [authentication and account-security posture](docs/security/authentication-posture.md) for verified controls and remaining release gates.
+## What’s in `develop`
 
-NOVARA Intelligent remains the intended first commercial product direction. Its first vertical slice is documented as a proposal in [the product specification](docs/product/0001-intelligent-first-vertical-slice.md); it is not owner-approved and must not be treated as an implementation or launch authorization. The current Intelligent route remains a development placeholder; provider credentials and a customer-approved workflow are not configured.
+- **Hub** (`/app`) includes an application directory, workspaces and projects. The app supports email/password sign-in, password recovery, account settings and system, light and dark themes. Private routes verify the user on the server.
+- **[Noxaya](src/app/app/intelligent)** is a development preview. It retains the `/app/intelligent` route and the internal `intelligent` name. Users can create, rename and delete chats, search recent chat titles and browse saved messages. The composer accepts text from TXT, PDF and DOCX files.
+- **Private social profiles** are behind a feature flag. The broader [social roadmap](docs/product/0002-integrated-social-ecosystem.md) describes planned work. The directory labels other planned applications “Coming soon”.
+
+### Noxaya preview limits
+
+To generate replies, the [message handler](src/app/api/app/intelligent/conversations/%5BconversationId%5D/messages/route.ts) checks that generation is enabled, a provider is configured (OpenAI or Cloudflare Workers AI) and the user has preview access and available quota. [Web search](src/lib/ai/web-search.ts) has separate configuration and usage limits. When enabled, it can retrieve results from Exa and link sources in replies.
+
+Use non-sensitive test data. Extracted document text becomes part of the saved message and can be sent to the AI provider. Web search can send the question to Exa.
+
+These capabilities describe the code on `develop`. Verify authentication, saved replies and search citations on the intended deployment before release. See the [authentication assessment](docs/security/authentication-posture.md) for additional checks.
 
 ## Branch strategy
 
-- `feature/engineering-foundation` is the canonical development and integration branch.
-- `main` is reserved for owner-approved production releases.
-- Routine feature and fix pull requests target `feature/engineering-foundation`.
-- Promotion to `main` requires a separately reviewed and owner-approved release pull request.
+- Start routine work from `develop` and open pull requests back to `develop`. Integration requires human review and passing application and database checks.
+- Reserve `main` for releases. Promotion from `develop` requires a separate release pull request, review and explicit owner approval.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow.
+See the [integration workflow](docs/operations/0004-integration-branch-workflow.md) and [contribution guide](CONTRIBUTING.md).
 
 ## Requirements
 
 - Node.js 22 (the project CI runs on Node.js 22).
-- npm compatible with the committed lockfile. GitHub Actions currently uses npm 11.21.2 for deterministic lockfile generation and installation.
+- npm compatible with the committed lockfile. CI uses npm 11.21.2.
 
 ## Local development
 
-1. Install dependencies from the committed lockfile: `npm ci`.
-2. Copy `.env.example` to `.env.local` if local environment configuration is needed.
-3. Start the development server: `npm run dev`.
+1. Run `npm ci` to install dependencies from the committed lockfile.
+2. For authenticated routes, copy `.env.example` to `.env.local` and use an isolated development Supabase instance with the project migrations. Keep credentials out of Git.
+3. Run `npm run dev` to start the development server.
 4. Open [http://localhost:3000](http://localhost:3000).
 
 ## Quality checks
 
-Run these before opening or updating a pull request:
+Before opening or updating a pull request, run the following checks.
 
+- `npm audit --audit-level=moderate`
 - `npm run lint`
 - `npm run typecheck`
 - `npm test`
 - `npm run build`
 
-GitHub Actions runs dependency installation, a moderate-severity npm audit, lint, TypeScript checking, automated tests and a production build for pull requests targeting `feature/engineering-foundation` or `main`, pushes to those branches, and manual dispatch.
+[CI](.github/workflows/ci.yml) installs dependencies and runs the checks above. [Database tests](.github/workflows/database-tests.yml) run the migration chain and pgTAP suite in an isolated Supabase instance. Both workflows include pull requests targeting `develop` or `main`, pushes to those branches, manual dispatch and selected legacy triggers.
 
 ## Dependency lockfile automation
 
-The `bootstrap-lockfile.yml` workflow runs on relevant changes to `package.json` or its own workflow file on `feature/engineering-foundation`. It regenerates `package-lock.json`, installs from it, runs the security and quality checks, and commits the lockfile only after all checks pass. When it creates a new lockfile commit, it dispatches the normal CI workflow against that branch.
-
-The bootstrap workflow requires `contents: write` to commit the lockfile and `actions: write` to dispatch CI. Keep it restricted to the development branch and review any changes to its permissions or commands. The normal CI workflow uses read-only repository permissions.
+The [bootstrap workflow](.github/workflows/bootstrap-lockfile.yml) only runs on pushes to `feature/engineering-foundation` that change `package.json` or the workflow itself. Its write job can commit a validated lockfile to that legacy branch. It does not dispatch CI or update `develop`. Include any required `package-lock.json` changes in your pull request.
 
 ## Architecture, product and security
 
-See:
-- [Architecture overview](docs/architecture/overview.md)
+- [Architecture overview (proposal)](docs/architecture/overview.md)
 - [Initial threat model](docs/security/threat-model.md)
-- [Engineering foundation ADR](docs/decisions/0001-engineering-foundation.md)
-- [Proposed NOVARA Intelligent first vertical slice](docs/product/0001-intelligent-first-vertical-slice.md)
-- [Contribution guide](CONTRIBUTING.md)
+- [Engineering foundation ADR (proposed)](docs/decisions/0001-engineering-foundation.md)
+- [Noxaya branding and route continuity](docs/product/0003-noxaya-brand-identity.md)
+- [Original NOVARA Intelligent proposal](docs/product/0001-intelligent-first-vertical-slice.md) — the proposed scope still requires owner approval.
 - [Security policy](SECURITY.md)
-
-The architecture ADR and first product slice remain proposed pending owner approval. No production services or credentials are configured.

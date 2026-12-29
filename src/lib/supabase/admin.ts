@@ -1,3 +1,4 @@
+import { isSupabaseEndpointAllowed } from "./environment";
 import { headers } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
@@ -16,7 +17,7 @@ export async function createAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-  if (!url || !serviceRoleKey) {
+  if (!url || !serviceRoleKey || !isSupabaseEndpointAllowed()) {
     throw new Error("Supabase server administration is not configured.");
   }
 

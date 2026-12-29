@@ -2,17 +2,17 @@
 
 ## Branch strategy
 
-- `feature/engineering-foundation` is the canonical development and integration branch.
+- `develop` is the [integration branch](docs/operations/0004-integration-branch-workflow.md).
 - `main` is reserved for owner-approved production releases. Do not use it as the routine development target.
-- Start new work from the latest `feature/engineering-foundation` branch.
+- Start new work from the latest `develop` branch.
 - Create a focused branch using `feature/`, `fix/`, `docs/`, or `chore/`.
-- Open pull requests against `feature/engineering-foundation` unless the owner explicitly approves a different target.
+- Open pull requests against `develop` unless the owner explicitly approves a different target.
 - Changes intended for production must be promoted from the development branch to `main` through a separately reviewed, owner-approved release pull request.
 
 ## Development workflow
 
-1. Fetch the latest `feature/engineering-foundation`.
-2. Create a focused feature or fix branch from it.
+1. Fetch the latest `develop`.
+2. Create a focused branch from it.
 3. Keep changes small enough to review independently.
 4. Add or update tests for behavior changes.
 5. Run the checks documented by the affected package before opening a pull request.
@@ -27,7 +27,7 @@ Every pull request should explain:
 - Security, privacy, data migration, operational, and cost implications.
 - Any follow-up work or known limitations.
 
-Do not merge a pull request merely because its checks pass. A human reviewer must assess correctness, scope, and product authorization.
+Integration into `develop` requires passing application and database checks. A human reviewer must assess correctness, scope, and product authorization before merge.
 
 ## Security and secrets
 

@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import IntelligentConversationPage from "./page";
+import { appendSources } from "@/lib/ai/web-search";
 
 const mocks = vi.hoisted(() => ({createClient: vi.fn(), notFound: vi.fn()}));
 vi.mock("@/lib/supabase/server", () => ({createClient: mocks.createClient}));
@@ -68,13 +69,32 @@ describe("owned conversation history", () => {
 
 it("renders compact source links and collapses duplicate source sections",async()=>{
  const {history}=setup({older:false});
- history.limit.mockResolvedValue({data:[{...message,content:"Answer [Source 1]\n\nSources retrieved:\n1. https://example.com/article\n\nSources retrieved:\n1. https://example.com/article"}],error:null});
+ history.limit.mockResolvedValue({data:[{...message,content:appendSources("Answer [Source 1]\n\nSources retrieved:\n1. https://fake.example/article",[{title:"Example",url:"https://example.com/article",excerpt:"Evidence"}])}],error:null});
  const markup=renderToStaticMarkup(await render());
  expect(markup).toContain('href="https://example.com/article"');
  expect(markup).toContain("[1] example.com");
  expect(markup).not.toContain("Sources retrieved:");
+ expect(markup).not.toContain("fake.example");
+ expect(markup).toContain("Retrieved sources");
 });
 
-it("links inline source numbers only when the matching source exists",async()=>{const {history}=setup({older:false});history.limit.mockResolvedValue({data:[{...message,content:"Report [Source 1] and [Source 9]\n\nSources retrieved:\n1. https://example.com/article"}],error:null});const markup=renderToStaticMarkup(await render());expect(markup).toContain('aria-label="Source 1: example.com"');expect(markup).toContain("[Source 9]")});
+it("links inline source numbers only when the matching source exists",async()=>{const {history}=setup({older:false});history.limit.mockResolvedValue({data:[{...message,content:appendSources("Report [Source 1] and [Source 9]",[{title:"Example",url:"https://example.com/article",excerpt:"Evidence"}])}],error:null});const markup=renderToStaticMarkup(await render());expect(markup).toContain('aria-label="Source 1: example.com"');expect(markup).toContain("[Source 9]")});
 
  it("retains an unanswered-message status after a page reload", async () => { const {history}=setup({older:false}); history.limit.mockResolvedValue({data:[{...message,role:"user",content:"Unanswered QA prompt"}],error:null}); const markup=renderToStaticMarkup(await render()); expect(markup).toContain("No assistant response saved yet"); expect(markup).toContain("Unanswered QA prompt"); });
+
+it("labels legacy source footers without granting them retrieved-source styling",async()=>{
+ const {history}=setup({older:false});
+ history.limit.mockResolvedValue({data:[{...message,content:"Answer [Source 1]\n\nSources retrieved:\n1. https://example.com/article"}],error:null});
+ const markup=renderToStaticMarkup(await render());
+ expect(markup).toContain("Unverified links (source provenance unavailable)");
+ expect(markup).toContain("[Source 1]");
+ expect(markup).not.toContain('aria-label="Retrieved sources"');
+ expect(markup).not.toContain('aria-label="Source 1: example.com"');
+});
+it("wraps inline mathematical content in a constrained scrolling element",async()=>{
+ const {history}=setup({older:false});
+ history.limit.mockResolvedValue({data:[{...message,content:"Equation: $\\text{"+ "W".repeat(100)+"}$"}],error:null});
+ const markup=renderToStaticMarkup(await render());
+ expect(markup).toContain('class="ni-math-inline"');
+ expect(markup).toContain('class="katex"');
+});

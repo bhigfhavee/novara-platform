@@ -1060,3 +1060,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
   .ni-chat .intelligent-composer textarea { flex:1 1 calc(100% - 52px); }
   .ni-chat .intelligent-composer .primary-button { width:100%; }
 }
+
+/* Keep a wide equation inside the message rather than widening the page. */
+.ni-math-inline { display:inline-block; max-width:100%; overflow-x:auto; vertical-align:middle; }
+.ni-math-display { display:block; max-width:100%; overflow-x:auto; }
+.source-disclaimer { color:var(--muted); font-size:.75rem; margin:4px 0 0; }

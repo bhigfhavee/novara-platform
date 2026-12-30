@@ -1,6 +1,6 @@
 import { NOXAYA_SYSTEM_INSTRUCTION } from "@/lib/ai/noxaya-identity";
 import { splitDocumentPrompt } from "@/lib/ai/document-prompt";
-import { parseSearchMode, shouldSearch, searchQueryAllowed, searchExa, searchContext, appendSources, SEARCH_CONTEXT_BYTES } from "@/lib/ai/web-search";
+import { parseSearchMode, shouldSearch, searchQueryAllowed, searchExa, searchContext, appendSources, labelUnverifiedSourceLists, SEARCH_CONTEXT_BYTES } from "@/lib/ai/web-search";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { regenerationContext, editingContext } from "@/lib/ai/regeneration";
 import { createHash } from "node:crypto";
@@ -268,7 +268,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
       idempotencyKey,
       requestFingerprint,
       providerPrompt,
-      systemInstruction: SYSTEM_INSTRUCTION + (existingUserId ? " Provide a fresh alternative answer to the original request." : "") + (searchMode === "off" ? " Live web search is disabled for this request. Never claim to have searched or verified current information." : ""),
+      systemInstruction: SYSTEM_INSTRUCTION + (existingUserId ? " Provide a fresh alternative answer to the original request." : "") + (!wantsSearch ? " No live web search will be performed for this request. Never claim to have retrieved or verified current information." : ""),
       model,
       providerId,
       maxOutputTokens,
@@ -312,7 +312,10 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
       },
       generate: async (input) => {
         const generate = providerId === "cloudflare-workers-ai" ? (request: Parameters<typeof generateWithCloudflareWorkersAI>[0]) => generateWithCloudflareWorkersAI(request,{onDelta:process.env.NOVARA_CLOUDFLARE_STREAMING_ENABLED === "true" ? onDelta : undefined}) : generateWithOpenAI;
-        if (!wantsSearch) return generate(input);
+        if (!wantsSearch) {
+          const result=await generate(input);
+          return {...result,text:labelUnverifiedSourceLists(result.text)};
+        }
         const unavailable = () => ({model,text:"Live web search is unavailable for this request. I cannot verify current information.",usage:{inputTokens:1,outputTokens:1}});
         if (!searchEnabled) return unavailable();
         let sources;

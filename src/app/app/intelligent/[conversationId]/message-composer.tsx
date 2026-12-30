@@ -5,7 +5,7 @@ import { composeDocumentPrompt } from "@/lib/ai/document-prompt";
 import { extractDocumentText } from "@/lib/ai/document-extract";
 import type { SearchMode } from "@/lib/ai/web-search";
 import { streamLines } from "@/lib/ai/stream-lines";
-import { readPendingRequest, writePendingRequest } from "@/lib/ai/pending-request";
+import { readPendingRequest, writePendingRequest, mayStartFreshAfterFailure } from "@/lib/ai/pending-request";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 
@@ -35,7 +35,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   preview_access_required: "AI access is limited to approved testers. If invited, verify your email and start a new personal chat.",
   provider_capacity_reached: "The shared assistant is busy or at its limit. Your message was not sent. Try again later.",
   provider_not_configured: "AI generation is temporarily unavailable. Please try again later.",
-  generation_temporarily_unavailable: "Generation is temporarily unavailable. No new provider request was started.",
+  generation_temporarily_unavailable: "Generation status is temporarily unavailable. Check status before starting a different request.",
 };
 
 export function IntelligentMessageComposer({ conversationId, enabled, savedMessageIds }: Props) {
@@ -185,17 +185,18 @@ export function IntelligentMessageComposer({ conversationId, enabled, savedMessa
         return;
       }
 
-      if (body.error === "search_query_sensitive" || body.error === "invalid_search_mode" || body.error === "provider_capacity_reached" || body.error === "preview_access_required" || body.error === "usage_limit_reached" || body.error === "provider_rejected_request" || body.error === "message_storage_unavailable") {
+      const definitiveFailure = mayStartFreshAfterFailure(status, body.error);
+      if (definitiveFailure) {
         rememberRequest(null);
         setSubmittedPrompt(null);
       }
 
       if (body.userMessageId) router.refresh();
-      setCheckingStatus(Boolean(body.error === "provider_outcome_uncertain" || body.error === "provider_response_invalid" || body.error === "provider_response_exceeded_storage_limit" || body.error === "response_persistence_uncertain" || body.error === "request_awaiting_reconciliation" || body.error === "completed_response_unavailable" || body.status === "request_already_in_progress"));
+      setCheckingStatus(!definitiveFailure);
 
       setMessage(
         ERROR_MESSAGES[body.error ?? body.status ?? ""] ??
-        "The request could not be completed. The same request key has been retained to prevent duplicate provider calls.",
+        (definitiveFailure ? "The request could not be started. Review the message and try again." : "The request outcome could not be confirmed. Check status without sending a new generation request."),
       );
     } catch {
       setCheckingStatus(true);
@@ -210,7 +211,7 @@ export function IntelligentMessageComposer({ conversationId, enabled, savedMessa
 
   return (
     <section className="intelligent-composer" aria-label="Send a message">
-      {sending && streamTarget && createPortal(<article className="intelligent-message intelligent-message-assistant" aria-label="Unsaved response preview"><small>Generating — not saved yet</small><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{partial||"Preparing response…"}</p></article>,streamTarget)}
+      {sending && !checkingStatus && streamTarget && createPortal(<article className="intelligent-message intelligent-message-assistant" aria-label="Unsaved response preview"><small>Generating — not saved yet</small><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{partial||"Preparing response…"}</p></article>,streamTarget)}
       {awaitingHistory && streamTarget && createPortal(<article className="intelligent-message intelligent-message-assistant" aria-label="Saved response"><small>Reply saved — updating history</small><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{savedReply.content}</p></article>,streamTarget)}
       <form onSubmit={submit}>
         <input ref={fileRef} type="file" accept=".txt,.pdf,.docx,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onChange={e=>void attach(e.target.files?.[0])}/>

@@ -5,6 +5,7 @@ import { composeDocumentPrompt } from "@/lib/ai/document-prompt";
 import { extractDocumentText } from "@/lib/ai/document-extract";
 import type { SearchMode } from "@/lib/ai/web-search";
 import { streamLines } from "@/lib/ai/stream-lines";
+import { readPendingRequest, writePendingRequest, mayStartFreshAfterFailure } from "@/lib/ai/pending-request";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 
@@ -20,10 +21,13 @@ const ERROR_MESSAGES: Record<string, string> = {
   usage_limit_reached: "This request exceeds an allowance or a request is already running. Check usage or try a shorter message.",
   message_storage_unavailable: "The message could not be saved. The provider was not called; submit it again as a new request.",
   provider_rejected_request: "The provider rejected this request. You can submit it again as a new request.",
+  provider_response_invalid: "The provider returned an invalid response. Check status before sending another request.",
+  provider_response_exceeded_storage_limit: "The response exceeded the storage limit. Check status before sending another request.",
   provider_outcome_uncertain: "No reply confirmed. Refresh your chat before resending. The request will not repeat automatically.",
   response_persistence_uncertain: "We could not confirm the save. Refresh the chat to check for a reply.",
   request_awaiting_reconciliation: "No reply was confirmed. Check usage before starting a new request.",
   request_already_in_progress: "This request is already in progress. Refresh this conversation later.",
+  request_deadline_elapsed: "The request deadline passed without a confirmed reply. Check again for a late reply or start a different request. A new request may use another allowance.",
   request_no_longer_retriable: "This request cannot be retried safely. Edit the message to create a new request.",
   completed_response_unavailable: "Usage was recorded but no assistant response could be recovered. Check your conversation and allowance before sending again.",
   idempotency_key_conflict: "The previous request could not be safely matched. Refresh the conversation before starting a new request.",
@@ -31,7 +35,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   preview_access_required: "AI access is limited to approved testers. If invited, verify your email and start a new personal chat.",
   provider_capacity_reached: "The shared assistant is busy or at its limit. Your message was not sent. Try again later.",
   provider_not_configured: "AI generation is temporarily unavailable. Please try again later.",
-  generation_temporarily_unavailable: "Generation is temporarily unavailable. No new provider request was started.",
+  generation_temporarily_unavailable: "Generation status is temporarily unavailable. Check status before starting a different request.",
 };
 
 export function IntelligentMessageComposer({ conversationId, enabled, savedMessageIds }: Props) {
@@ -54,6 +58,50 @@ export function IntelligentMessageComposer({ conversationId, enabled, savedMessa
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
+    // Read browser-only storage after hydration, never during server rendering.
+    const restore=window.setTimeout(()=>{
+      try {
+        const key=readPendingRequest(sessionStorage,conversationId);
+        if(key && !inFlight.current){
+          setRequestKey(key);
+          setCheckingStatus(true);
+          setMessage("An earlier request may still be pending. Check status without resending its contents.");
+        }
+      } catch { /* Storage access may be blocked by the browser. */ }
+    },0);
+    return ()=>window.clearTimeout(restore);
+  },[conversationId]);
+
+  function rememberRequest(key:string|null) {
+    setRequestKey(key);
+    try { writePendingRequest(sessionStorage,conversationId,key); } catch {}
+  }
+
+  async function checkStatus() {
+    if(!requestKey||inFlight.current)return;
+    inFlight.current=true;setSending(true);setMessage("");
+    try{
+      const response=await fetch(`/api/app/intelligent/conversations/${conversationId}/messages`,{
+        method:"GET",headers:{"Idempotency-Key":requestKey},cache:"no-store",
+      });
+      const body=await response.json().catch(()=>({})) as {status?:string;error?:string};
+      if(response.ok&&body.status==="response_saved"){
+        rememberRequest(null);setSubmittedPrompt(null);setPrompt("");setAttachment(null);
+        setCheckingStatus(false);setMessage("Reply saved. Conversation refreshed.");router.refresh();
+      }else{
+        setMessage(body.error==="request_not_found"
+          ? "No reservation was found yet. Check again before starting another message."
+          : ERROR_MESSAGES[body.error??body.status??""]??"Status is temporarily unavailable. No new generation request was sent.");
+      }
+    }catch{setMessage("Status could not be checked. No new generation request was sent.");}
+    finally{inFlight.current=false;setSending(false);window.dispatchEvent(new Event("novara:usage-changed"));}
+  }
+
+  function startNewMessage(){
+    rememberRequest(null);setSubmittedPrompt(null);setCheckingStatus(false);setPrompt("");setAttachment(null);
+    setMessage("Starting a new request will use the current allowance. An earlier request may still be pending.");
+  }
+  useEffect(() => {
     const input = inputRef.current;
     if (!input) return;
     input.style.height = "auto";
@@ -62,8 +110,8 @@ export function IntelligentMessageComposer({ conversationId, enabled, savedMessa
 
   function updatePrompt(value: string) {
     setPrompt(value);
-    if (submittedPrompt !== null && value !== submittedPrompt) {
-      setRequestKey(null);
+    if (!checkingStatus && submittedPrompt !== null && value !== submittedPrompt) {
+      rememberRequest(null);
       setSubmittedPrompt(null);
       setMessage("");
       setCheckingStatus(false);
@@ -83,6 +131,7 @@ export function IntelligentMessageComposer({ conversationId, enabled, savedMessa
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (checkingStatus && requestKey) { await checkStatus(); return; }
     if (!enabled || inFlight.current || sending || awaitingHistory || reading || (!prompt.trim()&&!attachment)) return;
     let currentPrompt=prompt.trim();
     try{if(attachment)currentPrompt=composeDocumentPrompt(currentPrompt||"Summarise this document.",attachment.name,attachment.text);}catch{setMessage("The document and question exceed the supported prompt size.");return;}
@@ -90,7 +139,7 @@ export function IntelligentMessageComposer({ conversationId, enabled, savedMessa
     inFlight.current = true;
     setSavedReply(null);
     const key = requestKey ?? crypto.randomUUID();
-    setRequestKey(key);
+    rememberRequest(key);
     setSubmittedPrompt(prompt);
     setStreamTarget(document.getElementById("ni-live-thread"));
     setSending(true);
@@ -128,7 +177,7 @@ export function IntelligentMessageComposer({ conversationId, enabled, savedMessa
         setSavedReply(body.message);
         setPrompt("");
         setAttachment(null);
-        setRequestKey(null);
+        rememberRequest(null);
         setSubmittedPrompt(null);
         setMessage("");
         setCheckingStatus(false);
@@ -136,17 +185,18 @@ export function IntelligentMessageComposer({ conversationId, enabled, savedMessa
         return;
       }
 
-      if (body.error === "search_query_sensitive" || body.error === "invalid_search_mode" || body.error === "provider_capacity_reached" || body.error === "preview_access_required" || body.error === "usage_limit_reached" || body.error === "provider_rejected_request" || body.error === "message_storage_unavailable") {
-        setRequestKey(null);
+      const definitiveFailure = mayStartFreshAfterFailure(status, body.error);
+      if (definitiveFailure) {
+        rememberRequest(null);
         setSubmittedPrompt(null);
       }
 
       if (body.userMessageId) router.refresh();
-      setCheckingStatus(Boolean(body.error === "provider_outcome_uncertain" || body.error === "response_persistence_uncertain" || body.error === "request_awaiting_reconciliation" || body.error === "completed_response_unavailable" || body.status === "request_already_in_progress"));
+      setCheckingStatus(!definitiveFailure);
 
       setMessage(
         ERROR_MESSAGES[body.error ?? body.status ?? ""] ??
-        "The request could not be completed. The same request key has been retained to prevent duplicate provider calls.",
+        (definitiveFailure ? "The request could not be started. Review the message and try again." : "The request outcome could not be confirmed. Check status without sending a new generation request."),
       );
     } catch {
       setCheckingStatus(true);
@@ -161,7 +211,7 @@ export function IntelligentMessageComposer({ conversationId, enabled, savedMessa
 
   return (
     <section className="intelligent-composer" aria-label="Send a message">
-      {sending && streamTarget && createPortal(<article className="intelligent-message intelligent-message-assistant" aria-label="Unsaved response preview"><small>Generating — not saved yet</small><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{partial||"Preparing response…"}</p></article>,streamTarget)}
+      {sending && !checkingStatus && streamTarget && createPortal(<article className="intelligent-message intelligent-message-assistant" aria-label="Unsaved response preview"><small>Generating — not saved yet</small><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{partial||"Preparing response…"}</p></article>,streamTarget)}
       {awaitingHistory && streamTarget && createPortal(<article className="intelligent-message intelligent-message-assistant" aria-label="Saved response"><small>Reply saved — updating history</small><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{savedReply.content}</p></article>,streamTarget)}
       <form onSubmit={submit}>
         <input ref={fileRef} type="file" accept=".txt,.pdf,.docx,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onChange={e=>void attach(e.target.files?.[0])}/>
@@ -180,16 +230,17 @@ export function IntelligentMessageComposer({ conversationId, enabled, savedMessa
           maxLength={12_000}
           rows={1}
           placeholder="Ask anything..."
-          disabled={sending}
+          disabled={sending||checkingStatus}
         />
-          <button className="primary-button" type="submit" disabled={!enabled || sending || Boolean(awaitingHistory) || reading || (!prompt.trim()&&!attachment)}>
-            {sending ? "Sending..." : requestKey ? (checkingStatus ? "Check status" : "Retry") : "Send"}
+          <button className="primary-button" type="submit" disabled={sending || reading || Boolean(awaitingHistory) || (!(checkingStatus&&requestKey)&&(!enabled||(!prompt.trim()&&!attachment)))}>
+            {sending ? (checkingStatus ? "Checking..." : "Sending...") : requestKey ? (checkingStatus ? "Check status" : "Retry") : "Send"}
           </button>
         </div>
         <p className="composer-disclaimer">{enabled ? "AI can make mistakes." : "AI service unavailable. Your message has not been sent."}</p>
       </form>
       {awaitingHistory && <div className="intelligent-composer-message" role="status">Reply saved. Waiting for conversation history. <button type="button" className="secondary-button" onClick={()=>router.refresh()}>Refresh history</button></div>}
       {message && <p className="intelligent-composer-message" role="status">{message}</p>}
+      {checkingStatus&&requestKey&&<button type="button" className="secondary-button" disabled={sending} onClick={startNewMessage}>Start a different request</button>}
     </section>
   );
 }

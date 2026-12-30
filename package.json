@@ -16,22 +16,22 @@
   "dependencies": {
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.0",
-    "next": "16.5.1",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "pdfjs-dist": "6.5.438",
+    "highlight.js": "11.11.1",
+    "katex": "0.19.5",
     "mammoth": "1.13.1",
-    "katex": "0.16.22",
-    "highlight.js": "11.11.1"
+    "next": "16.5.1",
+    "pdfjs-dist": "6.5.438",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@types/katex": "0.16.7",
     "@types/node": "22.20.8",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.1",
     "typescript": "5.9.3",
-    "vitest": "4.1.12",
-    "@types/katex": "0.16.7"
+    "vitest": "4.1.12"
   }
 }

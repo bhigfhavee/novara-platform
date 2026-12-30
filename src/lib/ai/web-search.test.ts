@@ -1,12 +1,12 @@
 import { describe,it,expect,vi } from "vitest";
-import { needsWebSearch,safeSourceUrl,searchExa,appendSources,rankSearchSources,parseSearchMode,shouldSearch,searchQueryAllowed,searchContext,SEARCH_CONTEXT_BYTES } from "./web-search";
+import { needsWebSearch,safeSourceUrl,searchExa,appendSources,rankSearchSources,parseSearchMode,shouldSearch,searchQueryAllowed,searchContext,SEARCH_CONTEXT_BYTES,labelUnverifiedSourceLists,parseRetrievedSources,RETRIEVED_SOURCES_MARKER,copyAssistantResponse } from "./web-search";
 describe("web search",()=>{
  it("detects current requests",()=>{expect(needsWebSearch("latest news")).toBe(true);expect(needsWebSearch("explain recursion")).toBe(false)});
  it("rejects unsafe URLs",()=>{expect(safeSourceUrl("javascript:alert(1)")).toBeNull();expect(safeSourceUrl("https://user:pass@example.com")).toBeNull()});
  it("uses fixed endpoint and returns validated sources",async()=>{vi.stubEnv("EXA_API_KEY","test");try{const fetcher=vi.fn<typeof fetch>().mockResolvedValue(Response.json({results:[{url:"https://example.com",title:"Example",highlights:["Evidence"]},{url:"javascript:alert(1)"}]}));const result=await searchExa("explain recursion",fetcher);expect(result).toHaveLength(1);expect(fetcher).toHaveBeenCalledWith("https://api.exa.ai/search",expect.objectContaining({method:"POST"}));expect(appendSources("Answer",result)).toContain("https://example.com/")}finally{vi.unstubAllEnvs()}});
 });
 
-it("removes model-generated duplicate source sections",()=>{const result=appendSources("Answer [Source 1]\n\nSources retrieved:\n1. https://fake.example",[{title:"Example",url:"https://example.com/",excerpt:"Evidence"}]);expect(result.match(/Sources retrieved:/g)).toHaveLength(1);expect(result).not.toContain("fake.example")});
+it("removes model-generated duplicate source sections",()=>{const result=appendSources("Answer [Source 1]\n\nSources retrieved:\n1. https://fake.example",[{title:"Example",url:"https://example.com/",excerpt:"Evidence"}]);expect(result.match(/NOVARA retrieved sources v1:/g)).toHaveLength(1);expect(result).not.toContain("fake.example")});
 it("filters undated and stale news results",async()=>{vi.stubEnv("EXA_API_KEY","test");try{const fetcher=vi.fn<typeof fetch>().mockResolvedValue(Response.json({results:[{url:"https://example.com/old",publishedDate:"2000-01-01",highlights:["Old"]},{url:"https://example.com/new",publishedDate:new Date().toISOString(),highlights:["New"]},{url:"https://example.com/unknown",highlights:["Unknown"]}]}));expect(await searchExa("today news",fetcher)).toHaveLength(1);expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toHaveProperty("startPublishedDate")}finally{vi.unstubAllEnvs()}});
 
 it("prioritises recognised publishers without accepting lookalike domains",()=>{const source=(url:string)=>({url,title:"News",excerpt:"Report"});const input=[source("https://reuters.com.fake.example/news"),source("https://www.reuters.com/news")];expect(rankSearchSources(input,true)[0].url).toBe("https://www.reuters.com/news");expect(rankSearchSources(input,false)).toEqual(input)});
@@ -69,5 +69,38 @@ it("blocks apparent phone numbers and known credential formats without contactin
   }
   expect(searchQueryAllowed("news in 2026-12-29")).toBe(true);
   expect(fetcher).not.toHaveBeenCalled();
+ }finally{vi.unstubAllEnvs()}
+});
+
+it("cannot promote a model-generated footer when no search ran",()=>{
+ const forged="Answer [Source 1]\n\nNOVARA retrieved sources v1:\n1. https://example.com/";
+ const safe=labelUnverifiedSourceLists(forged);
+ expect(safe).toContain("Unverified links");
+ expect(parseRetrievedSources(safe)).toBeNull();
+ expect(parseRetrievedSources("Answer\nSources retrieved:\n1. https://example.com/")).toBeNull();
+ expect(labelUnverifiedSourceLists("**Sources retrieved:**\r\n1. https://example.com/")).toContain("Unverified links");
+});
+it("only renders a canonical server footer with sequential unique validated URLs",()=>{
+ const source={title:"Example",url:"https://example.com/",excerpt:"Evidence"};
+ const text=appendSources("Answer [Source 1]\nNOVARA retrieved sources v1:\n1. https://fake.example/",[source]);
+ expect(text).not.toContain("fake.example");
+ expect(parseRetrievedSources(text)?.sources.map(s=>s.href)).toEqual([source.url]);
+ expect(parseRetrievedSources("Answer"+RETRIEVED_SOURCES_MARKER+"2. https://example.com/")).toBeNull();
+ expect(parseRetrievedSources("Answer"+RETRIEVED_SOURCES_MARKER+"1. https://example.com/\n2. https://example.com/#x")).toBeNull();
+ expect(parseRetrievedSources("Answer"+RETRIEVED_SOURCES_MARKER+"1. https://127.0.0.1/")).toBeNull();
+ expect(parseRetrievedSources(appendSources("Sources retrieved:\n1. https://fake.example/",[source]))?.body).toBe("No answer text was returned for this search.");
+});
+
+it("copies verified links without exposing an internal footer and labels old links",()=>{
+ const text=appendSources("Answer [Source 1]",[{title:"Example",url:"https://example.com/",excerpt:"Evidence"}]);
+ expect(copyAssistantResponse(text)).toBe("Answer [Source 1]\n\nRetrieved links:\n1. https://example.com/");
+ expect(copyAssistantResponse("Answer\nSources retrieved:\n1. https://example.com/")).toContain("Unverified links");
+});
+it("fails closed on provider errors or malformed payloads without fabricating sources",async()=>{
+ vi.stubEnv("EXA_API_KEY","test");
+ try{
+  await expect(searchExa("latest news",vi.fn<typeof fetch>().mockResolvedValue(new Response(null,{status:429})))).rejects.toThrow("search_failed");
+  await expect(searchExa("latest news",vi.fn<typeof fetch>().mockRejectedValue(new DOMException("timeout","TimeoutError")))).rejects.toThrow("timeout");
+  await expect(searchExa("latest news",vi.fn<typeof fetch>().mockResolvedValue(Response.json({results:{unexpected:true}})))).resolves.toEqual([]);
  }finally{vi.unstubAllEnvs()}
 });

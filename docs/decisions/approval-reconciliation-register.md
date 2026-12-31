@@ -52,3 +52,11 @@ Retain original security, provenance, customer validation and cost-control requi
 - Original records: [AI provider integration](../architecture/ai-provider-integration.md), [web search](../architecture/0008-intelligent-web-search.md), [usage control](../architecture/0004-intelligent-usage-control-foundation.md).
 
 Retain Cloudflare Workers AI for development generation and private testing; retain Exa conditionally for search; keep Gemini inactive as an alternative and Groq audio inactive until voice is approved. Defer OpenAI, Anthropic and other providers until justified. Require server-side adapters and credentials, authorization, durable usage enforcement, privacy and financial review, and no uncontrolled automatic fallback. No paid activation, final allowances, permanent commercial provider commitment or release authorization is granted. Live configurations, pricing, terms and runtime behavior remain unverified in this reconciliation.
+
+## Decision 006 — Usage limits, quotas and cost governance
+
+- Date: 2026-12-31
+- Determination: JAYJAYTGG approves usage governance architecture; final numerical allowances are deferred. Commercial entitlements and paid expenditure require separate owner approval.
+- Original records: [usage control](../architecture/0004-intelligent-usage-control-foundation.md), [server ledger](../architecture/0005-intelligent-server-usage-ledger-client.md), [web search](../architecture/0008-intelligent-web-search.md).
+
+Require durable usage accounting, atomic reservations, idempotency, concurrency and abuse controls, per-account/provider/request limits, cost attribution, expenditure ceilings, visible balances and fail-closed enforcement. Enforce all applicable company, provider, entitlement, account and request boundaries. Reject unlimited processing, hardcoded commercial entitlements and unauthorized paid overages. Existing provisional development limits remain configurable safeguards, not approved numerical allowances or customer entitlements. Paid consumption remains prohibited absent separate authorization. Runtime enforcement and cost schedules require verification.

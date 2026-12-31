@@ -46,3 +46,6 @@ Historical GOV findings overlap this register; retain original records and recon
 
 ## Reopening decision — 2026-12-31
 User directed Phase 3 to reopen and resolve outstanding investigations properly. Prior closure is superseded, not erased. Read-only technical inspection remains in effect; no remediation or release authorization. Credential exposure is unverified, not confirmed.
+
+## Supplemental credential audit — user-supplied evidence
+User supplied a report of 65/65 branches, 616 reachable historical commits, 67 PR references, 10 historical .env.example versions and zero potential credential matches. Report states no committed or deleted populated .env files detected and correct ignore rules. Status: screened, no exposure detected per supplied report; not independently reproduced in this session. Unknown formats, unreachable commits and external caches remain outside coverage. This supersedes the earlier pending historical screening status for the reported scope. Automated secret scanning, push protection and CI scanning remain recommended preventive controls. No confirmed leak.

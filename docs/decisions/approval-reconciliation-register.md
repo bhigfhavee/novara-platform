@@ -30,3 +30,17 @@ Preserve the original proposal and its historical status. This determination doe
 - Original records: [Social ecosystem ADR](0002-integrated-social-ecosystem.md), [product specification](../product/0002-integrated-social-ecosystem.md), [social data architecture](../architecture/0002-social-data-model-and-authorization.md).
 
 Prioritize Intelligent and Hub identity, account management, profiles, preferences, navigation, recent activity and shared settings. Introduce cross-product sharing incrementally. Defer feed, follows, posts, reactions, comments, communities, direct messaging and creator monetization; exclude livestreaming from initial release and reject a standalone social application. Preserve existing engineering work, but withhold public social access until privacy, authorization, blocking, reporting, moderation and abuse controls are verified. Feature-level implementation status and schema approval remain separate verification items. This record does not authorize a release or migration.
+
+## Decision 004 — NOVARA Intelligent product scope
+
+- Date: 2026-12-31
+- Determination: JAYJAYTGG approves the revised MVP scope as a development determination; final product-direction ratification by Bhigfhavee remains pending.
+- Original record: [PROD-0001](../product/0001-intelligent-first-vertical-slice.md), preserved historically; revised scope is its proposed successor pending owner ratification.
+
+NOVARA Intelligent is the intelligent workspace and Noxaya its assistant. Research is a core capability, not the sole purpose.
+
+MVP: AI conversations, persistent conversation history, streaming, web search and citations, Markdown/math/code rendering, TXT/PDF/DOCX analysis, message editing and regeneration, conversation management, usage metering and quotas, responsive UI, secure authentication and authorization.
+
+Conditional expansion: image understanding, persistent projects, long-term AI memory, research artifact management and cross-product integration. Defer voice/audio transcription, image/video generation, autonomous agents, browser automation, code execution, external actions, multi-model selection, enterprise collaboration and native mobile applications beyond MVP.
+
+Retain original security, provenance, customer validation and cost-control requirements. Verify each capability against code and tests. No pricing, public release or product-market fit is approved by this determination.

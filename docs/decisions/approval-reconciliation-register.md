@@ -60,3 +60,13 @@ Retain Cloudflare Workers AI for development generation and private testing; ret
 - Original records: [usage control](../architecture/0004-intelligent-usage-control-foundation.md), [server ledger](../architecture/0005-intelligent-server-usage-ledger-client.md), [web search](../architecture/0008-intelligent-web-search.md).
 
 Require durable usage accounting, atomic reservations, idempotency, concurrency and abuse controls, per-account/provider/request limits, cost attribution, expenditure ceilings, visible balances and fail-closed enforcement. Enforce all applicable company, provider, entitlement, account and request boundaries. Reject unlimited processing, hardcoded commercial entitlements and unauthorized paid overages. Existing provisional development limits remain configurable safeguards, not approved numerical allowances or customer entitlements. Paid consumption remains prohibited absent separate authorization. Runtime enforcement and cost schedules require verification.
+
+## Decision 007 — Security, privacy and data governance
+
+- Date: 2026-12-31
+- Determination: JAYJAYTGG approves the recommended security and privacy engineering governance. Formal legal policies, retention periods and material risk acceptance remain subject to owner approval and applicable law.
+- Original records: [authentication posture](../security/authentication-posture.md), [integration workflow](../operations/0004-integration-branch-workflow.md).
+
+Require server-side authentication and authorization, RLS, tenant isolation, email verification before public launch, password recovery, leaked-password protection or reviewed equivalent, privileged-account MFA, user MFA before commercial maturity, rate limits, secure secrets, sensitive-operation audit logs, backup/recovery, isolated testing and incident response. Prohibit production database resets. Require explicit data rights, conversation confidentiality, no cross-account memory access, data minimization, deletion and export before public launch, provider disclosures, no private-content training without informed consent, no raw conversation logging by default, and applicable regulatory compliance. Retention periods require separate approval.
+
+Critical findings block affected implementation or release; high findings require remediation or documented permissible owner risk acceptance; medium findings require mitigation and accountable ownership; low findings enter maintenance. Zero-spend policy cannot override mandatory security; postpone affected release if necessary. Existing security findings and runtime controls require verification. No release or legal policy approval is granted.

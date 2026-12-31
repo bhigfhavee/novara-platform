@@ -44,3 +44,11 @@ MVP: AI conversations, persistent conversation history, streaming, web search an
 Conditional expansion: image understanding, persistent projects, long-term AI memory, research artifact management and cross-product integration. Defer voice/audio transcription, image/video generation, autonomous agents, browser automation, code execution, external actions, multi-model selection, enterprise collaboration and native mobile applications beyond MVP.
 
 Retain original security, provenance, customer validation and cost-control requirements. Verify each capability against code and tests. No pricing, public release or product-market fit is approved by this determination.
+
+## Decision 005 — AI providers and integration architecture
+
+- Date: 2026-12-31
+- Determination: JAYJAYTGG approves the recommended provider-independent engineering architecture with controlled activation. Permanent commercial provider selection and paid consumption require separate owner approval.
+- Original records: [AI provider integration](../architecture/ai-provider-integration.md), [web search](../architecture/0008-intelligent-web-search.md), [usage control](../architecture/0004-intelligent-usage-control-foundation.md).
+
+Retain Cloudflare Workers AI for development generation and private testing; retain Exa conditionally for search; keep Gemini inactive as an alternative and Groq audio inactive until voice is approved. Defer OpenAI, Anthropic and other providers until justified. Require server-side adapters and credentials, authorization, durable usage enforcement, privacy and financial review, and no uncontrolled automatic fallback. No paid activation, final allowances, permanent commercial provider commitment or release authorization is granted. Live configurations, pricing, terms and runtime behavior remain unverified in this reconciliation.

@@ -23,3 +23,38 @@ it("collects chat completion deltas without reasoning fields",async()=>{
   expect(text).toBe("OK");
   expect(parts).toEqual(["O","K"]);
 });
+
+describe("stream framing and split usage",()=>{
+  async function lines(parts:string[]){
+    const result:string[]=[];
+    for await(const line of streamLines(body(parts)))result.push(line);
+    return result;
+  }
+  it("accepts a large network chunk containing individually bounded frames",async()=>{
+    const frame="a".repeat(1000);
+    expect(await lines([(frame+"\n").repeat(300)])).toEqual(Array(300).fill(frame));
+  });
+  it("rejects an oversized individual frame whether complete or fragmented",async()=>{
+    await expect(lines(["x".repeat(256001)+"\n"])).rejects.toThrow("stream_frame_too_large");
+    await expect(lines(["x".repeat(200000),"x".repeat(60001)])).rejects.toThrow("stream_frame_too_large");
+  });
+  it("preserves UTF-8 characters across binary chunk boundaries",async()=>{
+    const bytes=new TextEncoder().encode("A😀B\r\n");
+    const stream=new ReadableStream<Uint8Array>({start(c){c.enqueue(bytes.slice(0,3));c.enqueue(bytes.slice(3));c.close()}});
+    const result:string[]=[];
+    for await(const line of streamLines(stream))result.push(line);
+    expect(result).toEqual(["A😀B"]);
+  });
+  it("merges usage fields from separate reports and tolerates empty data frames",async()=>{
+    const usage:unknown[]=[];
+    expect(await collectCloudflareStream(body([
+      'data: {"response":"Hi","usage":{"input_tokens":25}}\n',
+      'data:\n',
+      'data: {"usage":{"output_tokens":2,"total_tokens":27}}\ndata: [DONE]\n'
+    ]),()=>{},value=>usage.push(value))).toBe("Hi");
+    expect(usage).toEqual([{inputTokens:25,outputTokens:2,totalTokens:27}]);
+  });
+  it("rejects malformed non-object provider events",async()=>{
+    await expect(collectCloudflareStream(body(["data: null\n"]),()=>{})).rejects.toThrow("provider_stream_invalid_frame");
+  });
+});

@@ -7,14 +7,16 @@ export async function* streamLines(body: ReadableStream<Uint8Array>) {
    const {done,value}=await reader.read();
    if(done)break;
    pending+=decoder.decode(value,{stream:true});
-   if(pending.length>256000)throw new Error("stream_frame_too_large");
    let newline:number;
    while((newline=pending.indexOf("\n"))>=0){
+    if(newline>256000)throw new Error("stream_frame_too_large");
     yield pending.slice(0,newline).replace(/\r$/,"");
     pending=pending.slice(newline+1);
    }
+   if(pending.length>256000)throw new Error("stream_frame_too_large");
   }
   pending+=decoder.decode();
+  if(pending.length>256000)throw new Error("stream_frame_too_large");
   if(pending)yield pending.replace(/\r$/,"");
  }finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
 }
@@ -39,10 +41,13 @@ export async function collectCloudflareStream(body:ReadableStream<Uint8Array>,on
   if(!line.startsWith("data:"))continue;
   const data=line.slice(5).trim();
   if(data==="[DONE]"){completed=true;break;}
-  const event=JSON.parse(data) as {response?:unknown;choices?:Array<{delta?:{content?:unknown}}> ;error?:unknown;success?:boolean;usage?:unknown};
+  if(!data)continue;
+  const payload:unknown=JSON.parse(data);
+  if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("provider_stream_invalid_frame");
+  const event=payload as {response?:unknown;choices?:Array<{delta?:{content?:unknown}}> ;error?:unknown;success?:boolean;usage?:unknown};
   if(event.error||event.success===false)throw new Error("provider_stream_failed");
   const reported=normalizeCloudflareUsage(event.usage);
-  if(reported)usage=reported;
+  if(reported)usage={...usage,...reported};
   const chunk=typeof event.response==="string" ? event.response : event.choices?.[0]?.delta?.content;
   if(typeof chunk==="string"){
    text+=chunk;

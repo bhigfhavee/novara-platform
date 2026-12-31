@@ -28,7 +28,12 @@ function truncateBytes(value: string, max: number): string {
   return result;
 }
 export function needsWebSearch(prompt: string): boolean {
-  return /\b(latest|current|currently|today|yesterday|tomorrow|recent|news|weather|live|search the web|search online|look up|who is the (president|prime minister|ceo))\b/i.test(prompt);
+  if (/\b(latest|current|currently|today|yesterday|tomorrow|recent|news|weather|live|search the web|search online|look up|who is the (president|prime minister|ceo))\b/i.test(prompt)) return true;
+  // Relative time expressions in factual questions, without treating ordinary
+  // personal statements such as "I recently moved" as search requests.
+  const relativeTime = /\b(recently|this (?:week|month|year|season)|last (?:week|month)|as of now|right now|so far this year)\b/i;
+  const factualQuestion = /^\s*(?:(?:please|hey noxaya)[,\s]+)?(?:who|what|when|where|which|how|did|has|have|is|are|was|were|can you tell me|tell me|find out)\b/i;
+  return relativeTime.test(prompt) && factualQuestion.test(prompt);
 }
 export function safeSourceUrl(value: unknown): string | null {
   if (typeof value !== "string" || value.length > 500 || /[\s<>]/.test(value)) return null;

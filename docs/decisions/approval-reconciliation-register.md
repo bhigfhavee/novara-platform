@@ -12,3 +12,13 @@ Retain the modular monolith, Next.js, TypeScript, Tailwind CSS, PostgreSQL, Supa
 Conditions: retain modular architecture until independent services are demonstrably necessary; enforce server-side authorization and database access controls; isolate external providers behind appropriate adapters; require separate production-readiness approval; do not interpret this decision as authorization for paid infrastructure. Preview database isolation, provider limits, browser testing and recovery testing remain verification items.
 
 The original proposal is preserved for historical traceability. This entry records the subsequent engineering determination, not owner approval or release authorization.
+
+## Decision 002 — Zero-spend development policy
+
+- Date: 2026-12-31
+- Determination: Approved with recommended conditions by JAYJAYTGG for the current development phase; formal company financial policy remains pending Bhigfhavee's ratification unless explicitly delegated.
+- Original record: [Zero-spend development policy](../operations/0003-zero-spend-development-policy.md)
+
+Keep incremental development expenditure at $0 temporarily. Use legitimate free tiers without compromising security, reliability or data integrity. Paid services require separate authorization. Free AI providers are not automatically permanent production infrastructure. Public launch requires infrastructure readiness and a validated operating budget. The $10,000 reserve is a target, not confirmed capital.
+
+Preserve the original proposal and its historical status. This determination does not authorize spending or public release.

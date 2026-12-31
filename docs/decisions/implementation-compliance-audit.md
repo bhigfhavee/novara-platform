@@ -1,6 +1,6 @@
 # Implementation compliance audit — 2026-12-31
 
-Status: Phase 3 static audit closed with explicit verification exceptions; Phase 4 documentation draft. Not release approval. Decisions 001–010 ratified in approval-reconciliation-register.md. No application or infrastructure remediation authorized by this document.
+Status: Phase 3 reopened by user instruction; Phase 4 documentation draft retained but progression suspended pending audit reconciliation. Not release approval. Decisions 001–010 ratified in approval-reconciliation-register.md. No application or infrastructure remediation authorized by this document.
 
 ## Evidence baseline
 - develop: 2cf481c3ded6b625e5a7d6b1229a771c3bfe2e45 (previous audit snapshot); 65 branches and 56 PRs screened at Phase 2 snapshot, no branch protection reported.
@@ -43,3 +43,6 @@ Status: Phase 3 static audit closed with explicit verification exceptions; Phase
 001 partial; 002 financial unverified; 003 broadly aligned; 004 conditional; 005 recorded usage aligned/config drift; 006 accounting defect; 007 critical isolation gap; 008 enforcement gap; 009 commercial readiness unverified; 010 broadly aligned.
 
 Historical GOV findings overlap this register; retain original records and reconcile rather than count as independent vulnerabilities.
+
+## Reopening decision — 2026-12-31
+User directed Phase 3 to reopen and resolve outstanding investigations properly. Prior closure is superseded, not erased. Read-only technical inspection remains in effect; no remediation or release authorization. Credential exposure is unverified, not confirmed.

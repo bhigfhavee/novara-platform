@@ -28,12 +28,21 @@ function truncateBytes(value: string, max: number): string {
   return result;
 }
 export function needsWebSearch(prompt: string): boolean {
-  if (/\b(latest|current|currently|today|yesterday|tomorrow|recent|news|weather|live|search the web|search online|look up|who is the (president|prime minister|ceo))\b/i.test(prompt)) return true;
-  // Relative time expressions in factual questions, without treating ordinary
-  // personal statements such as "I recently moved" as search requests.
-  const relativeTime = /\b(recently|this (?:week|month|year|season)|last (?:week|month)|as of now|right now|so far this year)\b/i;
-  const factualQuestion = /^\s*(?:(?:please|hey noxaya)[,\s]+)?(?:who|what|when|where|which|how|did|has|have|is|are|was|were|can you tell me|tell me|find out)\b/i;
-  return relativeTime.test(prompt) && factualQuestion.test(prompt);
+  const question = prompt.trim();
+  // Explicit lookup commands take priority over the automatic heuristics.
+  if (/^(?:(?:please|hey noxaya)[,\s]+)?(?:search(?: the web| online| the internet| for)?|look up|browse the web|check online|find online)\b/i.test(question)) return true;
+  // Transformations and creative tasks ordinarily use the supplied text, not
+  // a third-party search. Explicit On mode remains available when wanted.
+  if (/^(?:(?:please|hey noxaya)[,\s]+)?(?:translate|rewrite|proofread|paraphrase|summari[sz]e (?:this|the following|my)|write (?:me )?(?:a|an) (?:story|poem|song|message|email)|fix (?:this|my) (?:code|text))\b/i.test(question)) return false;
+  if (/\b(?:electric(?:al)? current|current (?:in a circuit|directory|working directory)|live (?:coding|variables))\b/i.test(question) && !/\b(?:latest|recently|today|news|version|release)\b/i.test(question)) return false;
+  const factualQuestion = /^(?:(?:please|hey noxaya)[,\s]+)?(?:who|what|when|where|which|how|did|has|have|is|are|was|were|can you tell me|tell me|find out|give me|show me|check|find)\b/i;
+  // Short search-engine-style queries can omit a question verb.
+  const headlineQuery = /^(?:latest|current|recent|breaking|today'?s|yesterday'?s|weather|news|live (?:score|scores|results)|exchange rate|price of|stock price|flight status)\b/i;
+  const changingFact = /\b(?:latest|current|currently|today|yesterday|tomorrow|recent|recently|news|weather|this (?:week|month|year|season)|last (?:week|month)|as of now|right now|so far this year|live (?:score|scores|results)|exchange rates?|stock prices?|flight status|price of)\b/i;
+  const factualLookup = /\b(?:who (?:won|is the (?:president|prime minister|ceo))|(?:score|results?) (?:of|for|between)|(?:president|prime minister|ceo) of|how much does .{1,120} cost)\b/i;
+  // Personal planning and chat-local recall need no web by default.
+  if (/^(?:what should i|how should i|how can i|what did (?:i|we)|do you remember|can (?:you|u) remember)\b/i.test(question) && !/\b(?:latest|news|weather|exchange rates?|stock prices?)\b/i.test(question)) return false;
+  return headlineQuery.test(question) || factualLookup.test(question) || (factualQuestion.test(question) && changingFact.test(question));
 }
 export function safeSourceUrl(value: unknown): string | null {
   if (typeof value !== "string" || value.length > 500 || /[\s<>]/.test(value)) return null;

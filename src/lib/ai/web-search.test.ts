@@ -104,3 +104,25 @@ it("fails closed on provider errors or malformed payloads without fabricating so
   await expect(searchExa("latest news",vi.fn<typeof fetch>().mockResolvedValue(Response.json({results:{unexpected:true}})))).resolves.toEqual([]);
  }finally{vi.unstubAllEnvs()}
 });
+
+describe("automatic search for relative-time factual questions",()=>{
+ it.each([
+  "Who won globe soccer the greatest recently",
+  "Who is the best player of this year?",
+  "What happened this week?",
+  "Please tell me who won last month",
+  "What is happening right now?",
+ ])("searches for %s",question=>{
+  expect(needsWebSearch(question)).toBe(true);
+  expect(shouldSearch("auto",question)).toBe(true);
+  expect(shouldSearch("off",question)).toBe(false);
+ });
+ it.each([
+  "I recently moved",
+  "I started a project this year",
+  "Can u remember what we discussed in the last chat",
+  "Explain recursion",
+ ])("does not search for %s",question=>{
+  expect(shouldSearch("auto",question)).toBe(false);
+ });
+});

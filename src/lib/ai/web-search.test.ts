@@ -126,3 +126,37 @@ describe("automatic search for relative-time factual questions",()=>{
   expect(shouldSearch("auto",question)).toBe(false);
  });
 });
+
+describe("automatic search intent precision",()=>{
+ it.each([
+  "Who won the Globe Soccer award?",
+  "Weather in Abuja",
+  "exchange rate USD to NGN",
+  "What is the price of a Pixel phone?",
+  "How much does a laptop cost?",
+  "Search the web for photosynthesis",
+  "Who is the president of Nigeria?",
+  "live scores",
+  "What is the latest stable release?",
+  "check online for the results"
+ ])("recognizes factual lookup: %s",question=>{
+  expect(shouldSearch("auto",question)).toBe(true);
+  expect(shouldSearch("off",question)).toBe(false);
+ });
+ it.each([
+  "I live in Lagos",
+  "I have a meeting today",
+  "Explain electric current",
+  "What is electric current?",
+  "Write a story about today",
+  "Rewrite this news headline",
+  "Translate today's news into French",
+  "Summarize this news article: supplied text",
+  "Fix my current code",
+  "What should I cook today?",
+  "What did we discuss today?"
+ ])("avoids unnecessary lookup: %s",question=>{
+  expect(shouldSearch("auto",question)).toBe(false);
+  expect(shouldSearch("on",question)).toBe(true);
+ });
+});

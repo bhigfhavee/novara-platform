@@ -1,6 +1,6 @@
 import { UsagePanel } from "./usage-panel";
 import { mathMarkup, codeMarkup, displayMathAt, inlineMath } from "@/lib/ai/rich-rendering";
-import { safeSourceUrl } from "@/lib/ai/web-search";
+import { safeSourceUrl, parseRetrievedSources, labelUnverifiedSourceLists, copyAssistantResponse } from "@/lib/ai/web-search";
 import { splitDocumentPrompt } from "@/lib/ai/document-prompt";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -21,7 +21,7 @@ type PageProps = {
 
 function MathExpression({tex,display=false}:{tex:string;display?:boolean}){
  const html=mathMarkup(tex,display);
- return html===null?<code>{tex}</code>:<span style={display?{display:"block",overflowX:"auto",maxWidth:"100%"}:undefined} dangerouslySetInnerHTML={{__html:html}}/>;
+ return html===null?<code>{tex}</code>:<span className={display?"ni-math-display":"ni-math-inline"} dangerouslySetInnerHTML={{__html:html}}/>;
 }
 function HighlightedCode({code,language}:{code:string;language:string}){
  const html=codeMarkup(code,language);
@@ -54,17 +54,10 @@ function renderUserMessage(content:string):ReactNode {
  return <>{renderMessageMarkdown(attachment.question)}<details className="ni-source-list"><summary>Attached document: {attachment.name}</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",maxHeight:"16rem",overflowY:"auto"}}>{attachment.document}</pre></details></>;
 }
 function renderAssistantMessage(content: string): ReactNode {
-  const marker = "\nSources retrieved:\n";
-  const position = content.lastIndexOf(marker);
-  if (position < 0) return renderMessageMarkdown(content);
-  const sources = content.slice(position + marker.length).trim().split("\n").map(line => {
-    const match = line.match(/^\d+\.\s+(https:\/\/[^\s<>]+)$/);
-    if (!match) return null;
-    const url = safeSourceUrl(match[1]); return url ? new URL(url) : null;
-  });
-  if (!sources.length || sources.some(url => !url)) return renderMessageMarkdown(content);
-  const body = content.slice(0,position).split(marker)[0].trim();
-  return <>{renderMessageMarkdown(body, sources)}<section className="ni-source-list" aria-label="Retrieved sources"><strong>Sources</strong><ol>{sources.map((url,i)=>url && <li key={i}><a href={url.href} target="_blank" rel="noopener noreferrer">[{i+1}] {url.hostname.replace(/^www\./,"")}</a></li>)}</ol></section></>;
+  const retrieved=parseRetrievedSources(content);
+  if (!retrieved) return renderMessageMarkdown(labelUnverifiedSourceLists(content));
+  const {body,sources}=retrieved;
+  return <>{renderMessageMarkdown(body, sources)}<section className="ni-source-list" aria-label="Retrieved sources"><strong>Retrieved sources</strong><p className="source-disclaimer">Retrieved links are not proof that every claim is accurate.</p><ol>{sources.map((url,i)=>url && <li key={i}><a href={url.href} target="_blank" rel="noopener noreferrer">[{i+1}] {url.hostname.replace(/^www\./,"")}</a></li>)}</ol></section></>;
 }
 
 function renderMessageMarkdown(content: string, sources: (URL | null)[] = []): ReactNode {
@@ -237,7 +230,7 @@ export default async function IntelligentConversationPage({ params, searchParams
             <span className="visually-hidden">{message.role === "user" ? "You" : "Assistant"}</span>
             <div className="intelligent-message-content">{message.role === "assistant" ? renderAssistantMessage(message.content) : renderUserMessage(message.content)}</div>
             {!filter && generationEnabled && message.role === "user" && recent.slice(-20).some(item=>item.id===message.id) ? <EditMessage conversationId={conversationId} messageId={message.id} prompt={message.content}/> : null}
-            {message.role === "assistant" ? <CopyMessage content={message.content} /> : null}
+            {message.role === "assistant" ? <CopyMessage content={copyAssistantResponse(message.content)} /> : null}
             {!filter && generationEnabled && regeneration && message.id === latest?.id ? <RegenerateMessage key={message.id} conversationId={conversationId} messageId={message.id} prompt={regeneration.user.content}/> : null}
           </article>
         )) : (

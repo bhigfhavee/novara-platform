@@ -1,43 +1,46 @@
-/** Server-only guard; no environment values are returned to the browser. */
 type Env = Record<string, string | undefined>;
+type Target = "local" | "preview" | "production";
 
-function endpoint(raw?: string): URL | null {
-  try {
-    const url = new URL(raw ?? "");
-    if (url.username || url.password || url.pathname !== "/" || url.search || url.hash) return null;
-    return url;
-  } catch { return null; }
+// Treat a missing Vercel marker (including next start) as local only.
+// Tests and development must never inherit a hosted deployment's authority.
+function target(env: Env): Target | null {
+  const { NODE_ENV: node, VERCEL_ENV: platform, NOVARA_ISOLATED_TEST: flag } = env;
+  if (flag !== undefined && flag !== "0" && flag !== "1") return null;
+  if (node !== undefined && !["test", "development", "production"].includes(node)) return null;
+  if (platform === undefined || platform === "development") return "local";
+  if (flag === "1" || node === "test" || node === "development") return null;
+  if (platform === "production" || platform === "preview") return platform;
+  return null;
 }
 
-function loopback(raw?: string): boolean {
-  const url = endpoint(raw);
-  return Boolean(url && ["http:", "https:"].includes(url.protocol)
-    && ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname));
-}
+const localApi = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\]):54321\/?$/;
+const project = /^[a-z0-9]{20}$/;
 
-function hostedRef(raw?: string): string | null {
-  const url = endpoint(raw);
-  if (!url || url.protocol !== "https:" || url.port) return null;
-  return /^([a-z0-9]{20})\.supabase\.co$/.exec(url.hostname)?.[1] ?? null;
-}
-
-export function isSupabaseEndpointAllowed(env: Env = process.env): boolean {
-  const url = env.NEXT_PUBLIC_SUPABASE_URL;
+// Check the exact value that will be passed to the SDK. Next can inline a
+// NEXT_PUBLIC_* access while a dynamic lookup sees the runtime environment.
+export function isSupabaseEndpointAllowed(url: string | undefined, env: Env = process.env): boolean {
   if (!url) return false;
-  // A test command must always be unable to reach remote data even if someone
-  // copied the production .env file into the working directory.
-  if (env.NOVARA_ISOLATED_TEST === "1") return loopback(url);
-  if (env.VERCEL_ENV === "preview") {
-    const ref = hostedRef(url);
-    const dev = env.NOVARA_PREVIEW_SUPABASE_REF;
-    const prod = env.NOVARA_PRODUCTION_SUPABASE_REF;
-    // Require both identities so merely copying the current shared preview
-    // URL, or changing the public URL alone, cannot accidentally open it.
-    return Boolean(ref && /^[a-z0-9]{20}$/.test(dev ?? "")
-      && /^[a-z0-9]{20}$/.test(prod ?? "") && ref === dev && dev !== prod);
+  switch (target(env)) {
+    case "local": return localApi.test(url);
+    case "production": return true;
+    case "preview": {
+      const dev = env.NOVARA_PREVIEW_SUPABASE_REF;
+      const prod = env.NOVARA_PRODUCTION_SUPABASE_REF;
+      if (!dev || !prod || !project.test(dev) || !project.test(prod) || dev === prod) return false;
+      const origin = `https://${dev}.supabase.co`;
+      return url === origin || url === origin + "/";
+    }
+    default: return false;
   }
-  if (env.NODE_ENV === "development" && !env.VERCEL_ENV) return loopback(url);
-  // Preserve existing non-preview production behavior; this patch does not
-  // make or authorize any production configuration change.
-  return true;
+}
+
+// The caller separately checks the URL syntax and rejects non-root paths.
+export function isAuthOriginAllowed(origin: string, env: Env = process.env): boolean {
+  switch (target(env)) {
+    case "local": return origin === "http://localhost:3000";
+    case "production": return true;
+    case "preview":
+      return [env.VERCEL_BRANCH_URL, env.VERCEL_URL].some(host => host && origin === `https://${host}`);
+    default: return false;
+  }
 }

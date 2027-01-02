@@ -15,9 +15,12 @@ export async function createAdminClient() {
   await headers();
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  // Never fall back to a credential inherited from all Preview branches.
+  const serviceRoleKey = process.env.VERCEL_ENV === "preview"
+    ? process.env.NOVARA_PREVIEW_SUPABASE_SERVICE_ROLE_KEY
+    : process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-  if (!url || !serviceRoleKey || !isSupabaseEndpointAllowed()) {
+  if (!url || !serviceRoleKey || !isSupabaseEndpointAllowed(url)) {
     throw new Error("Supabase server administration is not configured.");
   }
 

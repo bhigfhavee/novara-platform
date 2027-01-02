@@ -1,5 +1,6 @@
 "use server";
 
+import { isAuthOriginAllowed } from "@/lib/supabase/environment";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
@@ -8,6 +9,7 @@ import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 function callbackUrl(recovery = false) {
   try {
     const site = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "");
+    if (!isAuthOriginAllowed(site.origin)) return null;
     const local = ["localhost", "127.0.0.1", "[::1]"].includes(site.hostname);
     if (site.username || site.password || site.search || site.hash || site.pathname !== "/") return null;
     if (site.protocol !== "https:" && !(local && site.protocol === "http:")) return null;

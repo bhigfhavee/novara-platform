@@ -1,9 +1,10 @@
 import { NOXAYA_SYSTEM_INSTRUCTION } from "@/lib/ai/noxaya-identity";
 import { splitDocumentPrompt } from "@/lib/ai/document-prompt";
-import { parseSearchMode, shouldSearch, searchQueryAllowed, searchExa, searchContext, appendSources, SEARCH_CONTEXT_BYTES } from "@/lib/ai/web-search";
+import { parseSearchMode, shouldSearch, searchQueryAllowed, searchExa, searchContext, appendSources, labelUnverifiedSourceLists, SEARCH_CONTEXT_BYTES } from "@/lib/ai/web-search";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { regenerationContext, editingContext } from "@/lib/ai/regeneration";
 import { createHash } from "node:crypto";
+import { generationStatus } from "@/lib/ai/request-status";
 import { DEFAULT_CONVERSATION_TITLE, deriveConversationTitle } from "@/lib/ai/conversation-title";
 import { generateWithOpenAI } from "@/lib/ai/openai";
 import { generateWithCloudflareWorkersAI } from "@/lib/ai/cloudflare-workers-ai";
@@ -63,6 +64,45 @@ function readMaxOutputTokens(): number | null {
   const raw = process.env.NOVARA_INTELLIGENT_MAX_OUTPUT_TOKENS ?? "512";
   const value = Number(raw);
   return Number.isInteger(value) && value >= 1 && value <= 8192 ? value : null;
+}
+
+// Status lookup is deliberately read-only. It never reserves quota, calls a
+// provider, retries generation, or changes any reservation.
+export async function GET(request: Request, context: RouteContext): Promise<Response> {
+  try {
+    const { conversationId } = await context.params;
+    const key = request.headers.get("Idempotency-Key")?.trim();
+    if (!UUID_PATTERN.test(conversationId) || !key || key.length < 8 || key.length > 128) {
+      return json({error:"invalid_status_request"},400);
+    }
+    const supabase = await createClient();
+    const user = await getAuthenticatedUser(supabase);
+    if (!user) return json({error:"authentication_required"},401);
+    const {data:conversation,error:conversationError}=await supabase.from("intelligent_conversations")
+      .select("id").eq("id",conversationId).maybeSingle();
+    if (conversationError) return json({error:"conversation_unavailable"},503);
+    if (!conversation) return json({error:"conversation_not_found"},404);
+
+    // The ledger is service-role-only. Scope every lookup to the verified user
+    // and RLS-visible conversation; never return keys or raw ledger records.
+    const admin=await createAdminClient();
+    const {data:reservation,error}=await admin.from("intelligent_usage_reservations")
+      .select("id,status,expires_at").eq("owner_id",user.id).eq("conversation_id",conversationId)
+      .eq("idempotency_key",key).maybeSingle();
+    if(error) return json({error:"generation_temporarily_unavailable"},503);
+    let messageSaved=false;
+    if(reservation?.status==="committed"){
+      const {data:message,error:messageError}=await supabase.from("intelligent_messages")
+        .select("id").eq("conversation_id",conversationId).eq("owner_id",user.id)
+        .eq("role","assistant").eq("usage_reservation_id",reservation.id).maybeSingle();
+      if(messageError) return json({error:"completed_response_unavailable"},503);
+      messageSaved=Boolean(message);
+    }
+    const result=generationStatus(reservation?.status??null,messageSaved,reservation?.expires_at);
+    return json(result.body,result.status);
+  }catch{
+    return json({error:"generation_temporarily_unavailable"},503);
+  }
 }
 
 export async function POST(request: Request, context: RouteContext): Promise<Response> {
@@ -141,7 +181,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
   if (conversationError) return json({ error: "conversation_unavailable" }, 503);
   if (!conversation) return json({ error: "conversation_not_found" }, 404);
 
-  if (process.env.NOVARA_INTELLIGENT_GENERATION_ENABLED !== "true") {
+  if (process.env.NOVARA_ISOLATED_TEST === "1" || process.env.NOVARA_INTELLIGENT_GENERATION_ENABLED !== "true") {
     return json({ error: "generation_not_enabled" }, 503);
   }
 
@@ -228,7 +268,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
       idempotencyKey,
       requestFingerprint,
       providerPrompt,
-      systemInstruction: SYSTEM_INSTRUCTION + (existingUserId ? " Provide a fresh alternative answer to the original request." : "") + (searchMode === "off" ? " Live web search is disabled for this request. Never claim to have searched or verified current information." : ""),
+      systemInstruction: SYSTEM_INSTRUCTION + (existingUserId ? " Provide a fresh alternative answer to the original request." : "") + (!wantsSearch ? " No live web search will be performed for this request. Never claim to have retrieved or verified current information." : ""),
       model,
       providerId,
       maxOutputTokens,
@@ -272,7 +312,10 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
       },
       generate: async (input) => {
         const generate = providerId === "cloudflare-workers-ai" ? (request: Parameters<typeof generateWithCloudflareWorkersAI>[0]) => generateWithCloudflareWorkersAI(request,{onDelta:process.env.NOVARA_CLOUDFLARE_STREAMING_ENABLED === "true" ? onDelta : undefined}) : generateWithOpenAI;
-        if (!wantsSearch) return generate(input);
+        if (!wantsSearch) {
+          const result=await generate(input);
+          return {...result,text:labelUnverifiedSourceLists(result.text)};
+        }
         const unavailable = () => ({model,text:"Live web search is unavailable for this request. I cannot verify current information.",usage:{inputTokens:1,outputTokens:1}});
         if (!searchEnabled) return unavailable();
         let sources;

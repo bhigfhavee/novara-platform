@@ -1,3 +1,17 @@
 # Local-only Supabase CLI configuration for NOVARA database tests.
 # This file does not link the repository to a hosted Supabase project.
 project_id = "novara-platform"
+
+[api]
+port = 54321
+
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = [
+  "http://localhost:3000/auth/callback",
+  "http://localhost:3000/auth/callback?flow=recovery",
+]
+
+[auth.email]
+enable_confirmations = true
+max_frequency = "1s"

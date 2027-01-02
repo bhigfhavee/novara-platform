@@ -33,17 +33,36 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install application dependencies
+        run: |
+          npm install --global npm@11.21.2
+          npm ci
+
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v3
         with:
           version: 3.4.0
 
       - name: Start isolated local Supabase stack
-        run: supabase start
+        # Keep the CLI credential summary out of logs.
+        run: supabase start > /dev/null
 
       - name: Run pgTAP database tests
         run: supabase test db
 
+      - name: Test local Auth, session cookies and tenant isolation
+        env:
+          NOVARA_LOCAL_INTEGRATION: "1"
+          NOVARA_ISOLATED_TEST: "1"
+          NOVARA_INTELLIGENT_GENERATION_ENABLED: "false"
+          NOVARA_WEB_SEARCH_ENABLED: "false"
+        run: npm test -- tests/local-supabase.test.ts
+
       - name: Stop local Supabase stack
         if: always()
-        run: supabase stop
+        run: supabase stop --no-backup

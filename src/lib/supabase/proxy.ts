@@ -1,3 +1,4 @@
+import { isSupabaseEndpointAllowed } from "./environment";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/supabase/types";
@@ -5,7 +6,7 @@ import type { Database } from "@/lib/supabase/types";
 export async function updateSession(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !publishableKey) return NextResponse.next({ request });
+  if (!url || !publishableKey || !isSupabaseEndpointAllowed(url)) return NextResponse.next({ request });
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient<Database>(url, publishableKey, {

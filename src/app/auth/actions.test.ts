@@ -67,21 +67,21 @@ describe("signIn return destination", () => {
   afterEach(() => { vi.unstubAllEnvs(); });
 
   it("uses the configured origin for signup and recovery", async () => {
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://preview.example.org");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "http://localhost:3000");
     const signup = vi.fn().mockResolvedValue({data:{session:null},error:null});
     const reset = vi.fn().mockResolvedValue({error:null});
     mocks.createClient.mockResolvedValue({auth:{signUp:signup,resetPasswordForEmail:reset}});
     await expect(signUp(credentials("/home"))).rejects.toThrow("notice=confirm-email");
     expect(signup).toHaveBeenCalledWith(expect.objectContaining({
-      options:{emailRedirectTo:"https://preview.example.org/auth/callback"},
+      options:{emailRedirectTo:"http://localhost:3000/auth/callback"},
     }));
     await expect(sendPasswordReset(credentials("/home"))).rejects.toThrow("notice=sent");
     expect(reset).toHaveBeenCalledWith("member@example.com", {
-      redirectTo:"https://preview.example.org/auth/callback?flow=recovery",
+      redirectTo:"http://localhost:3000/auth/callback?flow=recovery",
     });
   });
 
-  it.each(["", "malformed", "http://remote.invalid", "https://x@y.invalid"])(
+  it.each(["", "malformed", "https://remote.invalid", "http://remote.invalid", "https://x@y.invalid"])(
     "rejects invalid callback settings before invoking Auth (%s)", async site => {
       vi.stubEnv("NEXT_PUBLIC_SITE_URL",site);
       await expect(signUp(credentials("/app"))).rejects.toThrow("error=configuration");

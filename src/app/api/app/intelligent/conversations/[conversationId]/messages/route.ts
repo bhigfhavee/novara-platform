@@ -181,7 +181,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
   if (conversationError) return json({ error: "conversation_unavailable" }, 503);
   if (!conversation) return json({ error: "conversation_not_found" }, 404);
 
-  if (process.env.NOVARA_INTELLIGENT_GENERATION_ENABLED !== "true") {
+  if (process.env.NOVARA_ISOLATED_TEST === "1" || process.env.NOVARA_INTELLIGENT_GENERATION_ENABLED !== "true") {
     return json({ error: "generation_not_enabled" }, 503);
   }
 
